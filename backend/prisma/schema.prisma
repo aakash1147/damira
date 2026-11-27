@@ -1,6 +1,6 @@
-// Prisma Schema for DAMIRA by Gupta - Local SQLite Development Database
+// Prisma Schema for DAMIRA by Gupta - MySQL Database
 datasource db {
-  provider = "sqlite"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
