@@ -1,0 +1,27 @@
+<section class="page">
+  <header class="page-header">
+    <div><a routerLink="/products" class="breadcrumb">Products / Categories</a><h1>Product Categories</h1><p>Organize catalogue products using parent and child categories.</p></div>
+    <a class="button secondary" routerLink="/products">Back to Catalogue</a>
+  </header>
+  <div class="alert error" *ngIf="error()">{{ error() }}</div>
+  <form class="panel form-grid" (ngSubmit)="save()">
+    <h2 class="wide">{{ editingId ? 'Edit Category' : 'Add Category' }}</h2>
+    <label>Category name *<input name="name" required maxlength="100" [(ngModel)]="form.name"></label>
+    <label>Category code *<input name="code" required maxlength="50" [(ngModel)]="form.code"></label>
+    <label>Parent category<select name="parentId" [(ngModel)]="form.parentId"><option value="">Top-level category</option><option *ngFor="let category of categories()" [value]="category.id" [disabled]="!canBeParent(category)">{{ category.name }}</option></select></label>
+    <label>Sort order<input name="sortOrder" type="number" min="0" [(ngModel)]="form.sortOrder"></label>
+    <label class="wide">Description<textarea name="description" rows="2" [(ngModel)]="form.description"></textarea></label>
+    <div class="wide actions"><button class="button primary" [disabled]="saving()">{{ saving() ? 'Saving…' : (editingId ? 'Save Changes' : 'Create Category') }}</button><button *ngIf="editingId" type="button" class="button secondary" (click)="cancelEdit()">Cancel</button></div>
+  </form>
+  <div class="state" *ngIf="loading()">Loading categories…</div>
+  <div class="table-wrap" *ngIf="!loading()">
+    <table><thead><tr><th>Category</th><th>Code</th><th>Parent</th><th>Products</th><th>Subcategories</th><th>Status</th><th></th></tr></thead>
+      <tbody><tr *ngFor="let category of categories()">
+        <td>{{ category.name }}</td><td>{{ category.code }}</td><td>{{ category.parent?.name || '—' }}</td>
+        <td>{{ category._count.products }}</td><td>{{ category._count.children }}</td>
+        <td><span class="status" [class.inactive]="!category.isActive">{{ category.isActive ? 'Active' : 'Inactive' }}</span></td>
+        <td class="actions"><button class="button secondary" (click)="edit(category)">Edit</button><button class="button secondary" (click)="toggleStatus(category)">{{ category.isActive ? 'Deactivate' : 'Activate' }}</button></td>
+      </tr><tr *ngIf="!categories().length"><td colspan="7" class="empty">No categories are available.</td></tr></tbody>
+    </table>
+  </div>
+</section>

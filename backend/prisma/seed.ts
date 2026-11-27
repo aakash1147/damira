@@ -45,6 +45,16 @@ async function main() {
     { module: 'ANALYTICS', action: 'VIEW_PRODUCTS', slug: 'ANALYTICS:VIEW_PRODUCTS', description: 'View product demand and variant performance by geography' },
     { module: 'ANALYTICS', action: 'EXPORT', slug: 'ANALYTICS:EXPORT', description: 'Export geographic and financial analytics reports' },
 
+    // Product catalogue
+    { module: 'PRODUCTS', action: 'VIEW', slug: 'PRODUCTS:VIEW', description: 'View the product catalogue and SKU details' },
+    { module: 'PRODUCTS', action: 'CREATE', slug: 'PRODUCTS:CREATE', description: 'Create catalogue products and variants' },
+    { module: 'PRODUCTS', action: 'EDIT', slug: 'PRODUCTS:EDIT', description: 'Edit catalogue products and variants' },
+    { module: 'PRODUCTS', action: 'DELETE', slug: 'PRODUCTS:DELETE', description: 'Deactivate catalogue products and variants' },
+    { module: 'PRODUCTS', action: 'MANAGE_CATEGORIES', slug: 'PRODUCTS:MANAGE_CATEGORIES', description: 'Create, edit, reorder and deactivate product categories' },
+    { module: 'PRODUCTS', action: 'VIEW_PRICING', slug: 'PRODUCTS:VIEW_PRICING', description: 'View SKU price lists and price history' },
+    { module: 'PRODUCTS', action: 'MANAGE_PRICING', slug: 'PRODUCTS:MANAGE_PRICING', description: 'Create SKU price tiers and price history' },
+    { module: 'PRODUCTS', action: 'EXPORT', slug: 'PRODUCTS:EXPORT', description: 'Export the filtered product catalogue' },
+
     // Reports & Dashboard
     { module: 'REPORTS', action: 'VIEW', slug: 'REPORTS:VIEW', description: 'View business analytics and dashboard summaries' },
     { module: 'SETTINGS', action: 'MANAGE', slug: 'SETTINGS:MANAGE', description: 'Configure global system settings' },
@@ -105,7 +115,8 @@ async function main() {
   const managerSlugs = [
     'CUSTOMERS:VIEW', 'CUSTOMERS:CREATE', 'CUSTOMERS:EDIT', 'CUSTOMERS:IMPORT', 'CUSTOMERS:EXPORT',
     'EMPLOYEES:VIEW', 'REPORTS:VIEW', 'MASTER_DATA:VIEW',
-    'ANALYTICS:VIEW_GEO', 'ANALYTICS:VIEW_FINANCIAL', 'ANALYTICS:VIEW_CUSTOMERS', 'ANALYTICS:VIEW_PRODUCTS', 'ANALYTICS:EXPORT'
+    'ANALYTICS:VIEW_GEO', 'ANALYTICS:VIEW_FINANCIAL', 'ANALYTICS:VIEW_CUSTOMERS', 'ANALYTICS:VIEW_PRODUCTS', 'ANALYTICS:EXPORT',
+    'PRODUCTS:VIEW'
   ];
   for (const p of allPermissions.filter(perm => managerSlugs.includes(perm.slug))) {
     await prisma.rolePermission.upsert({

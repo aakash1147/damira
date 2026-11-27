@@ -8,6 +8,16 @@ export const permissionGuard: CanActivateFn = (route: ActivatedRouteSnapshot) =>
 
   const requiredModule = route.data['module'] as string;
   const requiredAction = (route.data['action'] as string) || 'VIEW';
+  const allPermissions = route.data['allPermissions'] as { module: string; action: string }[] | undefined;
+
+  if (allPermissions?.length) {
+    const hasAllPermissions = allPermissions.every((permission) =>
+      authService.hasPermission(permission.module, permission.action),
+    );
+    if (hasAllPermissions) return true;
+    router.navigate(['/dashboard']);
+    return false;
+  }
 
   if (!requiredModule) {
     return true;

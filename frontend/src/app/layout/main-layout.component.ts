@@ -14,6 +14,7 @@ interface NavItem {
   module?: string;
   action?: string;
   anyPermissions?: { module: string; action: string }[];
+  allPermissions?: { module: string; action: string }[];
   children?: NavItem[];
 }
 
@@ -83,6 +84,22 @@ export class MainLayoutComponent {
       ],
     },
     {
+      label: 'Product Catalogue',
+      icon: 'inventory_2',
+      children: [
+        { label: 'Products & SKUs', icon: 'inventory_2', route: '/products', module: 'PRODUCTS', action: 'VIEW' },
+        {
+          label: 'Product Categories',
+          icon: 'category',
+          route: '/products/categories',
+          allPermissions: [
+            { module: 'PRODUCTS', action: 'VIEW' },
+            { module: 'PRODUCTS', action: 'MANAGE_CATEGORIES' },
+          ],
+        },
+      ],
+    },
+    {
       label: 'Company Management',
       icon: 'business',
       children: [
@@ -116,6 +133,11 @@ export class MainLayoutComponent {
       .map((item) => {
         if (item.children) {
           const filteredChildren = item.children.filter((child) => {
+            if (child.allPermissions?.length) {
+              return child.allPermissions.every((permission) =>
+                this.authService.hasPermission(permission.module, permission.action),
+              );
+            }
             if (child.anyPermissions?.length) {
               return child.anyPermissions.some((permission) =>
                 this.authService.hasPermission(permission.module, permission.action),

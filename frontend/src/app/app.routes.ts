@@ -40,6 +40,52 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'products',
+        canActivate: [permissionGuard],
+        data: { module: 'PRODUCTS', action: 'VIEW' },
+        loadComponent: () =>
+          import('./features/products/product-catalogue.component').then(
+            (m) => m.ProductCatalogueComponent,
+          ),
+      },
+      {
+        path: 'products/new',
+        canActivate: [permissionGuard],
+        data: {
+          allPermissions: [
+            { module: 'PRODUCTS', action: 'VIEW' },
+            { module: 'PRODUCTS', action: 'CREATE' },
+          ],
+        },
+        loadComponent: () =>
+          import('./features/products/product-catalogue.component').then(
+            (m) => m.ProductCatalogueComponent,
+          ),
+      },
+      {
+        path: 'products/categories',
+        canActivate: [permissionGuard],
+        data: {
+          allPermissions: [
+            { module: 'PRODUCTS', action: 'VIEW' },
+            { module: 'PRODUCTS', action: 'MANAGE_CATEGORIES' },
+          ],
+        },
+        loadComponent: () =>
+          import('./features/products/product-categories.component').then(
+            (m) => m.ProductCategoriesComponent,
+          ),
+      },
+      {
+        path: 'products/:id',
+        canActivate: [permissionGuard],
+        data: { module: 'PRODUCTS', action: 'VIEW' },
+        loadComponent: () =>
+          import('./features/products/product-catalogue.component').then(
+            (m) => m.ProductCatalogueComponent,
+          ),
+      },
+      {
         path: 'crm/customers/new',
         canActivate: [permissionGuard],
         data: { module: 'CUSTOMERS', action: 'CREATE' },

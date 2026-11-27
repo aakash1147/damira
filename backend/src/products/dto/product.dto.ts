@@ -1,0 +1,473 @@
+import { Transform, Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsDateString,
+  IsEnum,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { ProductPriceType } from '@prisma/client';
+
+const trimmedString = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
+
+export class CreateProductCategoryDto {
+  @Transform(trimmedString)
+  @IsString()
+  @MaxLength(100)
+  name!: string;
+
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
+  @IsString()
+  @MaxLength(50)
+  code!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  imageUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  parentId?: string | null;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  sortOrder?: number;
+}
+
+export class UpdateProductCategoryDto {
+  @IsOptional()
+  @Transform(trimmedString)
+  @IsString()
+  @MaxLength(100)
+  name?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
+  @IsString()
+  @MaxLength(50)
+  code?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  description?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  imageUrl?: string | null;
+
+  @IsOptional()
+  @IsString()
+  parentId?: string | null;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  sortOrder?: number;
+}
+
+export class UpdateActiveStatusDto {
+  @Transform(({ value }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsBoolean()
+  isActive!: boolean;
+}
+
+export class CreateProductDto {
+  @Transform(trimmedString)
+  @IsString()
+  @MaxLength(200)
+  name!: string;
+
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
+  @IsString()
+  @MaxLength(80)
+  productCode!: string;
+
+  @IsString()
+  categoryId!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  shortDescription?: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(150)
+  brand?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  productType?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  hsnCode?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  imageUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  ingredients?: string;
+
+  @IsOptional()
+  @IsString()
+  foodType?: string;
+
+  @IsOptional()
+  @IsString()
+  storageInstructions?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  shelfLifeDays?: number;
+
+  @IsOptional()
+  @IsString()
+  countryOfOrigin?: string;
+
+  @IsOptional()
+  @IsString()
+  manufacturer?: string;
+
+  @IsOptional()
+  @IsString()
+  fssaiLicenseRef?: string;
+
+  @IsOptional()
+  @IsString()
+  allergenInformation?: string;
+
+  @IsOptional()
+  @IsString()
+  nutritionalInformation?: string;
+
+  @IsOptional()
+  @IsString()
+  dietaryInformation?: string;
+
+  @IsOptional()
+  @IsString()
+  internalNotes?: string;
+}
+
+export class UpdateProductDto {
+  @IsOptional()
+  @Transform(trimmedString)
+  @IsString()
+  @MaxLength(200)
+  name?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
+  @IsString()
+  @MaxLength(80)
+  productCode?: string;
+
+  @IsOptional()
+  @IsString()
+  categoryId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  shortDescription?: string | null;
+
+  @IsOptional()
+  @IsString()
+  description?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(150)
+  brand?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  productType?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  hsnCode?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  imageUrl?: string | null;
+
+  @IsOptional()
+  @IsString()
+  ingredients?: string | null;
+
+  @IsOptional()
+  @IsString()
+  foodType?: string | null;
+
+  @IsOptional()
+  @IsString()
+  storageInstructions?: string | null;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  shelfLifeDays?: number | null;
+
+  @IsOptional()
+  @IsString()
+  countryOfOrigin?: string | null;
+
+  @IsOptional()
+  @IsString()
+  manufacturer?: string | null;
+
+  @IsOptional()
+  @IsString()
+  fssaiLicenseRef?: string | null;
+
+  @IsOptional()
+  @IsString()
+  allergenInformation?: string | null;
+
+  @IsOptional()
+  @IsString()
+  nutritionalInformation?: string | null;
+
+  @IsOptional()
+  @IsString()
+  dietaryInformation?: string | null;
+
+  @IsOptional()
+  @IsString()
+  internalNotes?: string | null;
+}
+
+export class CreateProductAttributeDto {
+  @Transform(trimmedString)
+  @IsString()
+  @MaxLength(100)
+  name!: string;
+
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
+  @IsString()
+  @MaxLength(50)
+  code!: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isRequired?: boolean;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  sortOrder?: number;
+}
+
+export class ProductVariantAttributeDto {
+  @IsString()
+  attributeId!: string;
+
+  @IsString()
+  @MaxLength(200)
+  value!: string;
+}
+
+export class CreateProductVariantDto {
+  @Transform(trimmedString)
+  @IsString()
+  @MaxLength(150)
+  name!: string;
+
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
+  @IsString()
+  @MaxLength(80)
+  sku!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  barcode?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  weightGrams?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  weightUnit?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  taxRate?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @IsOptional()
+  @ValidateNested({ each: true })
+  @Type(() => ProductVariantAttributeDto)
+  attributes?: ProductVariantAttributeDto[];
+}
+
+export class UpdateProductVariantDto {
+  @IsOptional()
+  @Transform(trimmedString)
+  @IsString()
+  @MaxLength(150)
+  name?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim().toUpperCase() : value))
+  @IsString()
+  @MaxLength(80)
+  sku?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  barcode?: string | null;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  weightGrams?: number | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  weightUnit?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  taxRate?: number | null;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @IsOptional()
+  @ValidateNested({ each: true })
+  @Type(() => ProductVariantAttributeDto)
+  attributes?: ProductVariantAttributeDto[];
+}
+
+export class CreateProductVariantPriceDto {
+  @IsEnum(ProductPriceType)
+  priceType!: ProductPriceType;
+
+  @IsOptional()
+  @IsString()
+  channelId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  customerId?: string | null;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  minQuantity!: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  maxQuantity?: number | null;
+
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  unitPrice!: number;
+
+  @IsOptional()
+  @IsDateString()
+  effectiveFrom?: string;
+
+  @IsOptional()
+  @IsDateString()
+  effectiveTo?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  reason?: string;
+}
+
+export class ProductQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page = 1;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit = 10;
+
+  @IsOptional()
+  @IsString()
+  search?: string;
+
+  @IsOptional()
+  @IsString()
+  categoryId?: string;
+
+  @IsOptional()
+  @IsString()
+  status?: 'ACTIVE' | 'INACTIVE';
+
+  @IsOptional()
+  @IsString()
+  sortBy?: 'name' | 'createdAt';
+
+  @IsOptional()
+  @IsString()
+  sortOrder?: 'asc' | 'desc';
+}
