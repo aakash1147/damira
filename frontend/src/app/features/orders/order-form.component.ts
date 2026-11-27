@@ -1,0 +1,323 @@
+import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators, FormArray } from '@angular/forms';
+import { RouterModule, Router, ActivatedRoute } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatCardModule } from '@angular/material/card';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatRadioModule } from '@angular/material/radio';
+import { MatDividerModule } from '@angular/material/divider';
+import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
+import { of } from 'rxjs';
+
+import { OrdersService } from './orders.service';
+import { CustomerService } from '../customers/customer.service';
+import { CustomerListItem, CustomerProfile } from '../customers/customer.model';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
+
+@Component({
+  selector: 'app-order-form',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    RouterModule,
+    MatButtonModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+    MatFormFieldModule,
+    MatCardModule,
+    MatAutocompleteModule,
+    MatProgressBarModule,
+    MatSnackBarModule,
+    MatRadioModule,
+    MatDividerModule,
+  ],
+  templateUrl: './order-form.component.html',
+  styleUrl: './order-form.component.scss',
+})
+export class OrderFormComponent implements OnInit {
+  private readonly ordersService = inject(OrdersService);
+  private readonly customerService = inject(CustomerService);
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly fb = inject(FormBuilder);
+  private readonly snackBar = inject(MatSnackBar);
+
+  orderForm!: FormGroup;
+  isSubmitting = signal<boolean>(false);
+  isLoadingProducts = signal<boolean>(false);
+
+  // Customer search & selection
+  customerMode = signal<'EXISTING' | 'NEW'>('EXISTING');
+  customerSearchResults = signal<CustomerListItem[]>([]);
+  selectedCustomer = signal<CustomerProfile | null>(null);
+
+  // Products and SKUs catalog
+  availableVariants = signal<any[]>([]);
+  salesChannels = signal<any[]>([
+    { code: 'WEBSITE', name: 'Own Website' },
+    { code: 'AMAZON', name: 'Amazon India' },
+    { code: 'FLIPKART', name: 'Flipkart' },
+    { code: 'WHATSAPP', name: 'WhatsApp Commerce' },
+    { code: 'INSTAGRAM', name: 'Instagram Direct' },
+    { code: 'BULK', name: 'Bulk / Wholesale' },
+    { code: 'OFFLINE', name: 'Offline / Retail' },
+  ]);
+
+  statesList = signal<any[]>([]);
+  citiesList = signal<any[]>([]);
+
+  // Computed summary
+  subtotal = signal<number>(0);
+  totalTax = signal<number>(0);
+  grandTotal = signal<number>(0);
+  balanceDue = signal<number>(0);
+
+  ngOnInit(): void {
+    this.initForm();
+    this.loadCatalogVariants();
+    this.loadGeoMasterData();
+
+    // Pre-populate if query parameter customerId is present
+    this.route.queryParams.subscribe((params) => {
+      if (params['customerId']) {
+        this.selectCustomerById(params['customerId']);
+      }
+    });
+  }
+
+  initForm(): void {
+    this.orderForm = this.fb.group({
+      customerId: [''],
+      channelCode: ['WEBSITE', Validators.required],
+      orderType: ['RETAIL', Validators.required],
+      paymentMethod: ['COD', Validators.required],
+      externalOrderId: [''],
+      orderDiscount: [0, [Validators.min(0)]],
+      shippingCost: [0, [Validators.min(0)]],
+      advancePaid: [0, [Validators.min(0)]],
+      customerNotes: [''],
+      internalNotes: [''],
+
+      // Inline customer form
+      newCustomer: this.fb.group({
+        firstName: [''],
+        lastName: [''],
+        mobile: [''],
+        email: [''],
+        companyName: [''],
+        addressLine1: [''],
+        stateId: [''],
+        cityId: [''],
+        postalCode: [''],
+      }),
+
+      items: this.fb.array([]),
+    });
+
+    // Add first product row by default
+    this.addItemRow();
+
+    // Real-time calculation listeners
+    this.orderForm.valueChanges.subscribe(() => {
+      this.recalculateTotals();
+    });
+  }
+
+  get items(): FormArray {
+    return this.orderForm.get('items') as FormArray;
+  }
+
+  addItemRow(variantId = '', quantity = 1, unitPrice = 0): void {
+    const itemGroup = this.fb.group({
+      variantId: [variantId, Validators.required],
+      quantity: [quantity, [Validators.required, Validators.min(1)]],
+      unitPrice: [unitPrice, [Validators.required, Validators.min(0)]],
+      discount: [0, [Validators.min(0)]],
+    });
+
+    itemGroup.get('variantId')?.valueChanges.subscribe((vId) => {
+      const v = this.availableVariants().find((item) => item.id === vId);
+      if (v) {
+        itemGroup.patchValue({ unitPrice: v.sellingPrice }, { emitEvent: false });
+        this.recalculateTotals();
+      }
+    });
+
+    this.items.push(itemGroup);
+    this.recalculateTotals();
+  }
+
+  removeItemRow(index: number): void {
+    if (this.items.length > 1) {
+      this.items.removeAt(index);
+      this.recalculateTotals();
+    } else {
+      this.snackBar.open('An order must have at least one product row.', 'OK', { duration: 2500 });
+    }
+  }
+
+  recalculateTotals(): void {
+    let sub = 0;
+    const rows = this.items.controls;
+
+    for (const row of rows) {
+      const qty = row.get('quantity')?.value || 0;
+      const price = row.get('unitPrice')?.value || 0;
+      const disc = row.get('discount')?.value || 0;
+      sub += Math.max(0, qty * price - disc);
+    }
+
+    const orderDisc = this.orderForm.get('orderDiscount')?.value || 0;
+    const shipping = this.orderForm.get('shippingCost')?.value || 0;
+    const advance = this.orderForm.get('advancePaid')?.value || 0;
+
+    const net = Math.max(0, sub - orderDisc + shipping);
+    const tax = Math.round((net * 0.18 / 1.18) * 100) / 100;
+    const due = Math.max(0, net - advance);
+
+    this.subtotal.set(sub);
+    this.totalTax.set(tax);
+    this.grandTotal.set(net);
+    this.balanceDue.set(due);
+  }
+
+  searchCustomers(event: Event): void {
+    const term = (event.target as HTMLInputElement).value;
+    if (term.length >= 2) {
+      this.customerService.findAll({ search: term, limit: 10 }).subscribe({
+        next: (res) => this.customerSearchResults.set(res.data),
+      });
+    } else {
+      this.customerSearchResults.set([]);
+    }
+  }
+
+  selectCustomer(cust: CustomerListItem): void {
+    this.selectCustomerById(cust.id);
+  }
+
+  selectCustomerById(id: string): void {
+    this.customerService.findById(id).subscribe({
+      next: (profile) => {
+        this.selectedCustomer.set(profile);
+        this.orderForm.patchValue({ customerId: profile.id });
+        this.customerSearchResults.set([]);
+        this.customerMode.set('EXISTING');
+      },
+    });
+  }
+
+  clearSelectedCustomer(): void {
+    this.selectedCustomer.set(null);
+    this.orderForm.patchValue({ customerId: '' });
+  }
+
+  loadCatalogVariants(): void {
+    this.isLoadingProducts.set(true);
+    this.http.get<any>(`${environment.apiUrl}/products?limit=100`).subscribe({
+      next: (res) => {
+        const variantsList: any[] = [];
+        for (const p of res.data || []) {
+          for (const v of p.variants || []) {
+            variantsList.push({
+              id: v.id,
+              name: `${p.name} - ${v.name} (${v.sku})`,
+              sku: v.sku,
+              sellingPrice: v.sellingPrice,
+              stock: 50, // Available catalog inventory
+            });
+          }
+        }
+        this.availableVariants.set(variantsList);
+        this.isLoadingProducts.set(false);
+      },
+      error: () => this.isLoadingProducts.set(false),
+    });
+  }
+
+  loadGeoMasterData(): void {
+    this.http.get<any>(`${environment.apiUrl}/master-data/states`).subscribe({
+      next: (res) => this.statesList.set(res.data || res || []),
+    });
+    this.http.get<any>(`${environment.apiUrl}/master-data/cities`).subscribe({
+      next: (res) => this.citiesList.set(res.data || res || []),
+    });
+  }
+
+  submitOrder(): void {
+    if (this.orderForm.invalid) {
+      this.orderForm.markAllAsTouched();
+      this.snackBar.open('Please fill all required order details correctly.', 'Dismiss', { duration: 3000 });
+      return;
+    }
+
+    if (this.customerMode() === 'EXISTING' && !this.selectedCustomer()) {
+      this.snackBar.open('Please select an existing customer or switch to "Create New Customer".', 'Dismiss', { duration: 3000 });
+      return;
+    }
+
+    if (this.items.length === 0) {
+      this.snackBar.open('Order must contain at least one product row.', 'Dismiss', { duration: 3000 });
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    const formVal = this.orderForm.value;
+
+    const payload: any = {
+      channelCode: formVal.channelCode,
+      orderType: formVal.orderType,
+      paymentMethod: formVal.paymentMethod,
+      externalOrderId: formVal.externalOrderId || undefined,
+      items: formVal.items,
+      orderDiscount: formVal.orderDiscount,
+      shippingCost: formVal.shippingCost,
+      advancePaid: formVal.advancePaid,
+      customerNotes: formVal.customerNotes,
+      internalNotes: formVal.internalNotes,
+    };
+
+    if (this.customerMode() === 'EXISTING') {
+      payload.customerId = this.selectedCustomer()?.id;
+    } else {
+      payload.newCustomer = {
+        firstName: formVal.newCustomer.firstName,
+        lastName: formVal.newCustomer.lastName,
+        mobile: formVal.newCustomer.mobile,
+        email: formVal.newCustomer.email || undefined,
+        companyName: formVal.newCustomer.companyName || undefined,
+        address: {
+          addressLine1: formVal.newCustomer.addressLine1,
+          stateId: formVal.newCustomer.stateId,
+          cityId: formVal.newCustomer.cityId,
+          postalCode: formVal.newCustomer.postalCode,
+        },
+      };
+    }
+
+    this.ordersService.create(payload).subscribe({
+      next: (created) => {
+        this.isSubmitting.set(false);
+        this.snackBar.open(`Order ${created.orderNumber} created successfully!`, 'View Order', { duration: 4000 });
+        this.router.navigate(['/orders', created.id]);
+      },
+      error: (err) => {
+        this.isSubmitting.set(false);
+        const msg = err.error?.message || 'Failed to create order';
+        this.snackBar.open(Array.isArray(msg) ? msg.join(', ') : msg, 'Dismiss', { duration: 4000 });
+      },
+    });
+  }
+}

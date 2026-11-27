@@ -264,31 +264,165 @@
         </div>
       </div>
 
-      <!-- Tab 3: Orders (Future Module Placeholder) -->
+      <!-- Tab 3: Orders (Full OMS Integration) -->
       <div class="tab-pane" *ngIf="activeTab() === 'orders'">
-        <div class="future-placeholder-card">
-          <div class="placeholder-icon-wrap">
-            <span class="material-icons-round">inventory_2</span>
+        <div class="orders-crm-section">
+          <!-- LIFETIME VALUE & KPI METRICS -->
+          <div class="crm-kpi-grid" *ngIf="orderHistory() as hist">
+            <div class="crm-kpi-box primary">
+              <span class="label">Customer Lifetime Value (LTV)</span>
+              <span class="value">â‚¹{{ hist.analytics.lifetimeValue.toLocaleString('en-IN') }}</span>
+              <span class="sub">Total completed sales minus refunds</span>
+            </div>
+
+            <div class="crm-kpi-box">
+              <span class="label">Total Orders</span>
+              <span class="value">{{ hist.analytics.totalOrders }}</span>
+              <span class="sub">{{ hist.analytics.completedOrders }} completed &bull; {{ hist.analytics.cancelledOrders }} cancelled</span>
+            </div>
+
+            <div class="crm-kpi-box">
+              <span class="label">Average Order Value (AOV)</span>
+              <span class="value">â‚¹{{ hist.analytics.averageOrderValue.toLocaleString('en-IN') }}</span>
+              <span class="sub">Per transacted order</span>
+            </div>
+
+            <div class="crm-kpi-box alert" *ngIf="hist.analytics.outstandingAmount > 0">
+              <span class="label">Outstanding Balance</span>
+              <span class="value text-danger">â‚¹{{ hist.analytics.outstandingAmount.toLocaleString('en-IN') }}</span>
+              <span class="sub">Pending payment collection</span>
+            </div>
           </div>
-          <h2 class="placeholder-title">Sales Orders & Dispatch Module</h2>
-          <p class="placeholder-desc">
-            The architecture is pre-wired to capture sales orders, delivery dispatches, and marketplace fulfillment (Amazon, Flipkart, Shopify) for <strong>{{ customer()?.fullName }}</strong> without altering existing CRM tables.
-          </p>
-          <span class="module-status-badge">Phase 5+ Expansion Module</span>
+
+          <!-- TOP PURCHASED PRODUCTS -->
+          <div class="top-skus-card" *ngIf="orderHistory()?.topPurchasedProducts?.length">
+            <h3>Top Purchased Products & SKUs</h3>
+            <div class="skus-list">
+              <div class="sku-chip" *ngFor="let p of orderHistory()?.topPurchasedProducts">
+                <span class="sku-name">{{ p.name }}</span>
+                <span class="sku-stats">{{ p.units }} units &bull; â‚¹{{ p.revenue.toLocaleString('en-IN') }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ORDERS LISTING TABLE -->
+          <div class="orders-history-table-card">
+            <div class="table-header-row">
+              <h3>Order Purchase History ({{ orderHistory()?.orders?.length || 0 }})</h3>
+              <button mat-flat-button color="primary" [routerLink]="['/orders/new']" [queryParams]="{ customerId: customer()?.id }">
+                <span class="material-icons-round">add_shopping_cart</span>
+                Create Order for Customer
+              </button>
+            </div>
+
+            <div *ngIf="orderHistory()?.orders?.length === 0" class="empty-orders-state">
+              <span class="material-icons-round">shopping_bag</span>
+              <p>No orders placed yet by this customer.</p>
+              <button mat-stroked-button [routerLink]="['/orders/new']" [queryParams]="{ customerId: customer()?.id }">
+                Place First Order
+              </button>
+            </div>
+
+            <table class="crm-orders-table" *ngIf="(orderHistory()?.orders?.length || 0) > 0">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Date</th>
+                  <th>Channel</th>
+                  <th>Items / SKUs</th>
+                  <th>Order Amount</th>
+                  <th>Payment</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let ord of orderHistory()?.orders">
+                  <td class="font-bold text-primary">{{ ord.orderNumber }}</td>
+                  <td>{{ ord.orderDate | date:'mediumDate' }}</td>
+                  <td><span class="channel-pill">{{ ord.channel.name }}</span></td>
+                  <td>
+                    <span class="items-summary">{{ ord.items.length }} SKU ({{ ord.totalUnits }} units)</span>
+                  </td>
+                  <td class="font-bold">â‚¹{{ ord.netAmount.toLocaleString('en-IN') }}</td>
+                  <td>
+                    <span class="payment-badge" [attr.data-pay]="ord.paymentStatus">{{ ord.paymentStatus }}</span>
+                  </td>
+                  <td>
+                    <span class="status-badge" [attr.data-status]="ord.status">{{ ord.status }}</span>
+                  </td>
+                  <td>
+                    <a [routerLink]="['/orders', ord.id]" class="view-btn">View Details &rarr;</a>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      <!-- Tab 4: Payments (Future Module Placeholder) -->
+      <!-- Tab 4: Payments (Live Payment Ledger) -->
       <div class="tab-pane" *ngIf="activeTab() === 'payments'">
-        <div class="future-placeholder-card">
-          <div class="placeholder-icon-wrap payment">
-            <span class="material-icons-round">account_balance_wallet</span>
+        <div class="orders-crm-section">
+          <!-- FINANCIAL LEDGER SUMMARY -->
+          <div class="crm-kpi-grid" *ngIf="orderHistory() as hist">
+            <div class="crm-kpi-box primary">
+              <span class="label">Total Amount Paid</span>
+              <span class="value">â‚¹{{ hist.analytics.totalAmountPaid.toLocaleString('en-IN') }}</span>
+              <span class="sub">Across all transacted orders</span>
+            </div>
+
+            <div class="crm-kpi-box alert">
+              <span class="label">Total Outstanding Due</span>
+              <span class="value" [class.text-danger]="hist.analytics.outstandingAmount > 0">
+                â‚¹{{ hist.analytics.outstandingAmount.toLocaleString('en-IN') }}
+              </span>
+              <span class="sub">Pending collection & COD remit</span>
+            </div>
+
+            <div class="crm-kpi-box">
+              <span class="label">Total Refunds Issued</span>
+              <span class="value">â‚¹{{ hist.analytics.refundedAmount.toLocaleString('en-IN') }}</span>
+              <span class="sub">Returns & cancellations</span>
+            </div>
           </div>
-          <h2 class="placeholder-title">Payment Ledgers & Invoicing</h2>
-          <p class="placeholder-desc">
-            Customer balance ledgers, GST tax invoices, credit notes, and payment receipts integration point.
-          </p>
-          <span class="module-status-badge">Phase 5+ Expansion Module</span>
+
+          <!-- ALL PAYMENTS TABLE -->
+          <div class="orders-history-table-card">
+            <div class="table-header-row">
+              <h3>Customer Payment Transactions & Receipts</h3>
+            </div>
+
+            <table class="crm-orders-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Date</th>
+                  <th>Payment Method</th>
+                  <th>Amount Received</th>
+                  <th>Reference / UTR</th>
+                  <th>Type</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <ng-container *ngFor="let ord of orderHistory()?.orders">
+                  <tr *ngFor="let pay of ord.payments">
+                    <td class="font-bold text-primary">{{ ord.orderNumber }}</td>
+                    <td>{{ pay.receivedAt | date:'medium' }}</td>
+                    <td><span class="channel-pill">{{ pay.paymentMethod }}</span></td>
+                    <td class="font-bold">â‚¹{{ pay.amount.toLocaleString('en-IN') }}</td>
+                    <td>{{ pay.transactionRef || 'N/A' }}</td>
+                    <td>
+                      <span class="payment-badge payment-paid" *ngIf="!pay.isCod">Prepaid / Gateway</span>
+                      <span class="payment-badge payment-partial" *ngIf="pay.isCod">COD</span>
+                    </td>
+                    <td class="text-muted">{{ pay.notes || '-' }}</td>
+                  </tr>
+                </ng-container>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 

@@ -1,0 +1,323 @@
+<div class="order-form-container">
+  <div class="form-header">
+    <button mat-icon-button routerLink="/orders" class="back-btn">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <div>
+      <h1 class="page-title">Create New Order</h1>
+      <p class="page-subtitle">Central Order Management System â€¢ Retail, Bulk & Marketplace Sales</p>
+    </div>
+  </div>
+
+  <form [formGroup]="orderForm" (ngSubmit)="submitOrder()">
+    <div class="form-layout">
+      <!-- MAIN LEFT COLUMN -->
+      <div class="main-column">
+        <!-- 1. CUSTOMER SELECTION CARD -->
+        <mat-card class="section-card">
+          <div class="card-header">
+            <mat-icon class="section-icon">person</mat-icon>
+            <div class="header-text">
+              <h2>Customer Information</h2>
+              <p>Select an existing customer or register a new customer inline</p>
+            </div>
+            <div class="mode-toggle">
+              <mat-radio-group [value]="customerMode()" (change)="customerMode.set($event.value)">
+                <mat-radio-button value="EXISTING">Existing Customer</mat-radio-button>
+                <mat-radio-button value="NEW">Create New Customer</mat-radio-button>
+              </mat-radio-group>
+            </div>
+          </div>
+
+          <!-- EXISTING CUSTOMER SEARCH -->
+          <div class="card-body" *ngIf="customerMode() === 'EXISTING'">
+            <div *ngIf="!selectedCustomer()">
+              <mat-form-field appearance="outline" class="w-100">
+                <mat-label>Search Customer by Name, Mobile or Email</mat-label>
+                <mat-icon matPrefix>search</mat-icon>
+                <input matInput placeholder="Type at least 2 characters..." (input)="searchCustomers($event)" />
+              </mat-form-field>
+
+              <div class="search-results-list" *ngIf="customerSearchResults().length">
+                <div
+                  class="search-item"
+                  *ngFor="let c of customerSearchResults()"
+                  (click)="selectCustomer(c)"
+                >
+                  <div class="item-name">{{ c.firstName }} {{ c.lastName }}</div>
+                  <div class="item-meta">
+                    <span>Mobile: {{ c.mobile }}</span>
+                    <span *ngIf="c.email">Email: {{ c.email }}</span>
+                    <span class="type-tag">{{ c.customerType }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SELECTED CUSTOMER PREVIEW -->
+            <div class="selected-customer-banner" *ngIf="selectedCustomer() as cust">
+              <div class="cust-info">
+                <div class="name-badge">
+                  <mat-icon>verified</mat-icon>
+                  <strong>{{ cust.firstName }} {{ cust.lastName }}</strong>
+                  <span class="code">({{ cust.customerCode }})</span>
+                </div>
+                <div class="details">
+                  <span><mat-icon>phone</mat-icon> {{ cust.mobile }}</span>
+                  <span *ngIf="cust.email"><mat-icon>email</mat-icon> {{ cust.email }}</span>
+                  <span *ngIf="cust.companyName"><mat-icon>business</mat-icon> {{ cust.companyName }}</span>
+                </div>
+              </div>
+              <button mat-stroked-button color="warn" type="button" (click)="clearSelectedCustomer()">
+                Change Customer
+              </button>
+            </div>
+          </div>
+
+          <!-- NEW CUSTOMER INLINE FORM -->
+          <div class="card-body" *ngIf="customerMode() === 'NEW'" formGroupName="newCustomer">
+            <div class="form-grid">
+              <mat-form-field appearance="outline">
+                <mat-label>First Name *</mat-label>
+                <input matInput formControlName="firstName" required />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Last Name *</mat-label>
+                <input matInput formControlName="lastName" required />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Mobile (10 digits) *</mat-label>
+                <input matInput formControlName="mobile" required placeholder="9876543210" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Email Address</mat-label>
+                <input matInput formControlName="email" type="email" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Company / Firm Name (Optional)</mat-label>
+                <input matInput formControlName="companyName" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Street Address</mat-label>
+                <input matInput formControlName="addressLine1" />
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Postal Code (PIN)</mat-label>
+                <input matInput formControlName="postalCode" />
+              </mat-form-field>
+            </div>
+          </div>
+        </mat-card>
+
+        <!-- 2. PRODUCT ITEMS SELECTION -->
+        <mat-card class="section-card">
+          <div class="card-header">
+            <mat-icon class="section-icon">inventory_2</mat-icon>
+            <div class="header-text">
+              <h2>Order Items & SKUs</h2>
+              <p>Add products, configure quantities and apply line-level discounts</p>
+            </div>
+            <button mat-stroked-button color="primary" type="button" (click)="addItemRow()">
+              <mat-icon>add</mat-icon>
+              Add Product Row
+            </button>
+          </div>
+
+          <div class="card-body">
+            <div class="items-table-header">
+              <span class="col-product">Product & SKU Variant</span>
+              <span class="col-qty">Quantity</span>
+              <span class="col-price">Unit Price (â‚¹)</span>
+              <span class="col-disc">Discount (â‚¹)</span>
+              <span class="col-total">Line Total (â‚¹)</span>
+              <span class="col-action"></span>
+            </div>
+
+            <div formArrayName="items" class="items-list">
+              <div
+                class="item-row"
+                *ngFor="let itemGroup of items.controls; let i = index"
+                [formGroupName]="i"
+              >
+                <!-- SKU Variant Selector -->
+                <div class="col-product">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <mat-label>Select Product / SKU</mat-label>
+                    <mat-select formControlName="variantId">
+                      <mat-option *ngFor="let v of availableVariants()" [value]="v.id">
+                        {{ v.name }} - â‚¹{{ v.sellingPrice }} (Stock: {{ v.stock }})
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+
+                <!-- Quantity -->
+                <div class="col-qty">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <input matInput type="number" min="1" formControlName="quantity" />
+                  </mat-form-field>
+                </div>
+
+                <!-- Unit Price -->
+                <div class="col-price">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <input matInput type="number" min="0" formControlName="unitPrice" />
+                  </mat-form-field>
+                </div>
+
+                <!-- Line Discount -->
+                <div class="col-disc">
+                  <mat-form-field appearance="outline" class="w-100">
+                    <input matInput type="number" min="0" formControlName="discount" />
+                  </mat-form-field>
+                </div>
+
+                <!-- Computed Line Total -->
+                <div class="col-total">
+                  <span class="line-sum">
+                    â‚¹{{
+                      (
+                        (itemGroup.get('quantity')?.value || 0) * (itemGroup.get('unitPrice')?.value || 0) -
+                        (itemGroup.get('discount')?.value || 0)
+                      ).toLocaleString('en-IN')
+                    }}
+                  </span>
+                </div>
+
+                <!-- Delete Row -->
+                <div class="col-action">
+                  <button mat-icon-button color="warn" type="button" (click)="removeItemRow(i)">
+                    <mat-icon>delete_outline</mat-icon>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </mat-card>
+
+        <!-- 3. NOTES -->
+        <mat-card class="section-card">
+          <div class="card-header">
+            <mat-icon class="section-icon">notes</mat-icon>
+            <div class="header-text">
+              <h2>Notes & Instructions</h2>
+            </div>
+          </div>
+          <div class="card-body form-grid">
+            <mat-form-field appearance="outline">
+              <mat-label>Customer Notes (Printed on Packing Slip)</mat-label>
+              <textarea matInput formControlName="customerNotes" rows="2"></textarea>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Internal Operations Notes</mat-label>
+              <textarea matInput formControlName="internalNotes" rows="2"></textarea>
+            </mat-form-field>
+          </div>
+        </mat-card>
+      </div>
+
+      <!-- SIDEBAR SUMMARY COLUMN -->
+      <div class="summary-column">
+        <!-- ORDER SETTINGS -->
+        <mat-card class="summary-card">
+          <h3>Channel & Logistics</h3>
+
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-label>Sales Channel *</mat-label>
+            <mat-select formControlName="channelCode">
+              <mat-option *ngFor="let ch of salesChannels()" [value]="ch.code">
+                {{ ch.name }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-label>Order Type *</mat-label>
+            <mat-select formControlName="orderType">
+              <mat-option value="RETAIL">Retail</mat-option>
+              <mat-option value="WHOLESALE_BULK">Wholesale / Bulk</mat-option>
+              <mat-option value="MARKETPLACE">Marketplace</mat-option>
+              <mat-option value="WEBSITE">Website</mat-option>
+              <mat-option value="MANUAL">Manual</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-label>Payment Method *</mat-label>
+            <mat-select formControlName="paymentMethod">
+              <mat-option value="COD">Cash on Delivery (COD)</mat-option>
+              <mat-option value="UPI">UPI / QR Code</mat-option>
+              <mat-option value="BANK_TRANSFER">Bank Transfer / NEFT</mat-option>
+              <mat-option value="CARD">Credit / Debit Card</mat-option>
+              <mat-option value="PAYMENT_GATEWAY">Online Payment Gateway</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-label>External Order ID (Optional)</mat-label>
+            <input matInput formControlName="externalOrderId" placeholder="e.g. 402-19284-182" />
+          </mat-form-field>
+
+          <mat-divider class="my-3"></mat-divider>
+
+          <h3>Order Cost & Adjustments</h3>
+
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-label>Order-Level Discount (â‚¹)</mat-label>
+            <input matInput type="number" min="0" formControlName="orderDiscount" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-label>Shipping Charge (â‚¹)</mat-label>
+            <input matInput type="number" min="0" formControlName="shippingCost" />
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="w-100">
+            <mat-label>Advance Payment Collected (â‚¹)</mat-label>
+            <input matInput type="number" min="0" formControlName="advancePaid" />
+          </mat-form-field>
+
+          <mat-divider class="my-3"></mat-divider>
+
+          <!-- FINANCIAL SUMMARY -->
+          <div class="summary-breakdown">
+            <div class="breakdown-row">
+              <span>Items Subtotal:</span>
+              <span>â‚¹{{ subtotal().toLocaleString('en-IN') }}</span>
+            </div>
+            <div class="breakdown-row">
+              <span>GST Included (est):</span>
+              <span>â‚¹{{ totalTax().toLocaleString('en-IN') }}</span>
+            </div>
+            <div class="breakdown-row total-row">
+              <span>Grand Total:</span>
+              <span class="total-amount">â‚¹{{ grandTotal().toLocaleString('en-IN') }}</span>
+            </div>
+            <div class="breakdown-row balance-row" *ngIf="balanceDue() > 0">
+              <span>Balance Due on Delivery:</span>
+              <span class="due-amount">â‚¹{{ balanceDue().toLocaleString('en-IN') }}</span>
+            </div>
+          </div>
+
+          <button
+            mat-flat-button
+            color="primary"
+            type="submit"
+            class="submit-order-btn"
+            [disabled]="isSubmitting()"
+          >
+            <mat-icon>check_circle</mat-icon>
+            Confirm & Create Order
+          </button>
+        </mat-card>
+      </div>
+    </div>
+  </form>
+</div>

@@ -61,6 +61,13 @@ export class MainLayoutComponent {
       route: '/dashboard',
     },
     {
+      label: 'Orders',
+      icon: 'shopping_bag',
+      route: '/orders',
+      module: 'ORDERS',
+      action: 'VIEW',
+    },
+    {
       label: 'Market Intelligence',
       icon: 'insights',
       children: [

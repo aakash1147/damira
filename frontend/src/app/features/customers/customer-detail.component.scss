@@ -486,4 +486,165 @@
 
       &:disabled { opacity: 0.5; }
     }
+
+  // CRM Orders Integration Styles
+  .orders-crm-section {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+
+    .crm-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+
+      .crm-kpi-box {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+
+        .label { font-size: 12px; color: #64748b; font-weight: 500; }
+        .value { font-size: 20px; font-weight: 700; color: #0f172a; margin: 4px 0; }
+        .sub { font-size: 11px; color: #94a3b8; }
+
+        &.primary {
+          background: linear-gradient(135deg, #ffffff 0%, #faf5ff 100%);
+          border-color: #e9d5ff;
+          .value { color: #7c3aed; }
+        }
+
+        &.alert {
+          background: #fff5f5;
+          border-color: #fed7d7;
+          .text-danger { color: #e53e3e; }
+        }
+      }
+    }
+
+    .top-skus-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 16px 20px;
+
+      h3 { font-size: 14px; font-weight: 700; margin: 0 0 10px; color: #0f172a; text-transform: uppercase; letter-spacing: 0.04em; }
+
+      .skus-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+
+        .sku-chip {
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          padding: 6px 12px;
+          border-radius: 8px;
+          display: flex;
+          flex-direction: column;
+
+          .sku-name { font-weight: 600; font-size: 12px; color: #0f172a; }
+          .sku-stats { font-size: 11px; color: #7c3aed; }
+        }
+      }
+    }
+
+    .orders-history-table-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 20px;
+
+      .table-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+
+        h3 { font-size: 15px; font-weight: 700; color: #0f172a; margin: 0; }
+      }
+
+      .empty-orders-state {
+        text-align: center;
+        padding: 40px;
+        color: #94a3b8;
+        span { font-size: 40px; }
+        p { margin: 8px 0 16px; font-size: 14px; }
+      }
+
+      .crm-orders-table {
+        width: 100%;
+        border-collapse: collapse;
+
+        th {
+          background: #f8fafc;
+          padding: 10px 14px;
+          font-size: 11px;
+          font-weight: 700;
+          color: #475569;
+          text-transform: uppercase;
+          border-bottom: 1px solid #e2e8f0;
+        }
+
+        td {
+          padding: 12px 14px;
+          font-size: 13px;
+          border-bottom: 1px solid #f1f5f9;
+        }
+
+        .font-bold { font-weight: 700; }
+        .text-primary { color: #7c3aed; }
+
+        .channel-pill {
+          background: #ede9fe;
+          color: #6d28d9;
+          font-size: 11px;
+          padding: 2px 6px;
+          border-radius: 10px;
+          font-weight: 600;
+        }
+
+        .items-summary {
+          background: #f1f5f9;
+          padding: 2px 6px;
+          border-radius: 4px;
+          font-size: 11px;
+          color: #475569;
+        }
+
+        .status-badge {
+          font-size: 10px;
+          font-weight: 700;
+          text-transform: uppercase;
+          padding: 3px 6px;
+          border-radius: 4px;
+
+          &[data-status="DELIVERED"] { background: #dcfce7; color: #15803d; }
+          &[data-status="SHIPPED"] { background: #e0e7ff; color: #3730a3; }
+          &[data-status="CONFIRMED"] { background: #fef3c7; color: #b45309; }
+          &[data-status="CANCELLED"] { background: #fee2e2; color: #b91c1c; }
+        }
+
+        .payment-badge {
+          font-size: 10px;
+          font-weight: 600;
+          padding: 2px 6px;
+          border-radius: 4px;
+
+          &[data-pay="PAID"] { background: #ecfdf5; color: #047857; }
+          &[data-pay="PARTIALLY_PAID"] { background: #fffbeb; color: #b45309; }
+          &[data-pay="UNPAID"] { background: #fef2f2; color: #b91c1c; }
+        }
+
+        .view-btn {
+          color: #7c3aed;
+          font-weight: 600;
+          text-decoration: none;
+          &:hover { text-decoration: underline; }
+        }
+      }
+    }
+  }
   

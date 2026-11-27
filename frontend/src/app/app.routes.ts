@@ -31,6 +31,33 @@ export const routes: Routes = [
           import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
       },
       {
+        path: 'orders',
+        canActivate: [permissionGuard],
+        data: { module: 'ORDERS', action: 'VIEW' },
+        loadComponent: () =>
+          import('./features/orders/orders-list.component').then(
+            (m) => m.OrdersListComponent,
+          ),
+      },
+      {
+        path: 'orders/new',
+        canActivate: [permissionGuard],
+        data: { module: 'ORDERS', action: 'CREATE' },
+        loadComponent: () =>
+          import('./features/orders/order-form.component').then(
+            (m) => m.OrderFormComponent,
+          ),
+      },
+      {
+        path: 'orders/:id',
+        canActivate: [permissionGuard],
+        data: { module: 'ORDERS', action: 'VIEW' },
+        loadComponent: () =>
+          import('./features/orders/order-detail.component').then(
+            (m) => m.OrderDetailComponent,
+          ),
+      },
+      {
         path: 'crm/customers',
         canActivate: [permissionGuard],
         data: { module: 'CUSTOMERS', action: 'VIEW' },

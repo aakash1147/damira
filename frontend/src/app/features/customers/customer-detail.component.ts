@@ -9,6 +9,8 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { CustomerService } from './customer.service';
 import { CustomerProfile, CustomerAddress } from './customer.model';
+import { OrdersService } from '../orders/orders.service';
+import { CustomerOrderHistoryResponse } from '../orders/orders.model';
 import { environment } from '../../../environments/environment';
 import { HasPermissionDirective } from '../../core/directives/has-permission.directive';
 
@@ -32,10 +34,13 @@ import { HasPermissionDirective } from '../../core/directives/has-permission.dir
 export class CustomerDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private customerService = inject(CustomerService);
+  private ordersService = inject(OrdersService);
   private http = inject(HttpClient);
   private fb = inject(FormBuilder);
 
   customer = signal<CustomerProfile | null>(null);
+  orderHistory = signal<CustomerOrderHistoryResponse | null>(null);
+  isLoadingOrders = signal<boolean>(false);
   activeTab = signal<string>('overview');
   showAddAddressModal = signal<boolean>(false);
 
@@ -72,7 +77,19 @@ export class CustomerDetailComponent implements OnInit {
       next: (res) => {
         res.fullName = `${res.firstName} ${res.lastName}`;
         this.customer.set(res);
+        this.loadCustomerOrders(res.id);
       },
+    });
+  }
+
+  loadCustomerOrders(customerId: string): void {
+    this.isLoadingOrders.set(true);
+    this.ordersService.getCustomerOrderHistory(customerId).subscribe({
+      next: (history) => {
+        this.orderHistory.set(history);
+        this.isLoadingOrders.set(false);
+      },
+      error: () => this.isLoadingOrders.set(false),
     });
   }
 

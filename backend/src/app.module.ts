@@ -22,6 +22,7 @@ import { MasterDataModule } from './master-data/master-data.module';
 import { MarketIntelligenceModule } from './market-intelligence/market-intelligence.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ProductsModule } from './products/products.module';
+import { OrdersModule } from './orders/orders.module';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { ProductsModule } from './products/products.module';
     MarketIntelligenceModule,
     DashboardModule,
     ProductsModule,
+    OrdersModule,
   ],
   providers: [
     {
