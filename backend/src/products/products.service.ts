@@ -39,12 +39,19 @@ export class ProductsService {
 
   async getSummary() {
     const now = new Date();
-    const [totalProducts, activeProducts, inactiveProducts, totalSkus, products] =
+    const [totalProducts, activeProducts, inactiveProducts, totalSkus, lowStockProducts, outOfStockProducts, products] =
       await Promise.all([
         this.prisma.product.count(),
         this.prisma.product.count({ where: { isActive: true } }),
         this.prisma.product.count({ where: { isActive: false } }),
         this.prisma.productVariant.count(),
+        this.prisma.productVariantInventory.findMany({
+          where: { stockTrackingEnabled: true },
+          select: { availableStock: true, reorderLevel: true },
+        }),
+        this.prisma.productVariantInventory.count({
+          where: { stockTrackingEnabled: true, availableStock: { lte: 0 } },
+        }),
         this.prisma.product.findMany({
           select: {
             variants: {
@@ -67,6 +74,10 @@ export class ProductsService {
         }),
       ]);
 
+    const lowStockCount = lowStockProducts.filter(
+      (inventory) => inventory.availableStock > 0 && inventory.availableStock <= inventory.reorderLevel,
+    ).length;
+
     const productsWithoutPricing = products.filter(
       (product) =>
         !product.variants.some(
@@ -82,8 +93,9 @@ export class ProductsService {
       inactiveProducts,
       totalSkus,
       productsWithoutPricing,
-      lowStockProducts: null,
-      inventoryTracked: false,
+      lowStockProducts: lowStockCount,
+      outOfStockProducts,
+      inventoryTracked: true,
     };
   }
 
@@ -275,6 +287,9 @@ export class ProductsService {
           include: {
             attributeValues: { include: { attribute: true } },
             media: { orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] },
+            inventory: true,
+            movements: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] },
+            channelListings: true,
           },
         },
       },
@@ -299,12 +314,14 @@ export class ProductsService {
     if (existing) throw new ConflictException('A product with this code already exists.');
 
     try {
-      const product = await this.prisma.product.create({
-        data: {
+      const product = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.product.create({
+          data: {
           categoryId: dto.categoryId,
           name: dto.name,
           sku: code,
           productCode: code,
+          slug: dto.slug?.trim().toLowerCase() || null,
           shortDescription: dto.shortDescription || null,
           description: dto.description || null,
           brand: dto.brand || null,
@@ -322,7 +339,73 @@ export class ProductsService {
           nutritionalInformation: dto.nutritionalInformation || null,
           dietaryInformation: dto.dietaryInformation || null,
           internalNotes: dto.internalNotes || null,
-        },
+          packerName: dto.packerName || null,
+          packerAddress: dto.packerAddress || null,
+          batchTrackingEnabled: dto.batchTrackingEnabled ?? false,
+          manufacturingDateTracking: dto.manufacturingDateTracking ?? false,
+          expiryDateTracking: dto.expiryDateTracking ?? false,
+          bestBeforeInformation: dto.bestBeforeInformation || null,
+          isActive: dto.isActive ?? true,
+          },
+        });
+
+        for (const variantDto of dto.variants || []) {
+          const variant = await tx.productVariant.create({
+            data: {
+              productId: created.id,
+              name: variantDto.name,
+              sku: variantDto.sku.trim().toUpperCase(),
+              barcode: variantDto.barcode || null,
+              netQuantity: variantDto.netQuantity ?? null,
+              quantityUnit: variantDto.quantityUnit?.trim() || 'g',
+              weightGrams: variantDto.weightGrams ?? null,
+              weightUnit: variantDto.quantityUnit?.trim() || 'g',
+              mrp: variantDto.mrp ?? 0,
+              sellingPrice: variantDto.sellingPrice ?? 0,
+              wholesalePrice: variantDto.wholesalePrice ?? 0,
+              costPrice: variantDto.purchaseCost ?? 0,
+              manufacturingCost: variantDto.manufacturingCost ?? 0,
+              packagingCost: variantDto.packagingCost ?? 0,
+              labelCost: variantDto.labelCost ?? 0,
+              otherCosts: variantDto.otherCosts ?? 0,
+              taxRate: variantDto.taxRate ?? null,
+              taxInclusive: variantDto.taxInclusive ?? false,
+              openingStock: variantDto.openingStock ?? 0,
+              reorderLevel: variantDto.reorderLevel ?? 0,
+              warehouseLocation: variantDto.warehouseLocation || null,
+              stockTrackingEnabled: variantDto.stockTrackingEnabled ?? true,
+              isActive: variantDto.isActive ?? true,
+            },
+          });
+
+          const openingStock = variantDto.openingStock ?? 0;
+          await tx.productVariantInventory.create({
+            data: {
+              variantId: variant.id,
+              availableStock: openingStock,
+              reservedStock: 0,
+              damagedStock: 0,
+              reorderLevel: variantDto.reorderLevel ?? 0,
+              warehouseLocation: variantDto.warehouseLocation || null,
+              stockTrackingEnabled: variantDto.stockTrackingEnabled ?? true,
+            },
+          });
+          if (openingStock > 0) {
+            await tx.inventoryMovement.create({
+              data: {
+                variantId: variant.id,
+                movementType: 'OPENING_STOCK',
+                quantity: openingStock,
+                balanceAfter: openingStock,
+                referenceType: 'PRODUCT',
+                referenceId: created.id,
+                reason: 'Opening stock created with product',
+                createdById: userId,
+              },
+            });
+          }
+        }
+        return created;
       });
       await this.auditLogsService.log({
         userId,
@@ -363,6 +446,13 @@ export class ProductsService {
       nutritionalInformation: dto.nutritionalInformation,
       dietaryInformation: dto.dietaryInformation,
       internalNotes: dto.internalNotes,
+      slug: dto.slug?.trim().toLowerCase(),
+      packerName: dto.packerName,
+      packerAddress: dto.packerAddress,
+      batchTrackingEnabled: dto.batchTrackingEnabled,
+      manufacturingDateTracking: dto.manufacturingDateTracking,
+      expiryDateTracking: dto.expiryDateTracking,
+      bestBeforeInformation: dto.bestBeforeInformation,
     };
     if (dto.productCode !== undefined) data.sku = dto.productCode.trim().toUpperCase();
 
@@ -428,15 +518,33 @@ export class ProductsService {
     if (!product.isActive) throw new BadRequestException('Cannot add a SKU to an inactive product.');
     await this.validateAttributeValues(productId, dto.attributes || []);
     try {
-      const variant = await this.prisma.productVariant.create({
-        data: {
+      const variant = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.productVariant.create({
+          data: {
           productId,
           name: dto.name,
           sku: dto.sku.trim().toUpperCase(),
           barcode: dto.barcode || null,
+          netQuantity: dto.netQuantity ?? null,
+          quantityUnit: dto.quantityUnit?.trim() || 'g',
           weightGrams: dto.weightGrams ?? null,
           weightUnit: dto.weightUnit?.trim() || 'g',
           taxRate: dto.taxRate ?? null,
+          taxInclusive: dto.taxInclusive ?? false,
+          mrp: dto.mrp ?? 0,
+          sellingPrice: dto.sellingPrice ?? 0,
+          wholesalePrice: dto.wholesalePrice ?? 0,
+          minimumBulkQuantity: dto.minimumBulkQuantity ?? 1,
+          costPrice: dto.purchaseCost ?? 0,
+          manufacturingCost: dto.manufacturingCost ?? 0,
+          packagingCost: dto.packagingCost ?? 0,
+          labelCost: dto.labelCost ?? 0,
+          otherCosts: dto.otherCosts ?? 0,
+          discount: dto.discount ?? 0,
+          openingStock: dto.openingStock ?? 0,
+          reorderLevel: dto.reorderLevel ?? 0,
+          warehouseLocation: dto.warehouseLocation || null,
+          stockTrackingEnabled: dto.stockTrackingEnabled ?? true,
           isActive: dto.isActive ?? true,
           ...(dto.attributes?.length
             ? {
@@ -448,8 +556,36 @@ export class ProductsService {
                 },
               }
             : {}),
-        },
-        include: { attributeValues: { include: { attribute: true } } },
+          },
+          include: { attributeValues: { include: { attribute: true } } },
+        });
+
+        await tx.productVariantInventory.create({
+          data: {
+            variantId: created.id,
+            availableStock: dto.openingStock ?? 0,
+            reservedStock: 0,
+            damagedStock: 0,
+            reorderLevel: dto.reorderLevel ?? 0,
+            warehouseLocation: dto.warehouseLocation || null,
+            stockTrackingEnabled: dto.stockTrackingEnabled ?? true,
+          },
+        });
+        if ((dto.openingStock ?? 0) > 0) {
+          await tx.inventoryMovement.create({
+            data: {
+              variantId: created.id,
+              movementType: 'OPENING_STOCK',
+              quantity: dto.openingStock!,
+              balanceAfter: dto.openingStock!,
+              referenceType: 'PRODUCT_VARIANT',
+              referenceId: created.id,
+              reason: 'Opening stock',
+              createdById: userId,
+            },
+          });
+        }
+        return created;
       });
       await this.auditLogsService.log({
         userId,
@@ -483,7 +619,7 @@ export class ProductsService {
             });
           }
         }
-        return tx.productVariant.update({
+        const updatedVariant = await tx.productVariant.update({
           where: { id },
           data: {
             name: dto.name,
@@ -492,10 +628,43 @@ export class ProductsService {
             weightGrams: dto.weightGrams,
             weightUnit: dto.weightUnit?.trim(),
             taxRate: dto.taxRate,
+            taxInclusive: dto.taxInclusive,
+            netQuantity: dto.netQuantity,
+            quantityUnit: dto.quantityUnit?.trim(),
+            mrp: dto.mrp,
+            sellingPrice: dto.sellingPrice,
+            wholesalePrice: dto.wholesalePrice,
+            costPrice: dto.purchaseCost,
+            manufacturingCost: dto.manufacturingCost,
+            packagingCost: dto.packagingCost,
+            labelCost: dto.labelCost,
+            otherCosts: dto.otherCosts,
+            discount: dto.discount,
+            reorderLevel: dto.reorderLevel,
+            warehouseLocation: dto.warehouseLocation,
+            stockTrackingEnabled: dto.stockTrackingEnabled,
             isActive: dto.isActive,
           },
           include: { attributeValues: { include: { attribute: true } } },
         });
+        if (dto.reorderLevel !== undefined || dto.warehouseLocation !== undefined || dto.stockTrackingEnabled !== undefined) {
+          await tx.productVariantInventory.upsert({
+            where: { variantId: id },
+            create: {
+              variantId: id,
+              availableStock: 0,
+              reorderLevel: dto.reorderLevel ?? 0,
+              warehouseLocation: dto.warehouseLocation ?? null,
+              stockTrackingEnabled: dto.stockTrackingEnabled ?? true,
+            },
+            update: {
+              reorderLevel: dto.reorderLevel,
+              warehouseLocation: dto.warehouseLocation,
+              stockTrackingEnabled: dto.stockTrackingEnabled,
+            },
+          });
+        }
+        return updatedVariant;
       });
       await this.auditLogsService.log({
         userId,

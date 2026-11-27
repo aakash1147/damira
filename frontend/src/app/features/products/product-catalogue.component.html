@@ -23,9 +23,11 @@
     <div class="summary-grid" *ngIf="summary() as stats">
       <div class="summary-card"><span>Total products</span><strong>{{ stats.totalProducts }}</strong></div>
       <div class="summary-card"><span>Active products</span><strong>{{ stats.activeProducts }}</strong></div>
+      <div class="summary-card"><span>Inactive products</span><strong>{{ stats.inactiveProducts }}</strong></div>
       <div class="summary-card"><span>Total SKUs</span><strong>{{ stats.totalSkus }}</strong></div>
       <div class="summary-card"><span>Products without pricing</span><strong>{{ stats.productsWithoutPricing }}</strong></div>
-      <div class="summary-card"><span>Inventory</span><strong>{{ stats.inventoryTracked ? (stats.lowStockProducts ?? 'Tracked') : 'Not tracked' }}</strong></div>
+      <div class="summary-card"><span>Low stock SKUs</span><strong>{{ stats.lowStockProducts ?? 0 }}</strong></div>
+      <div class="summary-card"><span>Out of stock SKUs</span><strong>{{ stats.outOfStockProducts }}</strong></div>
     </div>
     <div class="filters">
       <input [(ngModel)]="search" (keyup.enter)="page.set(1); loadProducts()" placeholder="Search products, codes, brands or SKUs">
@@ -68,6 +70,7 @@
   <form *ngIf="(mode === 'create' || (mode === 'detail' && editing)) && !loading()" class="panel form-grid" (ngSubmit)="saveProduct()">
     <label>Product name *<input name="name" required [(ngModel)]="productForm.name"></label>
     <label>Product code *<input name="productCode" required [(ngModel)]="productForm.productCode"></label>
+    <label>Product slug<input name="slug" [(ngModel)]="productForm.slug" placeholder="Automatically used when left blank"></label>
     <label>Category *<select name="categoryId" required [(ngModel)]="productForm.categoryId"><option value="">Select category</option><option *ngFor="let category of categories()" [value]="category.id">{{ category.name }}</option></select></label>
     <label>Brand<input name="brand" [(ngModel)]="productForm.brand"></label>
     <label>Product type<input name="productType" [(ngModel)]="productForm.productType"></label>
@@ -85,8 +88,56 @@
     <label>Allergen information<textarea name="allergenInformation" rows="2" [(ngModel)]="productForm.allergenInformation"></textarea></label>
     <label>Nutritional information<textarea name="nutritionalInformation" rows="2" [(ngModel)]="productForm.nutritionalInformation"></textarea></label>
     <label>Dietary information<textarea name="dietaryInformation" rows="2" [(ngModel)]="productForm.dietaryInformation"></textarea></label>
+    <label>Packer name<input name="packerName" [(ngModel)]="productForm.packerName"></label>
+    <label>Packer address<textarea name="packerAddress" rows="2" [(ngModel)]="productForm.packerAddress"></textarea></label>
+    <label>Best before information<input name="bestBeforeInformation" [(ngModel)]="productForm.bestBeforeInformation"></label>
+    <label class="check"><input name="batchTrackingEnabled" type="checkbox" [(ngModel)]="productForm.batchTrackingEnabled"> Batch tracking enabled</label>
+    <label class="check"><input name="manufacturingDateTracking" type="checkbox" [(ngModel)]="productForm.manufacturingDateTracking"> Manufacturing date tracking</label>
+    <label class="check"><input name="expiryDateTracking" type="checkbox" [(ngModel)]="productForm.expiryDateTracking"> Expiry date tracking</label>
     <label>Internal notes<textarea name="internalNotes" rows="2" [(ngModel)]="productForm.internalNotes"></textarea></label>
-    <div class="wide actions"><button class="button primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save Product' }}</button><button *ngIf="mode === 'detail'" type="button" class="button secondary" (click)="editing = false">Cancel</button></div>
+    <section class="wide variant-builder" *ngIf="mode === 'create'">
+      <div class="variant-builder-head">
+        <h2>Product variants / SKUs</h2>
+        <button type="button" class="button secondary" (click)="addCreationVariant()">Add Variant</button>
+      </div>
+      <div class="variant-card" *ngFor="let variant of productForm.variants; let i = index">
+        <h3>Variant {{ i + 1 }}</h3>
+        <div class="variant-grid">
+          <label>Variant name *<input [name]="'variantName' + i" required [(ngModel)]="variant.name"></label>
+          <label>Unique SKU *<input [name]="'variantSku' + i" required [(ngModel)]="variant.sku"></label>
+          <label>Barcode<input [name]="'variantBarcode' + i" [(ngModel)]="variant.barcode"></label>
+          <label>Net quantity<input [name]="'netQuantity' + i" type="number" min="0" [(ngModel)]="variant.netQuantity"></label>
+          <label>Unit<select [name]="'quantityUnit' + i" [(ngModel)]="variant.quantityUnit"><option value="g">Gram (g)</option><option value="kg">Kilogram (kg)</option><option value="mg">Milligram (mg)</option><option value="ml">Millilitre (ml)</option><option value="L">Litre (L)</option><option value="pcs">Piece (pcs)</option></select></label>
+          <label>MRP<input [name]="'mrp' + i" type="number" min="0" [(ngModel)]="variant.mrp"></label>
+          <label>Selling price<input [name]="'sellingPrice' + i" type="number" min="0" [(ngModel)]="variant.sellingPrice"></label>
+          <label>Wholesale price<input [name]="'wholesalePrice' + i" type="number" min="0" [(ngModel)]="variant.wholesalePrice"></label>
+          <label>Purchase cost<input [name]="'purchaseCost' + i" type="number" min="0" [(ngModel)]="variant.purchaseCost"></label>
+          <label>Manufacturing cost<input [name]="'manufacturingCost' + i" type="number" min="0" [(ngModel)]="variant.manufacturingCost"></label>
+          <label>Packaging cost<input [name]="'packagingCost' + i" type="number" min="0" [(ngModel)]="variant.packagingCost"></label>
+          <label>Label cost<input [name]="'labelCost' + i" type="number" min="0" [(ngModel)]="variant.labelCost"></label>
+          <label>Other costs<input [name]="'otherCosts' + i" type="number" min="0" [(ngModel)]="variant.otherCosts"></label>
+          <label>GST rate<select [name]="'taxRate' + i" [(ngModel)]="variant.taxRate"><option [ngValue]="null">Select GST</option><option [ngValue]="0">0%</option><option [ngValue]="5">5%</option><option [ngValue]="12">12%</option><option [ngValue]="18">18%</option><option [ngValue]="28">28%</option></select></label>
+          <label class="check"><input [name]="'taxInclusive' + i" type="checkbox" [(ngModel)]="variant.taxInclusive"> Tax inclusive</label>
+          <label>Opening stock<input [name]="'openingStock' + i" type="number" min="0" [(ngModel)]="variant.openingStock"></label>
+          <label>Reorder level<input [name]="'reorderLevel' + i" type="number" min="0" [(ngModel)]="variant.reorderLevel"></label>
+          <label>Warehouse / location<input [name]="'warehouseLocation' + i" [(ngModel)]="variant.warehouseLocation"></label>
+          <label class="check"><input [name]="'stockTrackingEnabled' + i" type="checkbox" [(ngModel)]="variant.stockTrackingEnabled"> Stock tracking enabled</label>
+        </div>
+        <div class="profit-summary">
+          <span>Total unit cost <strong>{{ variantTotalCost(i) | currency:'INR':'symbol':'1.2-2' }}</strong></span>
+          <span>Gross profit <strong>{{ variantGrossProfit(i) | currency:'INR':'symbol':'1.2-2' }}</strong></span>
+        </div>
+        <div class="actions">
+          <button type="button" class="button secondary" (click)="duplicateCreationVariant(i)">Duplicate Variant</button>
+          <button type="button" class="button secondary" [disabled]="productForm.variants.length === 1" (click)="removeCreationVariant(i)">Remove Variant</button>
+        </div>
+      </div>
+    </section>
+    <div class="wide actions">
+      <button *ngIf="mode === 'create'" type="button" class="button secondary" [disabled]="saving()" (click)="saveAsDraft()">Save as Draft</button>
+      <button type="submit" class="button primary" [disabled]="saving()">{{ saving() ? 'Saving…' : (mode === 'create' ? 'Save and Activate' : 'Save Product') }}</button>
+      <button *ngIf="mode === 'detail'" type="button" class="button secondary" (click)="editing = false">Cancel</button>
+    </div>
   </form>
 
   <ng-container *ngIf="mode === 'detail' && product() && !loading()">

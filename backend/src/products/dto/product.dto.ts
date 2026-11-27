@@ -179,6 +179,168 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   internalNotes?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @IsOptional()
+  @IsString()
+  packerName?: string;
+
+  @IsOptional()
+  @IsString()
+  packerAddress?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  batchTrackingEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  manufacturingDateTracking?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  expiryDateTracking?: boolean;
+
+  @IsOptional()
+  @IsString()
+  bestBeforeInformation?: string;
+
+  @IsOptional()
+  @Transform(trimmedString)
+  @IsString()
+  @MaxLength(200)
+  slug?: string;
+
+  @IsOptional()
+  @ValidateNested({ each: true })
+  @Type(() => CreateEmbeddedProductVariantDto)
+  variants?: CreateEmbeddedProductVariantDto[];
+}
+
+export class CreateEmbeddedProductVariantDto {
+  @Transform(trimmedString)
+  @IsString()
+  @MaxLength(150)
+  name!: string;
+
+  @Transform(trimmedString)
+  @IsString()
+  @MaxLength(80)
+  sku!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  barcode?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  netQuantity?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  quantityUnit?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  weightGrams?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  weightUnit?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  mrp?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  sellingPrice?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  wholesalePrice?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  purchaseCost?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  manufacturingCost?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  packagingCost?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  labelCost?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  otherCosts?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  taxRate?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  taxInclusive?: boolean;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  openingStock?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  reorderLevel?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  warehouseLocation?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  stockTrackingEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
 
 export class UpdateProductDto {
@@ -272,6 +434,36 @@ export class UpdateProductDto {
   @IsOptional()
   @IsString()
   internalNotes?: string | null;
+
+  @IsOptional()
+  @Transform(trimmedString)
+  @IsString()
+  @MaxLength(200)
+  slug?: string | null;
+
+  @IsOptional()
+  @IsString()
+  packerName?: string | null;
+
+  @IsOptional()
+  @IsString()
+  packerAddress?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  batchTrackingEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  manufacturingDateTracking?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  expiryDateTracking?: boolean;
+
+  @IsOptional()
+  @IsString()
+  bestBeforeInformation?: string | null;
 }
 
 export class CreateProductAttributeDto {
@@ -341,6 +533,102 @@ export class CreateProductVariantDto {
 
   @IsOptional()
   @IsBoolean()
+  taxInclusive?: boolean;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  netQuantity?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  quantityUnit?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  mrp?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  sellingPrice?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  wholesalePrice?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  minimumBulkQuantity?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  purchaseCost?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  manufacturingCost?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  packagingCost?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  labelCost?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  otherCosts?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  discount?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  openingStock?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  reorderLevel?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  warehouseLocation?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  stockTrackingEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
   isActive?: boolean;
 
   @IsOptional()
@@ -384,6 +672,90 @@ export class UpdateProductVariantDto {
   @Min(0)
   @Max(100)
   taxRate?: number | null;
+
+  @IsOptional()
+  @IsBoolean()
+  taxInclusive?: boolean;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  netQuantity?: number | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  quantityUnit?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  mrp?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  sellingPrice?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  wholesalePrice?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  purchaseCost?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  manufacturingCost?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  packagingCost?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  labelCost?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  otherCosts?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  discount?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  reorderLevel?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  warehouseLocation?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  stockTrackingEnabled?: boolean;
 
   @IsOptional()
   @IsBoolean()

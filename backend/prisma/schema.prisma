@@ -119,19 +119,20 @@ model User {
   createdAt            DateTime   @default(now()) @map("created_at")
   updatedAt            DateTime   @updatedAt @map("updated_at")
 
-  employee         Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  userRoles        UserRole[]
-  refreshTokens    RefreshToken[]
-  auditLogs        AuditLog[]
-  customerImports  CustomerImport[]
-  createdCustomers Customer[]            @relation("CustomerCreatedBy")
-  updatedCustomers Customer[]            @relation("CustomerUpdatedBy")
-  productPrices    ProductVariantPrice[]   @relation("ProductPriceCreatedBy")
-  productMedia     ProductMedia[]          @relation("ProductMediaUploadedBy")
-  createdOrders    Order[]                 @relation("OrderCreatedBy")
-  recordedPayments OrderPayment[]          @relation("PaymentRecordedBy")
-  statusChanges    OrderStatusHistory[]    @relation("StatusChangedBy")
-  processedReturns OrderReturn[]           @relation("ReturnProcessedBy")
+  employee           Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  userRoles          UserRole[]
+  refreshTokens      RefreshToken[]
+  auditLogs          AuditLog[]
+  customerImports    CustomerImport[]
+  createdCustomers   Customer[]            @relation("CustomerCreatedBy")
+  updatedCustomers   Customer[]            @relation("CustomerUpdatedBy")
+  productPrices      ProductVariantPrice[] @relation("ProductPriceCreatedBy")
+  productMedia       ProductMedia[]        @relation("ProductMediaUploadedBy")
+  createdOrders      Order[]               @relation("OrderCreatedBy")
+  recordedPayments   OrderPayment[]        @relation("PaymentRecordedBy")
+  statusChanges      OrderStatusHistory[]  @relation("StatusChangedBy")
+  processedReturns   OrderReturn[]         @relation("ReturnProcessedBy")
+  inventoryMovements InventoryMovement[]   @relation("InventoryMovementCreatedBy")
 
   @@index([status])
   @@index([isDeleted])
@@ -488,38 +489,46 @@ model ProductCategory {
 }
 
 model Product {
-  id                     String   @id @default(uuid())
-  categoryId             String   @map("category_id")
-  name                   String
-  sku                    String   @unique
-  productCode            String?  @unique @map("product_code")
-  shortDescription       String?  @map("short_description")
-  brand                  String?
-  productType            String?  @map("product_type")
-  hsnCode                String?  @map("hsn_code")
-  description            String?
-  imageUrl               String?  @map("image_url")
-  ingredients            String?
-  foodType               String?  @map("food_type")
-  storageInstructions    String?  @map("storage_instructions")
-  shelfLifeDays          Int?     @map("shelf_life_days")
-  countryOfOrigin        String?  @map("country_of_origin")
-  manufacturer           String?
-  fssaiLicenseRef        String?  @map("fssai_license_ref")
-  allergenInformation    String?  @map("allergen_information")
-  nutritionalInformation String?  @map("nutritional_information")
-  dietaryInformation     String?  @map("dietary_information")
-  internalNotes          String?  @map("internal_notes")
-  basePrice              Float    @default(0) @map("base_price")
-  costPrice              Float    @default(0) @map("cost_price")
-  isActive               Boolean  @default(true) @map("is_active")
-  createdAt              DateTime @default(now()) @map("created_at")
-  updatedAt              DateTime @updatedAt @map("updated_at")
+  id                        String   @id @default(uuid())
+  categoryId                String   @map("category_id")
+  name                      String
+  sku                       String   @unique
+  slug                      String?  @unique
+  productCode               String?  @unique @map("product_code")
+  shortDescription          String?  @map("short_description")
+  brand                     String?
+  productType               String?  @map("product_type")
+  hsnCode                   String?  @map("hsn_code")
+  description               String?
+  imageUrl                  String?  @map("image_url")
+  ingredients               String?
+  foodType                  String?  @map("food_type")
+  storageInstructions       String?  @map("storage_instructions")
+  shelfLifeDays             Int?     @map("shelf_life_days")
+  countryOfOrigin           String?  @map("country_of_origin")
+  manufacturer              String?
+  fssaiLicenseRef           String?  @map("fssai_license_ref")
+  packerName                String?  @map("packer_name")
+  packerAddress             String?  @map("packer_address")
+  batchTrackingEnabled      Boolean  @default(false) @map("batch_tracking_enabled")
+  manufacturingDateTracking Boolean  @default(false) @map("manufacturing_date_tracking")
+  expiryDateTracking        Boolean  @default(false) @map("expiry_date_tracking")
+  bestBeforeInformation     String?  @map("best_before_information")
+  allergenInformation       String?  @map("allergen_information")
+  nutritionalInformation    String?  @map("nutritional_information")
+  dietaryInformation        String?  @map("dietary_information")
+  internalNotes             String?  @map("internal_notes")
+  basePrice                 Float    @default(0) @map("base_price")
+  costPrice                 Float    @default(0) @map("cost_price")
+  isActive                  Boolean  @default(true) @map("is_active")
+  createdAt                 DateTime @default(now()) @map("created_at")
+  updatedAt                 DateTime @updatedAt @map("updated_at")
 
-  category   ProductCategory    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  variants   ProductVariant[]
-  attributes ProductAttribute[]
-  media      ProductMedia[]
+  category        ProductCategory         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variants        ProductVariant[]
+  attributes      ProductAttribute[]
+  media           ProductMedia[]
+  channelListings ProductChannelListing[]
 
   @@index([categoryId])
   @@index([brand])
@@ -528,21 +537,34 @@ model Product {
 }
 
 model ProductVariant {
-  id            String   @id @default(uuid())
-  productId     String   @map("product_id")
-  name          String
-  sku           String   @unique
-  barcode       String?  @unique
-  weightGrams   Int?     @map("weight_grams")
-  weightUnit    String   @default("g") @map("weight_unit")
-  taxRate       Float?   @map("tax_rate")
-  mrp           Float    @default(0)
-  sellingPrice  Float    @default(0) @map("selling_price")
-  costPrice     Float    @default(0) @map("cost_price")
-  packagingCost Float    @default(0) @map("packaging_cost")
-  isActive      Boolean  @default(true) @map("is_active")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id                   String   @id @default(uuid())
+  productId            String   @map("product_id")
+  name                 String
+  sku                  String   @unique
+  barcode              String?  @unique
+  netQuantity          Float?   @map("net_quantity")
+  quantityUnit         String   @default("g") @map("quantity_unit")
+  weightGrams          Int?     @map("weight_grams")
+  weightUnit           String   @default("g") @map("weight_unit")
+  taxRate              Float?   @map("tax_rate")
+  taxInclusive         Boolean  @default(false) @map("tax_inclusive")
+  mrp                  Float    @default(0)
+  sellingPrice         Float    @default(0) @map("selling_price")
+  wholesalePrice       Float    @default(0) @map("wholesale_price")
+  minimumBulkQuantity  Int      @default(1) @map("minimum_bulk_quantity")
+  costPrice            Float    @default(0) @map("cost_price")
+  manufacturingCost    Float    @default(0) @map("manufacturing_cost")
+  packagingCost        Float    @default(0) @map("packaging_cost")
+  labelCost            Float    @default(0) @map("label_cost")
+  otherCosts           Float    @default(0) @map("other_costs")
+  discount             Float    @default(0)
+  openingStock         Int      @default(0) @map("opening_stock")
+  reorderLevel         Int      @default(0) @map("reorder_level")
+  warehouseLocation    String?  @map("warehouse_location")
+  stockTrackingEnabled Boolean  @default(true) @map("stock_tracking_enabled")
+  isActive             Boolean  @default(true) @map("is_active")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
 
   product         Product                        @relation(fields: [productId], references: [id], onDelete: Cascade)
   orderItems      OrderItem[]
@@ -550,6 +572,9 @@ model ProductVariant {
   prices          ProductVariantPrice[]
   media           ProductMedia[]
   reservations    InventoryReservation[]
+  inventory       ProductVariantInventory?
+  movements       InventoryMovement[]
+  channelListings ProductChannelListing[]
 
   @@index([productId])
   @@index([isActive])
@@ -586,6 +611,77 @@ model ProductVariantAttributeValue {
   @@unique([variantId, attributeId])
   @@index([attributeId])
   @@map("product_variant_attribute_values")
+}
+
+model ProductVariantInventory {
+  id                   String   @id @default(uuid())
+  variantId            String   @unique @map("variant_id")
+  availableStock       Int      @default(0) @map("available_stock")
+  reservedStock        Int      @default(0) @map("reserved_stock")
+  damagedStock         Int      @default(0) @map("damaged_stock")
+  reorderLevel         Int      @default(0) @map("reorder_level")
+  warehouseLocation    String?  @map("warehouse_location")
+  stockTrackingEnabled Boolean  @default(true) @map("stock_tracking_enabled")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([availableStock])
+  @@map("product_variant_inventory")
+}
+
+enum InventoryMovementType {
+  OPENING_STOCK
+  PURCHASE
+  SALE
+  SALE_REVERSAL
+  ADJUSTMENT
+  DAMAGE
+  TRANSFER
+}
+
+model InventoryMovement {
+  id            String                @id @default(uuid())
+  variantId     String                @map("variant_id")
+  movementType  InventoryMovementType @map("movement_type")
+  quantity      Int
+  balanceAfter  Int                   @map("balance_after")
+  referenceType String?               @map("reference_type")
+  referenceId   String?               @map("reference_id")
+  reason        String?
+  createdById   String?               @map("created_by_id")
+  createdAt     DateTime              @default(now()) @map("created_at")
+
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  createdBy User?          @relation("InventoryMovementCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([variantId, createdAt])
+  @@index([referenceType, referenceId])
+  @@map("inventory_movements")
+}
+
+model ProductChannelListing {
+  id                 String   @id @default(uuid())
+  productId          String   @map("product_id")
+  variantId          String   @map("variant_id")
+  channel            String
+  externalProductId  String?  @map("external_product_id")
+  externalSku        String?  @map("external_sku")
+  sellingPrice       Float?   @map("selling_price")
+  listingStatus      String   @default("MANUAL") @map("listing_status")
+  channelTitle       String?  @map("channel_title")
+  channelDescription String?  @map("channel_description")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  product Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([variantId, channel])
+  @@index([productId])
+  @@index([channel])
+  @@map("product_channel_listings")
 }
 
 enum ProductPriceType {
@@ -726,51 +822,51 @@ model Order {
   paymentMethod     PaymentMethod @default(COD) @map("payment_method")
   orderDate         DateTime      @default(now()) @map("order_date")
   dueDate           DateTime?     @map("due_date")
-  
-  // Financial breakdown
-  grossAmount       Float         @default(0) @map("gross_amount")
-  discountAmount    Float         @default(0) @map("discount_amount")
-  taxAmount         Float         @default(0) @map("tax_amount")
-  shippingCost      Float         @default(0) @map("shipping_cost")
-  packagingCost     Float         @default(0) @map("packaging_cost")
-  allocatedCost     Float         @default(0) @map("allocated_cost")
-  productCost       Float         @default(0) @map("product_cost")
-  marketplaceFee    Float         @default(0) @map("marketplace_fee")
-  gatewayFee        Float         @default(0) @map("gateway_fee")
-  refundAmount      Float         @default(0) @map("refund_amount")
-  netAmount         Float         @default(0) @map("net_amount")
-  amountPaid        Float         @default(0) @map("amount_paid")
-  balanceDue        Float         @default(0) @map("balance_due")
-  grossProfit       Float         @default(0) @map("gross_profit")
-  profitMarginPct   Float         @default(0) @map("profit_margin_pct")
-  totalUnits        Int           @default(1) @map("total_units")
-  
-  // Logistics & fulfillment
-  shippingMethod    String?       @map("shipping_method")
-  courierName       String?       @map("courier_name")
-  trackingNumber    String?       @map("tracking_number")
-  shippedAt         DateTime?     @map("shipped_at")
-  deliveredAt       DateTime?     @map("delivered_at")
-  cancelledAt       DateTime?     @map("cancelled_at")
-  
-  // Notes
-  customerNotes     String?       @map("customer_notes")
-  internalNotes     String?       @map("internal_notes")
-  notes             String?
-  createdById       String?       @map("created_by_id")
-  createdAt         DateTime      @default(now()) @map("created_at")
-  updatedAt         DateTime      @updatedAt @map("updated_at")
 
-  customer          Customer               @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  deliveryAddress   CustomerAddress?       @relation("OrderDeliveryAddress", fields: [deliveryAddressId], references: [id], onDelete: SetNull)
-  billingAddress    CustomerAddress?       @relation("OrderBillingAddress", fields: [billingAddressId], references: [id], onDelete: SetNull)
-  channel           SalesChannel           @relation(fields: [channelId], references: [id], onDelete: Restrict)
-  createdBy         User?                  @relation("OrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  items             OrderItem[]
-  payments          OrderPayment[]
-  statusHistory     OrderStatusHistory[]
-  reservations      InventoryReservation[]
-  returns           OrderReturn[]
+  // Financial breakdown
+  grossAmount     Float @default(0) @map("gross_amount")
+  discountAmount  Float @default(0) @map("discount_amount")
+  taxAmount       Float @default(0) @map("tax_amount")
+  shippingCost    Float @default(0) @map("shipping_cost")
+  packagingCost   Float @default(0) @map("packaging_cost")
+  allocatedCost   Float @default(0) @map("allocated_cost")
+  productCost     Float @default(0) @map("product_cost")
+  marketplaceFee  Float @default(0) @map("marketplace_fee")
+  gatewayFee      Float @default(0) @map("gateway_fee")
+  refundAmount    Float @default(0) @map("refund_amount")
+  netAmount       Float @default(0) @map("net_amount")
+  amountPaid      Float @default(0) @map("amount_paid")
+  balanceDue      Float @default(0) @map("balance_due")
+  grossProfit     Float @default(0) @map("gross_profit")
+  profitMarginPct Float @default(0) @map("profit_margin_pct")
+  totalUnits      Int   @default(1) @map("total_units")
+
+  // Logistics & fulfillment
+  shippingMethod String?   @map("shipping_method")
+  courierName    String?   @map("courier_name")
+  trackingNumber String?   @map("tracking_number")
+  shippedAt      DateTime? @map("shipped_at")
+  deliveredAt    DateTime? @map("delivered_at")
+  cancelledAt    DateTime? @map("cancelled_at")
+
+  // Notes
+  customerNotes String?  @map("customer_notes")
+  internalNotes String?  @map("internal_notes")
+  notes         String?
+  createdById   String?  @map("created_by_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  customer        Customer               @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  deliveryAddress CustomerAddress?       @relation("OrderDeliveryAddress", fields: [deliveryAddressId], references: [id], onDelete: SetNull)
+  billingAddress  CustomerAddress?       @relation("OrderBillingAddress", fields: [billingAddressId], references: [id], onDelete: SetNull)
+  channel         SalesChannel           @relation(fields: [channelId], references: [id], onDelete: Restrict)
+  createdBy       User?                  @relation("OrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  items           OrderItem[]
+  payments        OrderPayment[]
+  statusHistory   OrderStatusHistory[]
+  reservations    InventoryReservation[]
+  returns         OrderReturn[]
 
   @@index([customerId])
   @@index([deliveryAddressId])
@@ -784,23 +880,23 @@ model Order {
 }
 
 model OrderItem {
-  id              String   @id @default(uuid())
-  orderId         String   @map("order_id")
-  variantId       String   @map("variant_id")
-  quantity        Int      @default(1)
-  unitPrice       Float    @default(0) @map("unit_price")
-  unitCost        Float    @default(0) @map("unit_cost")
-  taxRate         Float    @default(0) @map("tax_rate")
-  taxAmount       Float    @default(0) @map("tax_amount")
-  discount        Float    @default(0)
-  totalPrice      Float    @default(0) @map("total_price")
-  totalCost       Float    @default(0) @map("total_cost")
-  netPrice        Float    @default(0) @map("net_price")
-  notes           String?
-  createdAt       DateTime @default(now()) @map("created_at")
+  id         String   @id @default(uuid())
+  orderId    String   @map("order_id")
+  variantId  String   @map("variant_id")
+  quantity   Int      @default(1)
+  unitPrice  Float    @default(0) @map("unit_price")
+  unitCost   Float    @default(0) @map("unit_cost")
+  taxRate    Float    @default(0) @map("tax_rate")
+  taxAmount  Float    @default(0) @map("tax_amount")
+  discount   Float    @default(0)
+  totalPrice Float    @default(0) @map("total_price")
+  totalCost  Float    @default(0) @map("total_cost")
+  netPrice   Float    @default(0) @map("net_price")
+  notes      String?
+  createdAt  DateTime @default(now()) @map("created_at")
 
-  order           Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  variant         ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
 
   @@index([orderId])
   @@index([variantId])
@@ -808,22 +904,22 @@ model OrderItem {
 }
 
 model OrderPayment {
-  id              String        @id @default(uuid())
-  orderId         String        @map("order_id")
-  paymentMethod   PaymentMethod @map("payment_method")
-  amount          Float
-  transactionRef  String?       @map("transaction_ref")
-  gatewayFee      Float         @default(0) @map("gateway_fee")
-  isCod           Boolean       @default(false) @map("is_cod")
-  isRemitted      Boolean       @default(false) @map("is_remitted")
-  remittedAt      DateTime?     @map("remitted_at")
-  notes           String?
-  receivedAt      DateTime      @default(now()) @map("received_at")
-  recordedById    String?       @map("recorded_by_id")
-  createdAt       DateTime      @default(now()) @map("created_at")
+  id             String        @id @default(uuid())
+  orderId        String        @map("order_id")
+  paymentMethod  PaymentMethod @map("payment_method")
+  amount         Float
+  transactionRef String?       @map("transaction_ref")
+  gatewayFee     Float         @default(0) @map("gateway_fee")
+  isCod          Boolean       @default(false) @map("is_cod")
+  isRemitted     Boolean       @default(false) @map("is_remitted")
+  remittedAt     DateTime?     @map("remitted_at")
+  notes          String?
+  receivedAt     DateTime      @default(now()) @map("received_at")
+  recordedById   String?       @map("recorded_by_id")
+  createdAt      DateTime      @default(now()) @map("created_at")
 
-  order           Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  recordedBy      User?         @relation("PaymentRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
+  order      Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  recordedBy User? @relation("PaymentRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
 
   @@index([orderId])
   @@index([paymentMethod])
@@ -831,35 +927,35 @@ model OrderPayment {
 }
 
 model OrderStatusHistory {
-  id              String      @id @default(uuid())
-  orderId         String      @map("order_id")
-  fromStatus      OrderStatus? @map("from_status")
-  toStatus        OrderStatus @map("to_status")
-  reason          String?
-  notes           String?
-  changedById     String?     @map("changed_by_id")
-  createdAt       DateTime    @default(now()) @map("created_at")
+  id          String       @id @default(uuid())
+  orderId     String       @map("order_id")
+  fromStatus  OrderStatus? @map("from_status")
+  toStatus    OrderStatus  @map("to_status")
+  reason      String?
+  notes       String?
+  changedById String?      @map("changed_by_id")
+  createdAt   DateTime     @default(now()) @map("created_at")
 
-  order           Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  changedBy       User?       @relation("StatusChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy User? @relation("StatusChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
 
   @@index([orderId])
   @@map("order_status_history")
 }
 
 model InventoryReservation {
-  id              String                 @id @default(uuid())
-  orderId         String                 @map("order_id")
-  variantId       String                 @map("variant_id")
-  quantity        Int
-  status          StockReservationStatus @default(RESERVED)
-  reservedAt      DateTime               @default(now()) @map("reserved_at")
-  fulfilledAt     DateTime?              @map("fulfilled_at")
-  releasedAt      DateTime?              @map("released_at")
-  notes           String?
+  id          String                 @id @default(uuid())
+  orderId     String                 @map("order_id")
+  variantId   String                 @map("variant_id")
+  quantity    Int
+  status      StockReservationStatus @default(RESERVED)
+  reservedAt  DateTime               @default(now()) @map("reserved_at")
+  fulfilledAt DateTime?              @map("fulfilled_at")
+  releasedAt  DateTime?              @map("released_at")
+  notes       String?
 
-  order           Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  variant         ProductVariant         @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
 
   @@index([orderId])
   @@index([variantId])
@@ -868,20 +964,20 @@ model InventoryReservation {
 }
 
 model OrderReturn {
-  id              String      @id @default(uuid())
-  orderId         String      @map("order_id")
-  returnNumber    String      @unique @map("return_number")
+  id              String   @id @default(uuid())
+  orderId         String   @map("order_id")
+  returnNumber    String   @unique @map("return_number")
   reason          String
-  status          String      @default("PENDING") // PENDING, INSPECTED, RESTOCKED, REJECTED
-  refundAmount    Float       @default(0) @map("refund_amount")
-  restockApproved Boolean     @default(false) @map("restock_approved")
+  status          String   @default("PENDING") // PENDING, INSPECTED, RESTOCKED, REJECTED
+  refundAmount    Float    @default(0) @map("refund_amount")
+  restockApproved Boolean  @default(false) @map("restock_approved")
   notes           String?
-  processedById   String?     @map("processed_by_id")
-  createdAt       DateTime    @default(now()) @map("created_at")
-  updatedAt       DateTime    @updatedAt @map("updated_at")
+  processedById   String?  @map("processed_by_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
 
-  order           Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  processedBy     User?       @relation("ReturnProcessedBy", fields: [processedById], references: [id], onDelete: SetNull)
+  order       Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  processedBy User? @relation("ReturnProcessedBy", fields: [processedById], references: [id], onDelete: SetNull)
 
   @@index([orderId])
   @@map("order_returns")

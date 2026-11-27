@@ -33,11 +33,25 @@ export interface ProductVariant {
   name: string;
   sku: string;
   barcode?: string | null;
+  netQuantity?: number | null;
+  quantityUnit: string;
   weightGrams?: number | null;
   weightUnit: string;
   taxRate?: number | null;
+  taxInclusive?: boolean;
   sellingPrice: number;
   mrp: number;
+  wholesalePrice?: number;
+  costPrice?: number;
+  manufacturingCost?: number;
+  packagingCost?: number;
+  labelCost?: number;
+  otherCosts?: number;
+  discount?: number;
+  openingStock?: number;
+  reorderLevel?: number;
+  warehouseLocation?: string | null;
+  stockTrackingEnabled?: boolean;
   isActive: boolean;
   attributeValues: { id: string; value: string; attribute: { id: string; name: string; code: string } }[];
 }
@@ -104,6 +118,7 @@ export class ProductsService {
     totalSkus: number;
     productsWithoutPricing: number;
     lowStockProducts: number | null;
+    outOfStockProducts: number;
     inventoryTracked: boolean;
   }> {
     return this.http.get<{
@@ -113,6 +128,7 @@ export class ProductsService {
       totalSkus: number;
       productsWithoutPricing: number;
       lowStockProducts: number | null;
+      outOfStockProducts: number;
       inventoryTracked: boolean;
     }>(`${this.apiUrl}/products/summary`);
   }

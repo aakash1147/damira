@@ -36,4 +36,13 @@ td a { color: var(--damira-primary); font-weight: 600; }
 .chips { display: flex; gap: .5rem; flex-wrap: wrap; color: var(--damira-text-muted); }
 .chips span { border: 1px solid var(--damira-border); border-radius: 20px; padding: .3rem .6rem; }
 .alert.error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-radius: 8px; padding: .75rem 1rem; }
+.variant-builder { display: flex; flex-direction: column; gap: .75rem; }
+.variant-builder-head { display: flex; align-items: center; justify-content: space-between; }
+.variant-card { border: 1px solid var(--damira-border); border-radius: 9px; padding: .85rem; background: #f8fafc; }
+.variant-card h3 { margin: 0 0 .75rem; }
+.variant-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .65rem; }
+.variant-grid label { display: flex; flex-direction: column; gap: .35rem; font-size: .82rem; }
+.variant-grid label.check { flex-direction: row; align-items: center; }
+.profit-summary { display: flex; gap: 1.5rem; margin: .75rem 0; color: var(--damira-text-muted); }
 @media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } .form-grid .wide { grid-column: auto; } }
+@media (max-width: 900px) { .variant-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

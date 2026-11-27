@@ -47,6 +47,7 @@ export class ProductCatalogueComponent implements OnInit {
     totalSkus: number;
     productsWithoutPricing: number;
     lowStockProducts: number | null;
+    outOfStockProducts: number;
     inventoryTracked: boolean;
   } | null>(null);
 
@@ -141,6 +142,16 @@ export class ProductCatalogueComponent implements OnInit {
     });
   }
 
+  saveAsDraft(): void {
+    this.productForm.isActive = false;
+    this.saveProduct();
+  }
+
+  saveAndActivate(): void {
+    this.productForm.isActive = true;
+    this.saveProduct();
+  }
+
   saveProduct(): void {
     this.saving.set(true);
     this.error.set(null);
@@ -157,6 +168,46 @@ export class ProductCatalogueComponent implements OnInit {
         this.saving.set(false);
       },
     });
+  }
+
+  addCreationVariant(): void {
+    this.productForm.variants.push({
+      name: '', sku: '', barcode: '', netQuantity: null, quantityUnit: 'g',
+      mrp: null, sellingPrice: null, wholesalePrice: null,
+      purchaseCost: null, manufacturingCost: null, packagingCost: null,
+      labelCost: null, otherCosts: null, taxRate: null, taxInclusive: false,
+      discount: 0, openingStock: 0, reorderLevel: 0, warehouseLocation: '', stockTrackingEnabled: true,
+      isActive: true,
+    });
+  }
+
+  duplicateCreationVariant(index: number): void {
+    const copy = { ...this.productForm.variants[index] };
+    copy.sku = '';
+    copy.barcode = '';
+    this.productForm.variants.splice(index + 1, 0, copy);
+  }
+
+  removeCreationVariant(index: number): void {
+    if (this.productForm.variants.length > 1) this.productForm.variants.splice(index, 1);
+  }
+
+  variantTotalCost(index: number): number {
+    const variant = this.productForm.variants[index];
+    return Number(variant.purchaseCost || 0) + Number(variant.manufacturingCost || 0)
+      + Number(variant.packagingCost || 0) + Number(variant.labelCost || 0)
+      + Number(variant.otherCosts || 0);
+  }
+
+  variantGrossProfit(index: number): number {
+    const variant = this.productForm.variants[index];
+    const selling = Number(variant.sellingPrice || 0);
+    const taxRate = Number(variant.taxRate || 0);
+    const taxableRevenue = variant.taxInclusive && taxRate > 0
+      ? selling / (1 + taxRate / 100)
+      : selling;
+    const discount = Number(variant.discount || 0);
+    return taxableRevenue - discount - this.variantTotalCost(index);
   }
 
   toggleProductStatus(): void {
@@ -299,6 +350,8 @@ export class ProductCatalogueComponent implements OnInit {
     return {
       name: '',
       productCode: '',
+      slug: '',
+      isActive: true,
       categoryId: '',
       shortDescription: '',
       description: '',
@@ -317,6 +370,21 @@ export class ProductCatalogueComponent implements OnInit {
       nutritionalInformation: '',
       dietaryInformation: '',
       internalNotes: '',
+      packerName: '',
+      packerAddress: '',
+      batchTrackingEnabled: false,
+      manufacturingDateTracking: false,
+      expiryDateTracking: false,
+      bestBeforeInformation: '',
+      variants: [{
+        name: '', sku: '', barcode: '', netQuantity: null as number | null, quantityUnit: 'g',
+        mrp: null as number | null, sellingPrice: null as number | null, wholesalePrice: null as number | null,
+        purchaseCost: null as number | null, manufacturingCost: null as number | null,
+        packagingCost: null as number | null, labelCost: null as number | null,
+        otherCosts: null as number | null, taxRate: null as number | null, taxInclusive: false,
+        discount: 0, openingStock: 0, reorderLevel: 0, warehouseLocation: '',
+        stockTrackingEnabled: true, isActive: true,
+      }],
     };
   }
 
@@ -324,6 +392,8 @@ export class ProductCatalogueComponent implements OnInit {
     return {
       name: product.name,
       productCode: product.productCode || product.sku,
+      slug: (product as ProductRecord & { slug?: string }).slug || '',
+      isActive: product.isActive,
       categoryId: product.categoryId,
       shortDescription: product.shortDescription || '',
       description: product.description || '',
@@ -342,6 +412,35 @@ export class ProductCatalogueComponent implements OnInit {
       nutritionalInformation: product.nutritionalInformation || '',
       dietaryInformation: product.dietaryInformation || '',
       internalNotes: product.internalNotes || '',
+      packerName: (product as ProductRecord & { packerName?: string }).packerName || '',
+      packerAddress: (product as ProductRecord & { packerAddress?: string }).packerAddress || '',
+      batchTrackingEnabled: (product as ProductRecord & { batchTrackingEnabled?: boolean }).batchTrackingEnabled || false,
+      manufacturingDateTracking: (product as ProductRecord & { manufacturingDateTracking?: boolean }).manufacturingDateTracking || false,
+      expiryDateTracking: (product as ProductRecord & { expiryDateTracking?: boolean }).expiryDateTracking || false,
+      bestBeforeInformation: (product as ProductRecord & { bestBeforeInformation?: string }).bestBeforeInformation || '',
+      variants: product.variants.map((variant) => ({
+        name: variant.name,
+        sku: variant.sku,
+        barcode: variant.barcode || '',
+        netQuantity: variant.netQuantity ?? null,
+        quantityUnit: variant.quantityUnit || 'g',
+        mrp: variant.mrp ?? null,
+        sellingPrice: variant.sellingPrice ?? null,
+        wholesalePrice: variant.wholesalePrice ?? null,
+        purchaseCost: variant.costPrice ?? null,
+        manufacturingCost: variant.manufacturingCost ?? null,
+        packagingCost: variant.packagingCost ?? null,
+        labelCost: variant.labelCost ?? null,
+        otherCosts: variant.otherCosts ?? null,
+        taxRate: variant.taxRate ?? null,
+        taxInclusive: variant.taxInclusive ?? false,
+        discount: variant.discount ?? 0,
+        openingStock: variant.openingStock ?? 0,
+        reorderLevel: variant.reorderLevel ?? 0,
+        warehouseLocation: variant.warehouseLocation || '',
+        stockTrackingEnabled: variant.stockTrackingEnabled ?? true,
+        isActive: variant.isActive,
+      })),
     };
   }
 
