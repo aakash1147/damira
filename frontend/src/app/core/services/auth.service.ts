@@ -20,10 +20,10 @@ export class AuthService {
   readonly userRoles = computed(() => this.currentUser()?.roles || []);
   readonly userPermissions = computed(() => this.currentUser()?.permissions || []);
 
-  login(dto: LoginDto): Observable<any> {
-    return this.http.post<any>(`${this.API_URL}/login`, dto).pipe(
+  login(dto: LoginDto): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.API_URL}/login`, dto).pipe(
       tap((res) => {
-        const payload: AuthResponse = res.data || res;
+        const payload = (res as AuthResponse & { data?: AuthResponse }).data || res;
         this.setSession(payload);
       }),
     );
@@ -40,16 +40,16 @@ export class AuthService {
     this.router.navigate(['/auth/login']);
   }
 
-  refreshToken(): Observable<any> {
+  refreshToken(): Observable<AuthResponse> {
     const refreshToken = this.getRefreshToken();
     if (!refreshToken) {
       this.clearSession();
       return throwError(() => new Error('No refresh token available'));
     }
 
-    return this.http.post<any>(`${this.API_URL}/refresh-token`, { refreshToken }).pipe(
+    return this.http.post<AuthResponse>(`${this.API_URL}/refresh-token`, { refreshToken }).pipe(
       tap((res) => {
-        const payload: AuthResponse = res.data || res;
+        const payload = (res as AuthResponse & { data?: AuthResponse }).data || res;
         this.setTokens(payload.accessToken, payload.refreshToken);
       }),
       catchError((err) => {

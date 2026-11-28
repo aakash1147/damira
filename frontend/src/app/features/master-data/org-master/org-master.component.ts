@@ -2,10 +2,10 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { environment } from '../../../../environments/environment';
+import { MasterDataService } from '../../../core/services/master-data.service';
+import { MasterDataRecord } from '../../../core/models/system.model';
 import { HasPermissionDirective } from '../../../core/directives/has-permission.directive';
 
 @Component({
@@ -24,17 +24,16 @@ import { HasPermissionDirective } from '../../../core/directives/has-permission.
   styleUrl: './org-master.component.scss',
 })
 export class OrgMasterComponent implements OnInit {
-  private http = inject(HttpClient);
+  private readonly masterDataService = inject(MasterDataService);
   private fb = inject(FormBuilder);
-  private readonly API_URL = `${environment.apiUrl}/master-data`;
 
   activeTab = signal<'departments' | 'designations' | 'customer-types' | 'address-types'>('departments');
   showAddModal = signal<boolean>(false);
 
-  departments = signal<any[]>([]);
-  designations = signal<any[]>([]);
-  customerTypes = signal<any[]>([]);
-  addressTypes = signal<any[]>([]);
+  departments = signal<MasterDataRecord[]>([]);
+  designations = signal<MasterDataRecord[]>([]);
+  customerTypes = signal<MasterDataRecord[]>([]);
+  addressTypes = signal<MasterDataRecord[]>([]);
 
   orgForm = this.fb.group({
     name: ['', [Validators.required]],
@@ -47,16 +46,16 @@ export class OrgMasterComponent implements OnInit {
   }
 
   loadAll(): void {
-    this.http.get<any>(`${this.API_URL}/departments`).subscribe({
+    this.masterDataService.getDepartments().subscribe({
       next: (res) => this.departments.set(res || []),
     });
-    this.http.get<any>(`${this.API_URL}/designations`).subscribe({
+    this.masterDataService.getDesignations().subscribe({
       next: (res) => this.designations.set(res || []),
     });
-    this.http.get<any>(`${this.API_URL}/customer-types`).subscribe({
+    this.masterDataService.getCustomerTypes().subscribe({
       next: (res) => this.customerTypes.set(res || []),
     });
-    this.http.get<any>(`${this.API_URL}/address-types`).subscribe({
+    this.masterDataService.getAddressTypes().subscribe({
       next: (res) => this.addressTypes.set(res || []),
     });
   }
@@ -91,7 +90,7 @@ export class OrgMasterComponent implements OnInit {
   submitItem(): void {
     if (this.orgForm.invalid) return;
     const tab = this.activeTab();
-    this.http.post(`${this.API_URL}/${tab}`, this.orgForm.value).subscribe({
+    this.masterDataService.createOrganizationItem(tab, this.orgForm.value).subscribe({
       next: () => {
         this.showAddModal.set(false);
         this.loadAll();

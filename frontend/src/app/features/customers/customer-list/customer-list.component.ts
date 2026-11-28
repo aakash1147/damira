@@ -2,14 +2,13 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { CustomerService } from '../../../core/services/customer.service';
 import { CustomerListItem } from '../../../core/models/customer.model';
-import { environment } from '../../../../environments/environment';
+import { MasterDataRecord } from '../../../core/models/system.model';
 import { HasPermissionDirective } from '../../../core/directives/has-permission.directive';
 
 @Component({
@@ -30,12 +29,11 @@ import { HasPermissionDirective } from '../../../core/directives/has-permission.
 })
 export class CustomerListComponent implements OnInit {
   private customerService = inject(CustomerService);
-  private http = inject(HttpClient);
   private router = inject(Router);
   Math = Math;
 
   customers = signal<CustomerListItem[]>([]);
-  customerTypes = signal<any[]>([]);
+  customerTypes = signal<MasterDataRecord[]>([]);
   isLoading = signal<boolean>(false);
   totalRecords = signal<number>(0);
   totalPages = signal<number>(1);

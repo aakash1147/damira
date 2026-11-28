@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { EmployeeListItem, EmployeeDetails } from '../models/employee.model';
+import { EmployeeListItem, EmployeeDetails, EmployeeCreateResult } from '../models/employee.model';
 import { PaginatedResponse } from '../models/api-response.model';
 
 @Injectable({
@@ -33,11 +33,11 @@ export class EmployeeService {
     return this.http.get<EmployeeDetails>(`${this.API_URL}/${id}`);
   }
 
-  create(dto: any): Observable<{ employee: EmployeeDetails; accountCredentials: any }> {
-    return this.http.post<{ employee: EmployeeDetails; accountCredentials: any }>(this.API_URL, dto);
+  create(dto: object): Observable<EmployeeCreateResult> {
+    return this.http.post<EmployeeCreateResult>(this.API_URL, dto);
   }
 
-  update(id: string, dto: any): Observable<EmployeeDetails> {
+  update(id: string, dto: object): Observable<EmployeeDetails> {
     return this.http.put<EmployeeDetails>(`${this.API_URL}/${id}`, dto);
   }
 
@@ -45,7 +45,7 @@ export class EmployeeService {
     return this.http.patch<EmployeeDetails>(`${this.API_URL}/${id}/status`, { status });
   }
 
-  softDelete(id: string): Observable<any> {
+  softDelete(id: string): Observable<unknown> {
     return this.http.delete(`${this.API_URL}/${id}`);
   }
 }

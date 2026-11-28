@@ -19,8 +19,11 @@ import { of } from 'rxjs';
 import { OrdersService } from '../../../core/services/orders.service';
 import { CustomerService } from '../../../core/services/customer.service';
 import { CustomerListItem, CustomerProfile } from '../../../core/models/customer.model';
-import { HttpClient } from '@angular/common/http';
-import { environment } from '../../../../environments/environment';
+import { ProductsService } from '../../../core/services/products.service';
+import { MasterDataService } from '../../../core/services/master-data.service';
+import { MasterDataRecord } from '../../../core/models/system.model';
+import { ProductListItem } from '../../../core/models/product.model';
+import { CreateOrderPayload } from '../../../core/models/orders.model';
 
 @Component({
   selector: 'app-order-form',
@@ -48,7 +51,8 @@ import { environment } from '../../../../environments/environment';
 export class OrderFormComponent implements OnInit {
   private readonly ordersService = inject(OrdersService);
   private readonly customerService = inject(CustomerService);
-  private readonly http = inject(HttpClient);
+  private readonly productsService = inject(ProductsService);
+  private readonly masterDataService = inject(MasterDataService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder);
@@ -75,8 +79,8 @@ export class OrderFormComponent implements OnInit {
     { code: 'OFFLINE', name: 'Offline / Retail' },
   ]);
 
-  statesList = signal<any[]>([]);
-  citiesList = signal<any[]>([]);
+  statesList = signal<MasterDataRecord[]>([]);
+  citiesList = signal<MasterDataRecord[]>([]);
 
   // Computed summary
   subtotal = signal<number>(0);
@@ -226,7 +230,7 @@ export class OrderFormComponent implements OnInit {
 
   loadCatalogVariants(): void {
     this.isLoadingProducts.set(true);
-    this.http.get<any>(`${environment.apiUrl}/products?limit=100`).subscribe({
+    this.productsService.getProducts({ limit: 100 }).subscribe({
       next: (res) => {
         const variantsList: any[] = [];
         for (const p of res.data || []) {
@@ -248,11 +252,11 @@ export class OrderFormComponent implements OnInit {
   }
 
   loadGeoMasterData(): void {
-    this.http.get<any>(`${environment.apiUrl}/master-data/states`).subscribe({
-      next: (res) => this.statesList.set(res.data || res || []),
+    this.masterDataService.getStates().subscribe({
+      next: (res) => this.statesList.set(res || []),
     });
-    this.http.get<any>(`${environment.apiUrl}/master-data/cities`).subscribe({
-      next: (res) => this.citiesList.set(res.data || res || []),
+    this.masterDataService.getCities().subscribe({
+      next: (res) => this.citiesList.set(res || []),
     });
   }
 
@@ -276,7 +280,7 @@ export class OrderFormComponent implements OnInit {
     this.isSubmitting.set(true);
     const formVal = this.orderForm.value;
 
-    const payload: any = {
+    const payload: CreateOrderPayload = {
       channelCode: formVal.channelCode,
       orderType: formVal.orderType,
       paymentMethod: formVal.paymentMethod,

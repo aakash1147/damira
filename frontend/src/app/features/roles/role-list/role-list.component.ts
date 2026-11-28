@@ -2,11 +2,11 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { environment } from '../../../../environments/environment';
+import { RolesService } from '../../../core/services/roles.service';
+import { RoleRecord } from '../../../core/models/system.model';
 import { HasPermissionDirective } from '../../../core/directives/has-permission.directive';
 
 @Component({
@@ -25,12 +25,11 @@ import { HasPermissionDirective } from '../../../core/directives/has-permission.
   styleUrl: './role-list.component.scss',
 })
 export class RoleListComponent implements OnInit {
-  private http = inject(HttpClient);
-  private readonly API_URL = `${environment.apiUrl}/roles`;
+  private readonly rolesService = inject(RolesService);
 
-  roles = signal<any[]>([]);
+  roles = signal<RoleRecord[]>([]);
   isLoading = signal<boolean>(false);
-  inspectRole = signal<any | null>(null);
+  inspectRole = signal<RoleRecord | null>(null);
 
   ngOnInit(): void {
     this.loadRoles();
@@ -38,7 +37,7 @@ export class RoleListComponent implements OnInit {
 
   loadRoles(): void {
     this.isLoading.set(true);
-    this.http.get<any>(this.API_URL).subscribe({
+    this.rolesService.getRoles().subscribe({
       next: (res) => {
         this.roles.set(res || []);
         this.isLoading.set(false);
@@ -48,9 +47,9 @@ export class RoleListComponent implements OnInit {
   }
 
   viewRolePermissions(roleId: string): void {
-    this.http.get<any>(`${this.API_URL}/${roleId}`).subscribe({
+    this.rolesService.getRole(roleId).subscribe({
       next: (res) => {
-        this.inspectRole.set(res.data || res);
+        this.inspectRole.set(res);
       },
     });
   }

@@ -21,6 +21,7 @@ export interface ProductListItem {
   category: { id: string; name: string };
   totalSkus: number;
   priceRange: { min: number; max: number } | null;
+  variants?: ProductVariant[];
 }
 
 export interface ProductVariant {

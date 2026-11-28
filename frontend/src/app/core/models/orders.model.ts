@@ -202,7 +202,7 @@ export interface OrderDetail extends OrderListItem {
   };
   statusHistory: OrderStatusHistory[];
   reservations: InventoryReservation[];
-  returns: any[];
+  returns: unknown[];
   createdBy?: {
     username: string;
     employee?: {

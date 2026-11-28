@@ -2,11 +2,11 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { environment } from '../../../../environments/environment';
+import { MasterDataService } from '../../../core/services/master-data.service';
+import { MasterDataRecord } from '../../../core/models/system.model';
 import { HasPermissionDirective } from '../../../core/directives/has-permission.directive';
 
 @Component({
@@ -26,14 +26,13 @@ import { HasPermissionDirective } from '../../../core/directives/has-permission.
   styleUrl: './geo-master.component.scss',
 })
 export class GeoMasterComponent implements OnInit {
-  private http = inject(HttpClient);
+  private readonly masterDataService = inject(MasterDataService);
   private fb = inject(FormBuilder);
-  private readonly API_URL = `${environment.apiUrl}/master-data`;
 
   activeTab = signal<'states' | 'cities' | 'countries'>('states');
-  states = signal<any[]>([]);
-  cities = signal<any[]>([]);
-  countries = signal<any[]>([]);
+  states = signal<MasterDataRecord[]>([]);
+  cities = signal<MasterDataRecord[]>([]);
+  countries = signal<MasterDataRecord[]>([]);
   showAddModal = signal<boolean>(false);
 
   geoForm = this.fb.group({
@@ -49,14 +48,14 @@ export class GeoMasterComponent implements OnInit {
   }
 
   loadData(): void {
-    this.http.get<any>(`${this.API_URL}/states`).subscribe({
-      next: (res) => this.states.set(res.data || res || []),
+    this.masterDataService.getStates().subscribe({
+      next: (res) => this.states.set(res || []),
     });
-    this.http.get<any>(`${this.API_URL}/cities`).subscribe({
-      next: (res) => this.cities.set(res.data || res || []),
+    this.masterDataService.getCities().subscribe({
+      next: (res) => this.cities.set(res || []),
     });
-    this.http.get<any>(`${this.API_URL}/countries`).subscribe({
-      next: (res) => this.countries.set(res.data || res || []),
+    this.masterDataService.getCountries().subscribe({
+      next: (res) => this.countries.set(res || []),
     });
   }
 
@@ -74,14 +73,14 @@ export class GeoMasterComponent implements OnInit {
     const tab = this.activeTab();
 
     if (tab === 'states') {
-      this.http.post(`${this.API_URL}/states`, val).subscribe({
+      this.masterDataService.createState(val).subscribe({
         next: () => {
           this.showAddModal.set(false);
           this.loadData();
         },
       });
     } else if (tab === 'cities') {
-      this.http.post(`${this.API_URL}/cities`, val).subscribe({
+      this.masterDataService.createCity(val).subscribe({
         next: () => {
           this.showAddModal.set(false);
           this.loadData();

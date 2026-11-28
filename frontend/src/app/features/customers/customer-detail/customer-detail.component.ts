@@ -2,7 +2,6 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterModule } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -11,7 +10,8 @@ import { CustomerService } from '../../../core/services/customer.service';
 import { CustomerProfile, CustomerAddress } from '../../../core/models/customer.model';
 import { OrdersService } from '../../../core/services/orders.service';
 import { CustomerOrderHistoryResponse } from '../../../core/models/orders.model';
-import { environment } from '../../../../environments/environment';
+import { MasterDataService } from '../../../core/services/master-data.service';
+import { MasterDataRecord } from '../../../core/models/system.model';
 import { HasPermissionDirective } from '../../../core/directives/has-permission.directive';
 
 @Component({
@@ -35,7 +35,7 @@ export class CustomerDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private customerService = inject(CustomerService);
   private ordersService = inject(OrdersService);
-  private http = inject(HttpClient);
+  private readonly masterDataService = inject(MasterDataService);
   private fb = inject(FormBuilder);
 
   customer = signal<CustomerProfile | null>(null);
@@ -44,9 +44,9 @@ export class CustomerDetailComponent implements OnInit {
   activeTab = signal<string>('overview');
   showAddAddressModal = signal<boolean>(false);
 
-  states = signal<any[]>([]);
-  cities = signal<any[]>([]);
-  addressTypes = signal<any[]>([]);
+  states = signal<MasterDataRecord[]>([]);
+  cities = signal<MasterDataRecord[]>([]);
+  addressTypes = signal<MasterDataRecord[]>([]);
 
   addressForm = this.fb.group({
     addressLabel: ['', [Validators.required]],
@@ -104,7 +104,7 @@ export class CustomerDetailComponent implements OnInit {
     ]);
 
     // States
-    this.http.get<any>(`${environment.apiUrl}/master-data/states`).subscribe({
+    this.masterDataService.getStates().subscribe({
       next: (res) => this.states.set(res || []),
     });
   }
@@ -112,7 +112,7 @@ export class CustomerDetailComponent implements OnInit {
   onStateChanged(): void {
     const stateId = this.addressForm.get('stateId')?.value;
     if (stateId) {
-      this.http.get<any>(`${environment.apiUrl}/master-data/cities?stateId=${stateId}`).subscribe({
+      this.masterDataService.getCities(stateId).subscribe({
         next: (res) => this.cities.set(res || []),
       });
     }

@@ -2,11 +2,15 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { environment } from '../../../../environments/environment';
+import { CustomerImportService } from '../../../core/services/customer-import.service';
+import {
+  CustomerImportHistoryRecord,
+  CustomerImportPreviewRow,
+  CustomerImportSummary,
+} from '../../../core/models/system.model';
 
 @Component({
   selector: 'app-customer-import',
@@ -23,37 +27,34 @@ import { environment } from '../../../../environments/environment';
   styleUrl: './customer-import.component.scss',
 })
 export class CustomerImportComponent implements OnInit {
-  private http = inject(HttpClient);
-  private readonly API_URL = `${environment.apiUrl}/customer-import`;
+  private readonly customerImportService = inject(CustomerImportService);
 
   currentStep = signal<number>(1);
   isLoading = signal<boolean>(false);
   isImporting = signal<boolean>(false);
 
   selectedFile: File | null = null;
-  previewRows = signal<any[]>([]);
+  previewRows = signal<CustomerImportPreviewRow[]>([]);
   totalRows = signal<number>(0);
   validCount = signal<number>(0);
   errorCount = signal<number>(0);
 
   duplicateStrategy: 'SKIP' | 'UPDATE' | 'IMPORT_NEW' = 'SKIP';
-  importSummary = signal<any | null>(null);
-  importHistory = signal<any[]>([]);
+  importSummary = signal<CustomerImportSummary | null>(null);
+  importHistory = signal<CustomerImportHistoryRecord[]>([]);
 
   ngOnInit(): void {
     this.loadHistory();
   }
 
   loadHistory(): void {
-    this.http.get<any>(`${this.API_URL}/history`).subscribe({
+    this.customerImportService.getHistory().subscribe({
       next: (res) => this.importHistory.set(res.data || []),
     });
   }
 
   downloadTemplate(format: 'xlsx' | 'csv'): void {
-    this.http
-      .get(`${this.API_URL}/template?format=${format}`, { responseType: 'blob' })
-      .subscribe((blob) => {
+    this.customerImportService.downloadTemplate(format).subscribe((blob) => {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -63,8 +64,9 @@ export class CustomerImportComponent implements OnInit {
       });
   }
 
-  onFileSelected(event: any): void {
-    const file = event.target.files[0];
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
     if (file) {
       this.selectedFile = file;
       this.uploadAndPreview(file);
@@ -73,10 +75,7 @@ export class CustomerImportComponent implements OnInit {
 
   uploadAndPreview(file: File): void {
     this.isLoading.set(true);
-    const formData = new FormData();
-    formData.append('file', file);
-
-    this.http.post<any>(`${this.API_URL}/preview`, formData).subscribe({
+    this.customerImportService.preview(file).subscribe({
       next: (res) => {
         this.previewRows.set(res.rows || []);
         this.totalRows.set(res.totalRows || 0);
@@ -94,14 +93,12 @@ export class CustomerImportComponent implements OnInit {
 
   confirmAndExecuteImport(): void {
     this.isImporting.set(true);
-    this.http
-      .post<any>(`${this.API_URL}/confirm`, {
+    this.customerImportService.confirm({
         rows: this.previewRows(),
         duplicateStrategy: this.duplicateStrategy,
         fileName: this.selectedFile?.name || 'import.xlsx',
         fileSize: this.selectedFile?.size || 0,
-      })
-      .subscribe({
+      }).subscribe({
         next: (res) => {
           this.importSummary.set(res);
           this.isImporting.set(false);
@@ -115,10 +112,9 @@ export class CustomerImportComponent implements OnInit {
       });
   }
 
-  downloadErrorReport(importId: string): void {
-    this.http
-      .get(`${this.API_URL}/${importId}/error-report`, { responseType: 'blob' })
-      .subscribe((blob) => {
+  downloadErrorReport(importId: string | undefined): void {
+    if (!importId) return;
+    this.customerImportService.downloadErrorReport(importId).subscribe((blob) => {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;

@@ -24,12 +24,11 @@ export class CustomerService {
     toDate?: string;
   }): Observable<PaginatedResponse<CustomerListItem>> {
     let httpParams = new HttpParams();
-    Object.keys(params).forEach((key) => {
-      const val = (params as any)[key];
-      if (val !== undefined && val !== null && val !== '') {
-        httpParams = httpParams.set(key, val.toString());
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== '') {
+        httpParams = httpParams.set(key, String(value));
       }
-    });
+    }
 
     return this.http.get<PaginatedResponse<CustomerListItem>>(this.API_URL, {
       params: httpParams,
@@ -40,45 +39,45 @@ export class CustomerService {
     return this.http.get<CustomerProfile>(`${this.API_URL}/${id}`);
   }
 
-  create(dto: any): Observable<CustomerProfile> {
+  create(dto: object): Observable<CustomerProfile> {
     return this.http.post<CustomerProfile>(this.API_URL, dto);
   }
 
-  update(id: string, dto: any): Observable<CustomerProfile> {
+  update(id: string, dto: object): Observable<CustomerProfile> {
     return this.http.put<CustomerProfile>(`${this.API_URL}/${id}`, dto);
   }
 
-  softDelete(id: string): Observable<any> {
+  softDelete(id: string): Observable<unknown> {
     return this.http.delete(`${this.API_URL}/${id}`);
   }
 
   // Address Sub-Resource
-  addAddress(customerId: string, dto: any): Observable<CustomerAddress> {
+  addAddress(customerId: string, dto: object): Observable<CustomerAddress> {
     return this.http.post<CustomerAddress>(`${this.API_URL}/${customerId}/addresses`, dto);
   }
 
-  updateAddress(customerId: string, addressId: string, dto: any): Observable<CustomerAddress> {
+  updateAddress(customerId: string, addressId: string, dto: object): Observable<CustomerAddress> {
     return this.http.put<CustomerAddress>(
       `${this.API_URL}/${customerId}/addresses/${addressId}`,
       dto,
     );
   }
 
-  setDefaultBilling(customerId: string, addressId: string): Observable<any> {
+  setDefaultBilling(customerId: string, addressId: string): Observable<unknown> {
     return this.http.patch(
       `${this.API_URL}/${customerId}/addresses/${addressId}/default-billing`,
       {},
     );
   }
 
-  setDefaultShipping(customerId: string, addressId: string): Observable<any> {
+  setDefaultShipping(customerId: string, addressId: string): Observable<unknown> {
     return this.http.patch(
       `${this.API_URL}/${customerId}/addresses/${addressId}/default-shipping`,
       {},
     );
   }
 
-  deleteAddress(customerId: string, addressId: string): Observable<any> {
+  deleteAddress(customerId: string, addressId: string): Observable<unknown> {
     return this.http.delete(`${this.API_URL}/${customerId}/addresses/${addressId}`);
   }
 

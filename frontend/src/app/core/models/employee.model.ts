@@ -45,3 +45,12 @@ export interface EmployeeDetails {
     userRoles: { role: { id: string; name: string; slug: string } }[];
   };
 }
+
+export interface EmployeeCreateResult {
+  employee: EmployeeDetails;
+  accountCredentials: {
+    username?: string;
+    temporaryPassword?: string;
+    [key: string]: unknown;
+  };
+}

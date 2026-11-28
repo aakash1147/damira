@@ -29,13 +29,11 @@ export class MarketIntelligenceService {
   private buildParams(filter?: AnalyticsFilter): HttpParams {
     let params = new HttpParams();
     if (!filter) return params;
-
-    Object.keys(filter).forEach((key) => {
-      const val = (filter as any)[key];
-      if (val !== undefined && val !== null && val !== '') {
-        params = params.set(key, val.toString());
+    for (const [key, value] of Object.entries(filter)) {
+      if (value !== undefined && value !== null && value !== '') {
+        params = params.set(key, String(value));
       }
-    });
+    }
 
     return params;
   }

@@ -40,12 +40,11 @@ export class OrdersService {
     sortOrder?: 'asc' | 'desc';
   }): Observable<{ data: OrderListItem[]; pagination: { page: number; limit: number; total: number; totalPages: number } }> {
     let httpParams = new HttpParams();
-    Object.keys(params).forEach((key) => {
-      const val = (params as any)[key];
-      if (val !== undefined && val !== null && val !== '') {
-        httpParams = httpParams.set(key, val.toString());
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== '') {
+        httpParams = httpParams.set(key, String(value));
       }
-    });
+    }
 
     return this.http.get<{ data: OrderListItem[]; pagination: { page: number; limit: number; total: number; totalPages: number } }>(
       this.API_URL,
@@ -98,7 +97,7 @@ export class OrdersService {
       restockApproved?: boolean;
       notes?: string;
     },
-  ): Observable<any> {
+  ): Observable<unknown> {
     return this.http.post(`${this.API_URL}/${id}/returns`, dto);
   }
 

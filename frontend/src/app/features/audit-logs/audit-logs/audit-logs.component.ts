@@ -2,11 +2,11 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { environment } from '../../../../environments/environment';
+import { AuditLogsService } from '../../../core/services/audit-logs.service';
+import { AuditLogRecord } from '../../../core/models/system.model';
 
 @Component({
   selector: 'app-audit-logs',
@@ -23,12 +23,11 @@ import { environment } from '../../../../environments/environment';
   styleUrl: './audit-logs.component.scss',
 })
 export class AuditLogsComponent implements OnInit {
-  private http = inject(HttpClient);
-  private readonly API_URL = `${environment.apiUrl}/audit-logs`;
+  private readonly auditLogsService = inject(AuditLogsService);
 
-  logs = signal<any[]>([]);
+  logs = signal<AuditLogRecord[]>([]);
   isLoading = signal<boolean>(false);
-  selectedLog = signal<any | null>(null);
+  selectedLog = signal<AuditLogRecord | null>(null);
 
   moduleFilter = '';
   actionFilter = '';
@@ -39,11 +38,7 @@ export class AuditLogsComponent implements OnInit {
 
   loadLogs(): void {
     this.isLoading.set(true);
-    let params = new HttpParams();
-    if (this.moduleFilter) params = params.set('module', this.moduleFilter);
-    if (this.actionFilter) params = params.set('action', this.actionFilter);
-
-    this.http.get<any>(this.API_URL, { params }).subscribe({
+    this.auditLogsService.getLogs(this.moduleFilter, this.actionFilter).subscribe({
       next: (res) => {
         this.logs.set(res.data || []);
         this.isLoading.set(false);
@@ -52,7 +47,7 @@ export class AuditLogsComponent implements OnInit {
     });
   }
 
-  formatJson(data: any): string {
+  formatJson(data: unknown): string {
     if (!data) return 'None';
     try {
       return JSON.stringify(data, null, 2);

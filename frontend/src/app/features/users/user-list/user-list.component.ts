@@ -2,12 +2,12 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { HttpClient, HttpParams } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { environment } from '../../../../environments/environment';
+import { UsersService } from '../../../core/services/users.service';
+import { ResetPasswordResult, UserRecord } from '../../../core/models/system.model';
 import { HasPermissionDirective } from '../../../core/directives/has-permission.directive';
 
 @Component({
@@ -27,12 +27,11 @@ import { HasPermissionDirective } from '../../../core/directives/has-permission.
   styleUrl: './user-list.component.scss',
 })
 export class UserListComponent implements OnInit {
-  private http = inject(HttpClient);
-  private readonly API_URL = `${environment.apiUrl}/users`;
+  private readonly usersService = inject(UsersService);
 
-  users = signal<any[]>([]);
+  users = signal<UserRecord[]>([]);
   isLoading = signal<boolean>(false);
-  resetResult = signal<any | null>(null);
+  resetResult = signal<ResetPasswordResult | null>(null);
 
   searchQuery = '';
   statusFilter = '';
@@ -43,11 +42,7 @@ export class UserListComponent implements OnInit {
 
   loadUsers(): void {
     this.isLoading.set(true);
-    let params = new HttpParams();
-    if (this.searchQuery) params = params.set('search', this.searchQuery);
-    if (this.statusFilter) params = params.set('status', this.statusFilter);
-
-    this.http.get<any>(this.API_URL, { params }).subscribe({
+    this.usersService.getUsers(this.searchQuery, this.statusFilter).subscribe({
       next: (res) => {
         this.users.set(res.data || []);
         this.isLoading.set(false);
@@ -56,19 +51,19 @@ export class UserListComponent implements OnInit {
     });
   }
 
-  resetPassword(user: any): void {
+  resetPassword(user: UserRecord): void {
     if (confirm(`Generate new temporary credentials for '${user.username}'?`)) {
-      this.http.post<any>(`${this.API_URL}/${user.id}/reset-password`, {}).subscribe({
+      this.usersService.resetPassword(user.id).subscribe({
         next: (res) => {
-          this.resetResult.set(res.data || res);
+          this.resetResult.set(res);
         },
       });
     }
   }
 
-  toggleUserStatus(user: any): void {
+  toggleUserStatus(user: UserRecord): void {
     const newStatus = user.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-    this.http.patch(`${this.API_URL}/${user.id}/status`, { status: newStatus }).subscribe({
+    this.usersService.setStatus(user.id, newStatus).subscribe({
       next: () => this.loadUsers(),
     });
   }

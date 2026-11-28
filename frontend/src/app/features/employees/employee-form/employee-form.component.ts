@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { EmployeeService } from '../../../core/services/employee.service';
+import { EmployeeCreateResult } from '../../../core/models/employee.model';
 
 @Component({
   selector: 'app-employee-form',
@@ -28,7 +29,7 @@ export class EmployeeFormComponent implements OnInit {
 
   isLoading = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
-  credentialsGenerated = signal<any | null>(null);
+  credentialsGenerated = signal<EmployeeCreateResult['accountCredentials'] | null>(null);
   createdEmployeeName = signal<string>('');
 
   employeeForm = this.fb.group({

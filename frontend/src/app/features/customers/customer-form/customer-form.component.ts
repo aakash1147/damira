@@ -2,12 +2,12 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { CustomerService } from '../../../core/services/customer.service';
-import { environment } from '../../../../environments/environment';
+import { MasterDataService } from '../../../core/services/master-data.service';
+import { MasterDataRecord } from '../../../core/models/system.model';
 
 @Component({
   selector: 'app-customer-form',
@@ -26,12 +26,12 @@ import { environment } from '../../../../environments/environment';
 export class CustomerFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private customerService = inject(CustomerService);
-  private http = inject(HttpClient);
+  private readonly masterDataService = inject(MasterDataService);
   private router = inject(Router);
 
   isLoading = signal<boolean>(false);
   errorMessage = signal<string | null>(null);
-  customerTypes = signal<any[]>([]);
+  customerTypes = signal<MasterDataRecord[]>([]);
 
   customerForm = this.fb.group({
     customerTypeId: ['', [Validators.required]],
@@ -52,7 +52,7 @@ export class CustomerFormComponent implements OnInit {
 
   ngOnInit(): void {
     // Load customer types
-    this.http.get<any>(`${environment.apiUrl}/master-data/customer-types`).subscribe({
+    this.masterDataService.getCustomerTypes().subscribe({
       next: (res) => this.customerTypes.set(res || []),
       error: () => {
         // Fallback options
