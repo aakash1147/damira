@@ -21,6 +21,8 @@ export class ProductsService {
     totalProducts: number;
     activeProducts: number;
     inactiveProducts: number;
+    draftProducts: number;
+    archivedProducts: number;
     totalSkus: number;
     productsWithoutPricing: number;
     lowStockProducts: number | null;
@@ -31,6 +33,8 @@ export class ProductsService {
       totalProducts: number;
       activeProducts: number;
       inactiveProducts: number;
+      draftProducts: number;
+      archivedProducts: number;
       totalSkus: number;
       productsWithoutPricing: number;
       lowStockProducts: number | null;
@@ -79,6 +83,14 @@ export class ProductsService {
 
   setProductStatus(id: string, isActive: boolean): Observable<unknown> {
     return this.http.patch(`${this.apiUrl}/products/${id}/status`, { isActive });
+  }
+
+  archiveProduct(id: string): Observable<unknown> {
+    return this.http.patch(`${this.apiUrl}/products/${id}/archive`, {});
+  }
+
+  duplicateProduct(id: string): Observable<ProductRecord> {
+    return this.http.post<ProductRecord>(`${this.apiUrl}/products/${id}/duplicate`, {});
   }
 
   createVariant(productId: string, payload: object): Observable<ProductVariant> {

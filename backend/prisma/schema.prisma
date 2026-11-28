@@ -521,6 +521,7 @@ model Product {
   basePrice                 Float    @default(0) @map("base_price")
   costPrice                 Float    @default(0) @map("cost_price")
   isActive                  Boolean  @default(true) @map("is_active")
+  isArchived                Boolean  @default(false) @map("is_archived")
   createdAt                 DateTime @default(now()) @map("created_at")
   updatedAt                 DateTime @updatedAt @map("updated_at")
 
@@ -533,6 +534,7 @@ model Product {
   @@index([categoryId])
   @@index([brand])
   @@index([isActive])
+  @@index([isArchived])
   @@map("products")
 }
 

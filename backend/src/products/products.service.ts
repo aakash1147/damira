@@ -39,11 +39,12 @@ export class ProductsService {
 
   async getSummary() {
     const now = new Date();
-    const [totalProducts, activeProducts, inactiveProducts, totalSkus, lowStockProducts, outOfStockProducts, products] =
+    const [totalProducts, activeProducts, inactiveProducts, archivedProducts, totalSkus, lowStockProducts, outOfStockProducts, products] =
       await Promise.all([
-        this.prisma.product.count(),
-        this.prisma.product.count({ where: { isActive: true } }),
-        this.prisma.product.count({ where: { isActive: false } }),
+        this.prisma.product.count({ where: { isArchived: false } }),
+        this.prisma.product.count({ where: { isArchived: false, isActive: true } }),
+        this.prisma.product.count({ where: { isArchived: false, isActive: false } }),
+        this.prisma.product.count({ where: { isArchived: true } }),
         this.prisma.productVariant.count(),
         this.prisma.productVariantInventory.findMany({
           where: { stockTrackingEnabled: true },
@@ -91,6 +92,8 @@ export class ProductsService {
       totalProducts,
       activeProducts,
       inactiveProducts,
+      draftProducts: 0,
+      archivedProducts,
       totalSkus,
       productsWithoutPricing,
       lowStockProducts: lowStockCount,
@@ -196,7 +199,24 @@ export class ProductsService {
   async findAll(query: ProductQueryDto) {
     const where: Prisma.ProductWhereInput = {};
     if (query.categoryId) where.categoryId = query.categoryId;
-    if (query.status) where.isActive = query.status === 'ACTIVE';
+    if (query.brand) where.brand = { contains: query.brand.trim() };
+    if (query.status === 'ARCHIVED') {
+      where.isArchived = true;
+    } else {
+      where.isArchived = false;
+      if (query.status) where.isActive = query.status === 'ACTIVE';
+    }
+    if (query.stock === 'OUT_OF_STOCK') {
+      where.variants = { some: { inventory: { is: { stockTrackingEnabled: true, availableStock: { lte: 0 } } } } };
+    } else if (query.stock === 'LOW_STOCK') {
+      where.variants = {
+        some: {
+          inventory: { is: { stockTrackingEnabled: true, availableStock: { gt: 0 } } },
+        },
+      };
+    } else if (query.stock === 'IN_STOCK') {
+      where.variants = { some: { inventory: { is: { availableStock: { gt: 0 } } } } };
+    }
 
     const search = query.search?.trim();
     if (search) {
@@ -206,6 +226,7 @@ export class ProductsService {
         { productCode: { contains: search } },
         { brand: { contains: search } },
         { variants: { some: { sku: { contains: search } } } },
+        { variants: { some: { barcode: { contains: search } } } },
       ];
     }
 
@@ -230,6 +251,17 @@ export class ProductsService {
             select: {
               id: true,
               sellingPrice: true,
+              reorderLevel: true,
+              inventory: {
+                select: {
+                  availableStock: true,
+                  reservedStock: true,
+                  damagedStock: true,
+                  reorderLevel: true,
+                  stockTrackingEnabled: true,
+                  warehouseLocation: true,
+                },
+              },
               prices: {
                 where: {
                   priceType: { in: publicPriceTypes },
@@ -261,10 +293,27 @@ export class ProductsService {
         .filter((price) => price > 0);
 
       const { variants, ...productRow } = product;
+      const availableStock = product.variants.reduce(
+        (sum, variant) => sum + (variant.inventory?.availableStock ?? 0),
+        0,
+      );
+      const stockStatus =
+        availableStock <= 0
+          ? 'OUT_OF_STOCK'
+          : product.variants.some(
+              (variant) =>
+                variant.inventory?.stockTrackingEnabled &&
+                availableStock > 0 &&
+                availableStock <= (variant.inventory.reorderLevel ?? variant.reorderLevel),
+            )
+            ? 'LOW_STOCK'
+            : 'IN_STOCK';
       return {
         ...productRow,
         productCode: product.productCode || product.sku,
         totalSkus: product._count.variants,
+        availableStock,
+        stockStatus,
         priceRange:
           prices.length > 0
             ? { min: Math.min(...prices), max: Math.max(...prices) }
@@ -476,7 +525,10 @@ export class ProductsService {
     await this.ensureProductExists(id);
     const product = await this.prisma.product.update({
       where: { id },
-      data: { isActive: dto.isActive },
+      data: {
+        isActive: dto.isActive,
+        isArchived: dto.isActive ? false : undefined,
+      },
     });
     await this.auditLogsService.log({
       userId,
@@ -486,6 +538,130 @@ export class ProductsService {
       newValues: { isActive: dto.isActive },
     });
     return product;
+  }
+
+  async archive(id: string, userId: string) {
+    await this.ensureProductExists(id);
+    const product = await this.prisma.product.update({
+      where: { id },
+      data: { isActive: false, isArchived: true },
+    });
+    await this.auditLogsService.log({
+      userId,
+      action: 'ARCHIVE',
+      module: 'PRODUCTS',
+      recordId: id,
+      newValues: { isActive: false, isArchived: true },
+    });
+    return product;
+  }
+
+  async duplicate(id: string, userId: string) {
+    const source = await this.prisma.product.findUnique({
+      where: { id },
+      include: { variants: true },
+    });
+    if (!source) throw new NotFoundException('Product not found.');
+
+    const suffix = Date.now().toString().slice(-6);
+    const productCode = `${source.productCode || source.sku}-COPY-${suffix}`;
+    const slug = source.slug ? `${source.slug}-copy-${suffix}` : null;
+
+    try {
+      const duplicateProduct = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.product.create({
+          data: {
+            categoryId: source.categoryId,
+            name: `${source.name} (Copy)`,
+            sku: productCode,
+            productCode,
+            slug,
+            shortDescription: source.shortDescription,
+            description: source.description,
+            brand: source.brand,
+            productType: source.productType,
+            hsnCode: source.hsnCode,
+            imageUrl: source.imageUrl,
+            ingredients: source.ingredients,
+            foodType: source.foodType,
+            storageInstructions: source.storageInstructions,
+            shelfLifeDays: source.shelfLifeDays,
+            countryOfOrigin: source.countryOfOrigin,
+            manufacturer: source.manufacturer,
+            fssaiLicenseRef: source.fssaiLicenseRef,
+            allergenInformation: source.allergenInformation,
+            nutritionalInformation: source.nutritionalInformation,
+            dietaryInformation: source.dietaryInformation,
+            internalNotes: source.internalNotes,
+            packerName: source.packerName,
+            packerAddress: source.packerAddress,
+            batchTrackingEnabled: source.batchTrackingEnabled,
+            manufacturingDateTracking: source.manufacturingDateTracking,
+            expiryDateTracking: source.expiryDateTracking,
+            bestBeforeInformation: source.bestBeforeInformation,
+            isActive: false,
+            isArchived: false,
+          },
+        });
+
+        for (const variant of source.variants) {
+          const duplicateVariant = await tx.productVariant.create({
+            data: {
+              productId: created.id,
+              name: variant.name,
+              sku: `${variant.sku}-COPY-${suffix}`,
+              barcode: null,
+              netQuantity: variant.netQuantity,
+              quantityUnit: variant.quantityUnit,
+              weightGrams: variant.weightGrams,
+              weightUnit: variant.weightUnit,
+              taxRate: variant.taxRate,
+              taxInclusive: variant.taxInclusive,
+              mrp: variant.mrp,
+              sellingPrice: variant.sellingPrice,
+              wholesalePrice: variant.wholesalePrice,
+              minimumBulkQuantity: variant.minimumBulkQuantity,
+              costPrice: variant.costPrice,
+              manufacturingCost: variant.manufacturingCost,
+              packagingCost: variant.packagingCost,
+              labelCost: variant.labelCost,
+              otherCosts: variant.otherCosts,
+              discount: variant.discount,
+              openingStock: 0,
+              reorderLevel: variant.reorderLevel,
+              warehouseLocation: variant.warehouseLocation,
+              stockTrackingEnabled: variant.stockTrackingEnabled,
+              isActive: variant.isActive,
+            },
+          });
+
+          await tx.productVariantInventory.create({
+            data: {
+              variantId: duplicateVariant.id,
+              availableStock: 0,
+              reservedStock: 0,
+              damagedStock: 0,
+              reorderLevel: variant.reorderLevel,
+              warehouseLocation: variant.warehouseLocation,
+              stockTrackingEnabled: variant.stockTrackingEnabled,
+            },
+          });
+        }
+        return created;
+      });
+
+      await this.auditLogsService.log({
+        userId,
+        action: 'DUPLICATE',
+        module: 'PRODUCTS',
+        recordId: duplicateProduct.id,
+        newValues: { duplicatedFrom: id, name: duplicateProduct.name },
+      });
+      return this.findById(duplicateProduct.id);
+    } catch (error) {
+      this.throwUniqueConflict(error, 'Could not duplicate the product because a generated code or SKU already exists.');
+      throw error;
+    }
   }
 
   async createAttribute(productId: string, dto: CreateProductAttributeDto, userId: string) {

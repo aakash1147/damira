@@ -833,7 +833,15 @@ export class ProductQueryDto {
 
   @IsOptional()
   @IsString()
-  status?: 'ACTIVE' | 'INACTIVE';
+  status?: 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
+
+  @IsOptional()
+  @IsString()
+  brand?: string;
+
+  @IsOptional()
+  @IsString()
+  stock?: 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 
   @IsOptional()
   @IsString()

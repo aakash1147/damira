@@ -90,6 +90,20 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'products/create',
+        canActivate: [permissionGuard],
+        data: {
+          allPermissions: [
+            { module: 'PRODUCTS', action: 'VIEW' },
+            { module: 'PRODUCTS', action: 'CREATE' },
+          ],
+        },
+        loadComponent: () =>
+          import('./features/products/product-catalogue/product-catalogue.component').then(
+            (m) => m.ProductCatalogueComponent,
+          ),
+      },
+      {
         path: 'products/categories',
         canActivate: [permissionGuard],
         data: {
@@ -101,6 +115,15 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/products/product-categories/product-categories.component').then(
             (m) => m.ProductCategoriesComponent,
+          ),
+      },
+      {
+        path: 'products/:id/edit',
+        canActivate: [permissionGuard],
+        data: { module: 'PRODUCTS', action: 'EDIT' },
+        loadComponent: () =>
+          import('./features/products/product-catalogue/product-catalogue.component').then(
+            (m) => m.ProductCatalogueComponent,
           ),
       },
       {

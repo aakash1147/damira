@@ -10,7 +10,7 @@
       <ng-container *ngIf="mode === 'list'">
         <button *ngIf="can('EXPORT')" class="button secondary" (click)="exportProducts('csv')">Export CSV</button>
         <button *ngIf="can('EXPORT')" class="button secondary" (click)="exportProducts('excel')">Export Excel</button>
-        <a *ngIf="can('CREATE')" class="button primary" routerLink="/products/new">New Product</a>
+        <a *ngIf="can('CREATE')" class="button primary" routerLink="/products/create">New Product</a>
       </ng-container>
       <a *ngIf="mode !== 'list'" class="button secondary" routerLink="/products">Back to Catalogue</a>
     </div>
@@ -24,6 +24,7 @@
       <div class="summary-card"><span>Total products</span><strong>{{ stats.totalProducts }}</strong></div>
       <div class="summary-card"><span>Active products</span><strong>{{ stats.activeProducts }}</strong></div>
       <div class="summary-card"><span>Inactive products</span><strong>{{ stats.inactiveProducts }}</strong></div>
+      <div class="summary-card"><span>Archived products</span><strong>{{ stats.archivedProducts }}</strong></div>
       <div class="summary-card"><span>Total SKUs</span><strong>{{ stats.totalSkus }}</strong></div>
       <div class="summary-card"><span>Products without pricing</span><strong>{{ stats.productsWithoutPricing }}</strong></div>
       <div class="summary-card"><span>Low stock SKUs</span><strong>{{ stats.lowStockProducts ?? 0 }}</strong></div>
@@ -39,13 +40,21 @@
         <option value="">All statuses</option>
         <option value="ACTIVE">Active</option>
         <option value="INACTIVE">Inactive</option>
+        <option value="ARCHIVED">Archived</option>
+      </select>
+      <input [(ngModel)]="brand" (keyup.enter)="page.set(1); loadProducts()" placeholder="Filter by brand">
+      <select [(ngModel)]="stock" (change)="page.set(1); loadProducts()">
+        <option value="">All stock levels</option>
+        <option value="IN_STOCK">In stock</option>
+        <option value="LOW_STOCK">Low stock</option>
+        <option value="OUT_OF_STOCK">Out of stock</option>
       </select>
       <button class="button secondary" (click)="page.set(1); loadProducts()">Search</button>
       <button class="button secondary" (click)="loadProducts()">Refresh</button>
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Product</th><th>Code</th><th>Category</th><th>Brand</th><th>SKUs</th><th>Price range</th><th>Status</th></tr></thead>
+        <thead><tr><th>Product</th><th>Code</th><th>Category</th><th>Brand</th><th>SKUs</th><th>Price range</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody>
           <tr *ngFor="let item of items()">
             <td><a [routerLink]="['/products', item.id]">{{ item.name }}</a></td>
@@ -54,9 +63,20 @@
             <td>{{ item.brand || '—' }}</td>
             <td>{{ item.totalSkus }}</td>
             <td>{{ item.priceRange ? (item.priceRange.min | currency:'INR':'symbol':'1.0-2') + ' – ' + (item.priceRange.max | currency:'INR':'symbol':'1.0-2') : 'Not configured' }}</td>
-            <td><span class="status" [class.inactive]="!item.isActive">{{ item.isActive ? 'Active' : 'Inactive' }}</span></td>
+            <td>
+              <span *ngIf="item.availableStock != null">{{ item.availableStock }}</span>
+              <span *ngIf="item.availableStock == null">—</span>
+              <small *ngIf="item.stockStatus" [class]="'stock-' + item.stockStatus.toLowerCase()"> {{ item.stockStatus.replace('_', ' ') }}</small>
+            </td>
+            <td><span class="status" [class.inactive]="!item.isActive">{{ item.isArchived ? 'Archived' : item.isActive ? 'Active' : 'Inactive' }}</span></td>
+            <td class="actions">
+              <a class="button secondary compact" [routerLink]="['/products', item.id]">View</a>
+              <button *ngIf="can('EDIT')" class="button secondary compact" [routerLink]="['/products', item.id, 'edit']">Edit</button>
+              <button *ngIf="can('CREATE')" type="button" class="button secondary compact" (click)="duplicateProduct(item)">Duplicate</button>
+              <button *ngIf="can('EDIT') && !item.isArchived" type="button" class="button secondary compact" (click)="archiveProduct(item)">Archive</button>
+            </td>
           </tr>
-          <tr *ngIf="!items().length"><td colspan="7" class="empty">No products match the selected filters.</td></tr>
+          <tr *ngIf="!items().length"><td colspan="9" class="empty">No products match the selected filters.</td></tr>
         </tbody>
       </table>
     </div>

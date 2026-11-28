@@ -44,6 +44,8 @@ export class ProductCatalogueComponent implements OnInit {
     totalProducts: number;
     activeProducts: number;
     inactiveProducts: number;
+    draftProducts: number;
+    archivedProducts: number;
     totalSkus: number;
     productsWithoutPricing: number;
     lowStockProducts: number | null;
@@ -53,7 +55,9 @@ export class ProductCatalogueComponent implements OnInit {
 
   search = '';
   categoryId = '';
-  status: '' | 'ACTIVE' | 'INACTIVE' = '';
+  status: '' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED' = '';
+  brand = '';
+  stock: '' | 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK' = '';
   editing = false;
   editingVariantId: string | null = null;
   variantAttributes: Record<string, string> = {};
@@ -83,11 +87,13 @@ export class ProductCatalogueComponent implements OnInit {
     });
 
     const id = this.route.snapshot.paramMap.get('id');
-    if (id === 'new') {
+    const routeSegment = this.route.snapshot.url[0]?.path;
+    if (id === 'new' || routeSegment === 'new' || routeSegment === 'create') {
       this.mode = 'create';
     } else if (id) {
       this.mode = 'detail';
       this.productId = id;
+      this.editing = this.route.snapshot.url.some((segment) => segment.path === 'edit');
       this.loadProduct();
     } else {
       this.mode = 'list';
@@ -110,6 +116,8 @@ export class ProductCatalogueComponent implements OnInit {
       search: this.search.trim() || undefined,
       categoryId: this.categoryId || undefined,
       status: this.status || undefined,
+      brand: this.brand.trim() || undefined,
+      stock: this.stock || undefined,
     };
     this.productsService.getProducts(query).subscribe({
       next: (result) => {
@@ -219,6 +227,36 @@ export class ProductCatalogueComponent implements OnInit {
     });
   }
 
+  archiveProduct(product: ProductListItem): void {
+    if (!confirm(`Archive '${product.name}'? Historical orders and reports will remain accessible.`)) return;
+    this.loading.set(true);
+    this.productsService.archiveProduct(product.id).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.loadProducts();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.error.set(this.errorMessage(error));
+        this.loading.set(false);
+      },
+    });
+  }
+
+  duplicateProduct(product: ProductListItem): void {
+    if (!confirm(`Duplicate '${product.name}' as a draft copy?`)) return;
+    this.loading.set(true);
+    this.productsService.duplicateProduct(product.id).subscribe({
+      next: (copy) => {
+        this.loading.set(false);
+        this.router.navigate(['/products', copy.id, 'edit']);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.error.set(this.errorMessage(error));
+        this.loading.set(false);
+      },
+    });
+  }
+
   addVariant(): void {
     const product = this.product();
     if (!product) return;
@@ -324,6 +362,8 @@ export class ProductCatalogueComponent implements OnInit {
       search: this.search.trim() || undefined,
       categoryId: this.categoryId || undefined,
       status: this.status || undefined,
+      brand: this.brand.trim() || undefined,
+      stock: this.stock || undefined,
     };
     this.productsService.exportProducts(format, query).subscribe({
       next: (file) => {

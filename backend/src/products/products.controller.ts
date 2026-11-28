@@ -236,4 +236,18 @@ export class ProductsController {
   ) {
     return this.productsService.setProductStatus(id, dto, userId);
   }
+
+  @Patch(':id/archive')
+  @RequirePermissions('PRODUCTS:EDIT')
+  @ApiOperation({ summary: 'Archive a product while preserving historical order and audit records' })
+  archive(@Param('id') id: string, @CurrentUser('id') userId: string) {
+    return this.productsService.archive(id, userId);
+  }
+
+  @Post(':id/duplicate')
+  @RequirePermissions('PRODUCTS:CREATE')
+  @ApiOperation({ summary: 'Duplicate a product and all sellable SKU definitions without copying stock balances' })
+  duplicate(@Param('id') id: string, @CurrentUser('id') userId: string) {
+    return this.productsService.duplicate(id, userId);
+  }
 }

@@ -17,11 +17,14 @@ export interface ProductListItem {
   productCode: string;
   brand?: string | null;
   isActive: boolean;
+  isArchived?: boolean;
   createdAt: string;
   category: { id: string; name: string };
   totalSkus: number;
   priceRange: { min: number; max: number } | null;
   variants?: ProductVariant[];
+  availableStock?: number;
+  stockStatus?: 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 }
 
 export interface ProductVariant {
@@ -97,7 +100,9 @@ export interface ProductQuery {
   limit?: number;
   search?: string;
   categoryId?: string;
-  status?: 'ACTIVE' | 'INACTIVE';
+  status?: 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
+  brand?: string;
+  stock?: 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
   sortBy?: 'name' | 'createdAt';
   sortOrder?: 'asc' | 'desc';
 }
