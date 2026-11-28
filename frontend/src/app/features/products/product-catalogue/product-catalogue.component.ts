@@ -88,12 +88,9 @@ export class ProductCatalogueComponent implements OnInit {
 
     const id = this.route.snapshot.paramMap.get('id');
     const routeSegment = this.route.snapshot.url[0]?.path;
-    if (id === 'new' || routeSegment === 'new' || routeSegment === 'create') {
-      this.mode = 'create';
-    } else if (id) {
+    if (id) {
       this.mode = 'detail';
       this.productId = id;
-      this.editing = this.route.snapshot.url.some((segment) => segment.path === 'edit');
       this.loadProduct();
     } else {
       this.mode = 'list';

@@ -163,7 +163,7 @@
   <ng-container *ngIf="mode === 'detail' && product() && !loading()">
     <section *ngIf="!editing" class="panel detail-head">
       <div><span class="status" [class.inactive]="!product()!.isActive">{{ product()!.isActive ? 'Active' : 'Inactive' }}</span><p>{{ product()!.category.name }} · {{ product()!.productCode || product()!.sku }} · {{ product()!.brand || 'No brand' }}</p><p>{{ product()!.shortDescription || product()!.description || 'No description provided.' }}</p></div>
-      <div class="actions"><button *ngIf="can('EDIT')" class="button secondary" (click)="editing = true">Edit Product</button><button *ngIf="can('EDIT')" class="button secondary" (click)="toggleProductStatus()">{{ product()!.isActive ? 'Deactivate' : 'Activate' }}</button></div>
+      <div class="actions"><a *ngIf="can('EDIT')" class="button secondary" [routerLink]="['/products', product()!.id, 'edit']">Edit Product</a><button *ngIf="can('EDIT')" class="button secondary" (click)="toggleProductStatus()">{{ product()!.isActive ? 'Deactivate' : 'Activate' }}</button></div>
     </section>
     <section class="panel">
       <h2>Flexible attributes</h2>

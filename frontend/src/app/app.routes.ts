@@ -70,35 +70,7 @@ export const routes: Routes = [
         path: 'products',
         canActivate: [permissionGuard],
         data: { module: 'PRODUCTS', action: 'VIEW' },
-        loadComponent: () =>
-          import('./features/products/product-catalogue/product-catalogue.component').then(
-            (m) => m.ProductCatalogueComponent,
-          ),
-      },
-      {
-        path: 'products/new',
-        canActivate: [permissionGuard],
-        data: {
-          allPermissions: [
-            { module: 'PRODUCTS', action: 'VIEW' },
-            { module: 'PRODUCTS', action: 'CREATE' },
-          ],
-        },
-        loadComponent: () =>
-          import('./features/products/product-catalogue/product-catalogue.component').then(
-            (m) => m.ProductCatalogueComponent,
-          ),
-      },
-      {
-        path: 'products/create',
-        canActivate: [permissionGuard],
-        data: {
-          allPermissions: [
-            { module: 'PRODUCTS', action: 'VIEW' },
-            { module: 'PRODUCTS', action: 'CREATE' },
-          ],
-        },
-        loadComponent: () =>
+        loadComponent: () => 
           import('./features/products/product-catalogue/product-catalogue.component').then(
             (m) => m.ProductCatalogueComponent,
           ),
@@ -122,8 +94,8 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { module: 'PRODUCTS', action: 'EDIT' },
         loadComponent: () =>
-          import('./features/products/product-catalogue/product-catalogue.component').then(
-            (m) => m.ProductCatalogueComponent,
+          import('./features/products/product-form/product-form.component').then(
+            (m) => m.ProductFormComponent,
           ),
       },
       {
@@ -131,8 +103,8 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { module: 'PRODUCTS', action: 'VIEW' },
         loadComponent: () =>
-          import('./features/products/product-catalogue/product-catalogue.component').then(
-            (m) => m.ProductCatalogueComponent,
+          import('./features/products/product-form/product-form.component').then(
+            (m) => m.ProductFormComponent,
           ),
       },
       {

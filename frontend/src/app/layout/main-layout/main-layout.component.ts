@@ -94,7 +94,13 @@ export class MainLayoutComponent {
       label: 'Product Catalogue',
       icon: 'inventory_2',
       children: [
-        { label: 'Products & SKUs', icon: 'inventory_2', route: '/products', module: 'PRODUCTS', action: 'VIEW' },
+        { 
+          label: 'Products & SKUs', 
+          icon: 'inventory_2', 
+          route: '/products', 
+          module: 'PRODUCTS', 
+          action: 'VIEW' 
+        },
         {
           label: 'Product Categories',
           icon: 'category',

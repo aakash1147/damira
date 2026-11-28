@@ -417,6 +417,7 @@ export class ProductsService {
               packagingCost: variantDto.packagingCost ?? 0,
               labelCost: variantDto.labelCost ?? 0,
               otherCosts: variantDto.otherCosts ?? 0,
+              discount: variantDto.discount ?? 0,
               taxRate: variantDto.taxRate ?? null,
               taxInclusive: variantDto.taxInclusive ?? false,
               openingStock: variantDto.openingStock ?? 0,
