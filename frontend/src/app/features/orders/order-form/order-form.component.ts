@@ -25,6 +25,19 @@ import { MasterDataRecord } from '../../../core/models/system.model';
 import { ProductListItem } from '../../../core/models/product.model';
 import { CreateOrderPayload } from '../../../core/models/orders.model';
 
+interface OrderCatalogVariant {
+  id: string;
+  name: string;
+  sku: string;
+  sellingPrice: number;
+  stock: number;
+}
+
+interface SalesChannelOption {
+  code: string;
+  name: string;
+}
+
 @Component({
   selector: 'app-order-form',
   standalone: true,
@@ -68,8 +81,8 @@ export class OrderFormComponent implements OnInit {
   selectedCustomer = signal<CustomerProfile | null>(null);
 
   // Products and SKUs catalog
-  availableVariants = signal<any[]>([]);
-  salesChannels = signal<any[]>([
+  availableVariants = signal<OrderCatalogVariant[]>([]);
+  salesChannels = signal<SalesChannelOption[]>([
     { code: 'WEBSITE', name: 'Own Website' },
     { code: 'AMAZON', name: 'Amazon India' },
     { code: 'FLIPKART', name: 'Flipkart' },
@@ -232,7 +245,7 @@ export class OrderFormComponent implements OnInit {
     this.isLoadingProducts.set(true);
     this.productsService.getProducts({ limit: 100 }).subscribe({
       next: (res) => {
-        const variantsList: any[] = [];
+        const variantsList: OrderCatalogVariant[] = [];
         for (const p of res.data || []) {
           for (const v of p.variants || []) {
             variantsList.push({

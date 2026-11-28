@@ -106,13 +106,13 @@ export class MarketIntelligenceDashboardComponent implements OnInit {
   // Tab 2: State Data
   stateData = signal<StatePerformanceResponse | null>(null);
   stateSearchTerm = '';
-  stateSortColumn = 'totalRevenue';
+  stateSortColumn: keyof StatePerformance = 'totalRevenue';
   stateSortAsc = false;
 
   // Tab 3: City Data
   cityData = signal<CityPerformanceResponse | null>(null);
   citySearchTerm = '';
-  citySortColumn = 'totalRevenue';
+  citySortColumn: keyof CityPerformance = 'totalRevenue';
   citySortAsc = false;
 
   // Tab 4: Pincode Data
@@ -346,7 +346,7 @@ export class MarketIntelligenceDashboardComponent implements OnInit {
     this.activeStateDetail.set(null);
   }
 
-  sortStates(col: string): void {
+  sortStates(col: keyof StatePerformance): void {
     if (this.stateSortColumn === col) {
       this.stateSortAsc = !this.stateSortAsc;
     } else {
@@ -357,13 +357,16 @@ export class MarketIntelligenceDashboardComponent implements OnInit {
 
   sortedStates(): StatePerformance[] {
     const list = [...this.statesList()];
-    list.sort((a: any, b: any) => {
+    list.sort((a, b) => {
       const vA = a[this.stateSortColumn];
       const vB = b[this.stateSortColumn];
       if (typeof vA === 'string') {
-        return this.stateSortAsc ? vA.localeCompare(vB) : vB.localeCompare(vA);
+        const sVb = typeof vB === 'string' ? vB : '';
+        return this.stateSortAsc ? vA.localeCompare(sVb) : sVb.localeCompare(vA);
       }
-      return this.stateSortAsc ? (vA - vB) : (vB - vA);
+      const nA = typeof vA === 'number' ? vA : 0;
+      const nB = typeof vB === 'number' ? vB : 0;
+      return this.stateSortAsc ? (nA - nB) : (nB - nA);
     });
     return list;
   }
@@ -440,7 +443,7 @@ export class MarketIntelligenceDashboardComponent implements OnInit {
     this.activeCityDetail.set(null);
   }
 
-  sortCities(col: string): void {
+  sortCities(col: keyof CityPerformance): void {
     if (this.citySortColumn === col) {
       this.citySortAsc = !this.citySortAsc;
     } else {
@@ -456,13 +459,16 @@ export class MarketIntelligenceDashboardComponent implements OnInit {
       ? list.filter((c) => c.cityName.toLowerCase().includes(term) || c.stateName.toLowerCase().includes(term))
       : list;
 
-    filtered.sort((a: any, b: any) => {
+    filtered.sort((a, b) => {
       const vA = a[this.citySortColumn];
       const vB = b[this.citySortColumn];
       if (typeof vA === 'string') {
-        return this.citySortAsc ? vA.localeCompare(vB) : vB.localeCompare(vA);
+        const sVb = typeof vB === 'string' ? vB : '';
+        return this.citySortAsc ? vA.localeCompare(sVb) : sVb.localeCompare(vA);
       }
-      return this.citySortAsc ? (vA - vB) : (vB - vA);
+      const nA = typeof vA === 'number' ? vA : 0;
+      const nB = typeof vB === 'number' ? vB : 0;
+      return this.citySortAsc ? (nA - nB) : (nB - nA);
     });
     return filtered;
   }

@@ -82,22 +82,26 @@ export class CustomerService {
   }
 
   // Export
-  exportExcel(params: any): Observable<Blob> {
+  exportExcel(params: Record<string, string | number | boolean | null | undefined>): Observable<Blob> {
     let httpParams = new HttpParams();
-    Object.keys(params).forEach((key) => {
-      if (params[key]) httpParams = httpParams.set(key, params[key]);
-    });
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== '') {
+        httpParams = httpParams.set(key, String(value));
+      }
+    }
     return this.http.get(`${this.API_URL}/export/excel`, {
       params: httpParams,
       responseType: 'blob',
     });
   }
 
-  exportCsv(params: any): Observable<Blob> {
+  exportCsv(params: Record<string, string | number | boolean | null | undefined>): Observable<Blob> {
     let httpParams = new HttpParams();
-    Object.keys(params).forEach((key) => {
-      if (params[key]) httpParams = httpParams.set(key, params[key]);
-    });
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== '') {
+        httpParams = httpParams.set(key, String(value));
+      }
+    }
     return this.http.get(`${this.API_URL}/export/csv`, {
       params: httpParams,
       responseType: 'blob',

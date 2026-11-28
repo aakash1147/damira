@@ -14,7 +14,7 @@ import { AuthService } from '../services/auth.service';
 })
 export class HasPermissionDirective {
   private authService = inject(AuthService);
-  private templateRef = inject(TemplateRef<any>);
+  private templateRef = inject(TemplateRef<unknown>);
   private viewContainer = inject(ViewContainerRef);
 
   private requiredPermission: [string, string] | null = null;
