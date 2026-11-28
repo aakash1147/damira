@@ -14,7 +14,7 @@ import {
   CreateCustomerAddressDto,
 } from './dto/create-customer.dto';
 import { createPaginatedResponse } from '../common/pagination/pagination.dto';
-import { CustomerStatus } from '@prisma/client';
+import { CustomerStatus, Prisma } from '@prisma/client';
 
 @Injectable()
 export class CustomersService {
@@ -71,6 +71,11 @@ export class CustomersService {
       });
 
       if (dto.initialAddress) {
+        const countryId = await this.resolveAddressCountryId(
+          tx,
+          dto.initialAddress.countryId,
+          dto.initialAddress.stateId,
+        );
         await tx.customerAddress.create({
           data: {
             customerId: cust.id,
@@ -81,7 +86,7 @@ export class CustomersService {
             addressLine1: dto.initialAddress.addressLine1.trim(),
             addressLine2: dto.initialAddress.addressLine2 ? dto.initialAddress.addressLine2.trim() : null,
             landmark: dto.initialAddress.landmark ? dto.initialAddress.landmark.trim() : null,
-            countryId: dto.initialAddress.countryId,
+            countryId,
             stateId: dto.initialAddress.stateId,
             cityId: dto.initialAddress.cityId,
             district: dto.initialAddress.district || null,
@@ -112,7 +117,7 @@ export class CustomersService {
     const { search, customerTypeId, status, stateId, cityId, fromDate, toDate, sortBy, sortOrder } = query;
     const skip = (page - 1) * limit;
 
-    const where: any = { isDeleted: false };
+    const where: Prisma.CustomerWhereInput = { isDeleted: false };
 
     if (customerTypeId) where.customerTypeId = customerTypeId;
     if (status) where.status = status;
@@ -128,13 +133,14 @@ export class CustomersService {
     }
 
     if (fromDate || toDate) {
-      where.createdAt = {};
-      if (fromDate) where.createdAt.gte = new Date(fromDate);
+      const createdAt: Prisma.DateTimeFilter = {};
+      if (fromDate) createdAt.gte = new Date(fromDate);
       if (toDate) {
         const end = new Date(toDate);
         end.setHours(23, 59, 59, 999);
-        where.createdAt.lte = end;
+        createdAt.lte = end;
       }
+      where.createdAt = createdAt;
     }
 
     if (search) {
@@ -150,11 +156,17 @@ export class CustomersService {
       ];
     }
 
-    const orderBy: any = {};
-    if (sortBy && ['customerCode', 'firstName', 'lastName', 'createdAt', 'status'].includes(sortBy)) {
-      orderBy[sortBy] = sortOrder || 'desc';
-    } else {
-      orderBy.createdAt = 'desc';
+    const orderBy: Prisma.CustomerOrderByWithRelationInput = {};
+    switch (sortBy) {
+      case 'customerCode':
+      case 'firstName':
+      case 'lastName':
+      case 'createdAt':
+      case 'status':
+        orderBy[sortBy] = sortOrder || 'desc';
+        break;
+      default:
+        orderBy.createdAt = 'desc';
     }
 
     const [customers, total] = await Promise.all([
@@ -334,6 +346,8 @@ export class CustomersService {
     }
 
     const address = await this.prisma.$transaction(async (tx) => {
+      const countryId = await this.resolveAddressCountryId(tx, dto.countryId, dto.stateId);
+
       // Unset previous defaults if new address is default
       if (dto.isDefaultBilling) {
         await tx.customerAddress.updateMany({
@@ -358,7 +372,7 @@ export class CustomersService {
           addressLine1: dto.addressLine1.trim(),
           addressLine2: dto.addressLine2 ? dto.addressLine2.trim() : null,
           landmark: dto.landmark ? dto.landmark.trim() : null,
-          countryId: dto.countryId,
+          countryId,
           stateId: dto.stateId,
           cityId: dto.cityId,
           district: dto.district || null,
@@ -384,6 +398,22 @@ export class CustomersService {
     });
 
     return address;
+  }
+
+  private async resolveAddressCountryId(
+    tx: Prisma.TransactionClient,
+    countryId: string | null | undefined,
+    stateId: string,
+  ): Promise<string> {
+    if (countryId) return countryId;
+
+    const state = await tx.state.findUnique({
+      where: { id: stateId },
+      select: { countryId: true },
+    });
+    if (!state) throw new BadRequestException('Selected state was not found.');
+
+    return state.countryId;
   }
 
   async updateAddress(

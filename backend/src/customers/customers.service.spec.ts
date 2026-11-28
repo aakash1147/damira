@@ -1,6 +1,57 @@
 import { CustomersService } from './customers.service';
 
 describe('CustomersService historical delivery addresses', () => {
+  it('uses the selected state country when a new address omits countryId', async () => {
+    const createdAddress = { id: 'address-1', addressLabel: 'Home' };
+    const tx = {
+      state: {
+        findUnique: jest.fn().mockResolvedValue({ countryId: 'country-in' }),
+      },
+      customerAddress: {
+        updateMany: jest.fn().mockResolvedValue(undefined),
+        create: jest.fn().mockResolvedValue(createdAddress),
+      },
+    };
+    const prisma = {
+      customer: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'customer-1',
+          firstName: 'Akash',
+          lastName: 'Gupta',
+          mobile: '7094419999',
+        }),
+      },
+      $transaction: jest.fn((work: (transaction: typeof tx) => unknown) => work(tx)),
+    };
+    const auditLogs = { log: jest.fn().mockResolvedValue(undefined) };
+    const service = new CustomersService(prisma as never, auditLogs as never);
+
+    await service.addAddress(
+      'customer-1',
+      {
+        addressTypeId: 'type-1',
+        addressLabel: 'Home',
+        addressLine1: 'N2 601 Eros Sampoorana',
+        countryId: null,
+        stateId: 'state-1',
+        cityId: 'city-1',
+        postalCode: '201318',
+        isDefaultBilling: true,
+        isDefaultShipping: true,
+      },
+    );
+
+    expect(tx.state.findUnique).toHaveBeenCalledWith({
+      where: { id: 'state-1' },
+      select: { countryId: true },
+    });
+    expect(tx.customerAddress.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ countryId: 'country-in' }),
+      }),
+    );
+  });
+
   it('creates a replacement address when an order references the address being edited', async () => {
     const address = {
       id: 'address-old',

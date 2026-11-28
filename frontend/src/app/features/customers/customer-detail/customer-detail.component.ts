@@ -94,14 +94,9 @@ export class CustomerDetailComponent implements OnInit {
   }
 
   loadMasterData(): void {
-    // Address types
-    this.addressTypes.set([
-      { id: 'office', name: 'Office' },
-      { id: 'billing', name: 'Billing' },
-      { id: 'delivery', name: 'Delivery' },
-      { id: 'warehouse', name: 'Warehouse' },
-      { id: 'home', name: 'Home' },
-    ]);
+    this.masterDataService.getAddressTypes().subscribe({
+      next: (res) => this.addressTypes.set(res || []),
+    });
 
     // States
     this.masterDataService.getStates().subscribe({
@@ -112,6 +107,8 @@ export class CustomerDetailComponent implements OnInit {
   onStateChanged(): void {
     const stateId = this.addressForm.get('stateId')?.value;
     if (stateId) {
+      const selectedState = this.states().find((state) => state.id === stateId);
+      this.addressForm.patchValue({ countryId: selectedState?.countryId || '' });
       this.masterDataService.getCities(stateId).subscribe({
         next: (res) => this.cities.set(res || []),
       });

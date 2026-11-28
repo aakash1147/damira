@@ -67,7 +67,7 @@ export class OrdersService {
     const cleanEmail = email?.trim().toLowerCase();
 
     // Deduplication check: Match by mobile or email
-    const matchConditions: any[] = [{ mobile: cleanMobile }];
+    const matchConditions: Prisma.CustomerWhereInput[] = [{ mobile: cleanMobile }];
     if (cleanEmail) {
       matchConditions.push({ email: cleanEmail });
     }

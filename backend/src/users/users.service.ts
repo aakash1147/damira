@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import * as argon2 from 'argon2';
 import * as crypto from 'crypto';
 import { PrismaService } from '../database/prisma.service';
@@ -17,7 +18,7 @@ export class UsersService {
     const { page, limit, search, status, role, sortBy, sortOrder } = query;
     const skip = (page - 1) * limit;
 
-    const where: any = { isDeleted: false };
+    const where: Prisma.UserWhereInput = { isDeleted: false };
 
     if (status) {
       where.status = status;
@@ -47,11 +48,17 @@ export class UsersService {
       ];
     }
 
-    const orderBy: any = {};
-    if (sortBy === 'username' || sortBy === 'email' || sortBy === 'status' || sortBy === 'createdAt' || sortBy === 'lastLoginAt') {
-      orderBy[sortBy] = sortOrder || 'desc';
-    } else {
-      orderBy.createdAt = 'desc';
+    const orderBy: Prisma.UserOrderByWithRelationInput = {};
+    switch (sortBy) {
+      case 'username':
+      case 'email':
+      case 'status':
+      case 'createdAt':
+      case 'lastLoginAt':
+        orderBy[sortBy] = sortOrder || 'desc';
+        break;
+      default:
+        orderBy.createdAt = 'desc';
     }
 
     const [users, total] = await Promise.all([
