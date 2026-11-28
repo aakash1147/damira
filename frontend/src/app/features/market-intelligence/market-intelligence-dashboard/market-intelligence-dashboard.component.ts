@@ -16,7 +16,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 
-import { MarketIntelligenceService } from '../services/market-intelligence.service';
+import { MarketIntelligenceService } from '../../../core/services/market-intelligence.service';
 import { IndiaChoroplethMapComponent } from '../components/india-choropleth-map/india-choropleth-map.component';
 import { BarChartComponent, TrendChartComponent } from '../components/analytics-charts/analytics-charts.component';
 import { BarChartItem, TrendPoint } from '../../../core/models/chart.model';

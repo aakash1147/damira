@@ -16,8 +16,8 @@ import { MatDividerModule } from '@angular/material/divider';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { of } from 'rxjs';
 
-import { OrdersService } from '../orders.service';
-import { CustomerService } from '../../customers/customer.service';
+import { OrdersService } from '../../../core/services/orders.service';
+import { CustomerService } from '../../../core/services/customer.service';
 import { CustomerListItem, CustomerProfile } from '../../../core/models/customer.model';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';

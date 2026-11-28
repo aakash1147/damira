@@ -10,8 +10,8 @@ import {
   CustomerOrderHistoryResponse,
   OrderStatus,
   PaymentMethod,
-} from '../../core/models/orders.model';
-import { PaginatedResponse } from '../../core/models/api-response.model';
+} from '../models/orders.model';
+import { PaginatedResponse } from '../models/api-response.model';
 
 @Injectable({
   providedIn: 'root',

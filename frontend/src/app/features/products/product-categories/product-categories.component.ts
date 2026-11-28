@@ -4,7 +4,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { ProductCategory } from '../../../core/models/product.model';
-import { ProductsService } from '../products.service';
+import { ProductsService } from '../../../core/services/products.service';
 
 @Component({
   selector: 'app-product-categories',

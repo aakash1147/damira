@@ -15,7 +15,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatMenuModule } from '@angular/material/menu';
 
-import { OrdersService } from '../orders.service';
+import { OrdersService } from '../../../core/services/orders.service';
 import {
   OrderListItem,
   OrderDashboardSummary,

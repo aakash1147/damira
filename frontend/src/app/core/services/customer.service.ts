@@ -2,8 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { CustomerListItem, CustomerProfile, CustomerAddress } from '../../core/models/customer.model';
-import { PaginatedResponse } from '../../core/models/api-response.model';
+import { CustomerListItem, CustomerProfile, CustomerAddress } from '../models/customer.model';
+import { PaginatedResponse } from '../models/api-response.model';
 
 @Injectable({
   providedIn: 'root',

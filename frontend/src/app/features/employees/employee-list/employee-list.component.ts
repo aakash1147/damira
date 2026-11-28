@@ -6,7 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { EmployeeService } from '../employee.service';
+import { EmployeeService } from '../../../core/services/employee.service';
 import { EmployeeListItem } from '../../../core/models/employee.model';
 import { HasPermissionDirective } from '../../../core/directives/has-permission.directive';
 

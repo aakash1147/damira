@@ -7,7 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { CustomerService } from '../customer.service';
+import { CustomerService } from '../../../core/services/customer.service';
 import { CustomerListItem } from '../../../core/models/customer.model';
 import { environment } from '../../../../environments/environment';
 import { HasPermissionDirective } from '../../../core/directives/has-permission.directive';

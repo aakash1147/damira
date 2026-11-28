@@ -6,7 +6,7 @@ import {
   DashboardCustomerSummary,
   DashboardEmployeeSummary,
   DashboardEmployeeActivity,
-} from '../../core/models/dashboard.model';
+} from '../models/dashboard.model';
 
 @Injectable({ providedIn: 'root' })
 export class DashboardService {

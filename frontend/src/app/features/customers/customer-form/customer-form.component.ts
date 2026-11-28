@@ -6,7 +6,7 @@ import { HttpClient } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { CustomerService } from '../customer.service';
+import { CustomerService } from '../../../core/services/customer.service';
 import { environment } from '../../../../environments/environment';
 
 @Component({

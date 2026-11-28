@@ -14,7 +14,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 
-import { OrdersService } from '../orders.service';
+import { OrdersService } from '../../../core/services/orders.service';
 import { OrderDetail, OrderStatus, PaymentMethod } from '../../../core/models/orders.model';
 
 @Component({

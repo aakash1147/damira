@@ -11,7 +11,7 @@ import {
   DashboardEmployeeActivity,
   DashboardEmployeeSummary,
 } from '../../../core/models/dashboard.model';
-import { DashboardService } from '../dashboard.service';
+import { DashboardService } from '../../../core/services/dashboard.service';
 
 @Component({
   selector: 'app-dashboard',

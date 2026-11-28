@@ -10,7 +10,7 @@ import {
   ProductPrice,
   ProductPage,
   ProductQuery,
-} from '../../core/models/product.model';
+} from '../models/product.model';
 
 @Injectable({ providedIn: 'root' })
 export class ProductsService {

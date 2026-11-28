@@ -5,7 +5,7 @@ import { Router, RouterModule } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { EmployeeService } from '../employee.service';
+import { EmployeeService } from '../../../core/services/employee.service';
 
 @Component({
   selector: 'app-employee-form',

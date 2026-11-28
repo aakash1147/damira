@@ -11,7 +11,7 @@ import {
   ProductQuery,
   ProductRecord,
 } from '../../../core/models/product.model';
-import { ProductsService } from '../products.service';
+import { ProductsService } from '../../../core/services/products.service';
 
 @Component({
   selector: 'app-product-catalogue',
