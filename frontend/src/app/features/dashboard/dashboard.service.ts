@@ -2,40 +2,11 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-
-export interface CustomerTypeDistribution {
-  customerTypeId: string;
-  name: string;
-  count: number;
-  percentage: number;
-}
-
-export interface RecentCustomerRegistration {
-  id: string;
-  fullName: string;
-  customerType: string;
-  createdAt: string;
-}
-
-export interface DashboardCustomerSummary {
-  totalCustomers: number;
-  activeCustomers: number;
-  newCustomersMonth: number;
-  customerTypeDistribution: CustomerTypeDistribution[];
-  recentRegistrations: RecentCustomerRegistration[];
-}
-
-export interface DashboardEmployeeSummary {
-  totalEmployees: number;
-  activeEmployees: number;
-}
-
-export interface DashboardEmployeeActivity {
-  id: string;
-  action: string;
-  actorName: string;
-  createdAt: string;
-}
+import {
+  DashboardCustomerSummary,
+  DashboardEmployeeSummary,
+  DashboardEmployeeActivity,
+} from '../../core/models/dashboard.model';
 
 @Injectable({ providedIn: 'root' })
 export class DashboardService {

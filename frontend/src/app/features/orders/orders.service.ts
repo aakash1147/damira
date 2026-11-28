@@ -10,7 +10,7 @@ import {
   CustomerOrderHistoryResponse,
   OrderStatus,
   PaymentMethod,
-} from './orders.model';
+} from '../../core/models/orders.model';
 import { PaginatedResponse } from '../../core/models/api-response.model';
 
 @Injectable({

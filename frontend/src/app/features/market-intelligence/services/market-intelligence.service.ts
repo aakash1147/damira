@@ -17,7 +17,7 @@ import {
   GrowthTrendItem,
   MarketOpportunitiesResponse,
   FilterMetadata,
-} from '../models/market-intelligence.model';
+} from '../../../core/models/market-intelligence.model';
 
 @Injectable({
   providedIn: 'root',
