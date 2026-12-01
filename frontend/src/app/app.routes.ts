@@ -117,6 +117,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'crm/customers/:id/edit',
+        canActivate: [permissionGuard],
+        data: { module: 'CUSTOMERS', action: 'EDIT' },
+        loadComponent: () =>
+          import('./features/customers/customer-form/customer-form.component').then(
+            (m) => m.CustomerFormComponent,
+          ),
+      },
+      {
         path: 'crm/customers/:id',
         canActivate: [permissionGuard],
         data: { module: 'CUSTOMERS', action: 'VIEW' },
@@ -147,6 +156,15 @@ export const routes: Routes = [
         path: 'company/employees/new',
         canActivate: [permissionGuard],
         data: { module: 'EMPLOYEES', action: 'CREATE' },
+        loadComponent: () =>
+          import('./features/employees/employee-form/employee-form.component').then(
+            (m) => m.EmployeeFormComponent,
+          ),
+      },
+      {
+        path: 'company/employees/:id/edit',
+        canActivate: [permissionGuard],
+        data: { module: 'EMPLOYEES', action: 'EDIT' },
         loadComponent: () =>
           import('./features/employees/employee-form/employee-form.component').then(
             (m) => m.EmployeeFormComponent,

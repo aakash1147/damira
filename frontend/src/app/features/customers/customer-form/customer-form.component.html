@@ -6,9 +6,9 @@
           <span class="separator">/</span>
           <a routerLink="/crm/customers">Customers</a>
           <span class="separator">/</span>
-          <span class="current">Register Customer</span>
+          <span class="current">{{ isEditMode ? 'Edit Customer' : 'Register Customer' }}</span>
         </div>
-        <h1 class="page-title">Register New Customer</h1>
+        <h1 class="page-title">{{ isEditMode ? 'Edit Customer' : 'Register New Customer' }}</h1>
         <p class="page-sub">Onboard individual consumers, retail merchants, distributors, or corporate entities.</p>
       </div>
 

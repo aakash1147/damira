@@ -22,9 +22,18 @@ export interface ProductListItem {
   category: { id: string; name: string };
   totalSkus: number;
   priceRange: { min: number; max: number } | null;
-  variants?: ProductVariant[];
+  variants?: ProductVariantSummary[];
   availableStock?: number;
   stockStatus?: 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
+}
+
+export interface ProductVariantSummary {
+  id: string;
+  name: string;
+  sku: string;
+  sellingPrice: number;
+  availableStock: number | null;
+  stockTrackingEnabled: boolean;
 }
 
 export interface ProductVariant {
@@ -55,7 +64,8 @@ export interface ProductVariant {
   attributeValues: { id: string; value: string; attribute: { id: string; name: string; code: string } }[];
 }
 
-export interface ProductRecord extends Omit<ProductListItem, 'totalSkus' | 'priceRange'> {
+export interface ProductRecord
+  extends Omit<ProductListItem, 'totalSkus' | 'priceRange' | 'variants'> {
   categoryId: string;
   imageUrl?: string | null;
   shortDescription?: string | null;

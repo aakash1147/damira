@@ -150,8 +150,17 @@
                   <mat-form-field appearance="outline" class="w-100">
                     <mat-label>Select Product / SKU</mat-label>
                     <mat-select formControlName="variantId">
+                      <mat-option *ngIf="isLoadingProducts()" disabled>Loading products...</mat-option>
+                      <mat-option *ngIf="catalogError()" disabled>{{ catalogError() }}</mat-option>
+                      <mat-option
+                        *ngIf="!isLoadingProducts() && !catalogError() && availableVariants().length === 0"
+                        disabled
+                      >
+                        No active product SKU variants available
+                      </mat-option>
                       <mat-option *ngFor="let v of availableVariants()" [value]="v.id">
-                        {{ v.name }} - â‚¹{{ v.sellingPrice }} (Stock: {{ v.stock }})
+                        {{ v.name }} - â‚¹{{ v.sellingPrice }}
+                        ({{ v.stock === null ? 'Stock not tracked' : 'Stock: ' + v.stock }})
                       </mat-option>
                     </mat-select>
                   </mat-form-field>

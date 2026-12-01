@@ -100,6 +100,11 @@ export class CreateEmployeeDto {
   @IsString()
   @IsOptional()
   roleId?: string;
+
+  @ApiPropertyOptional({ description: 'Primary Role slug to assign' })
+  @IsString()
+  @IsOptional()
+  roleSlug?: string;
 }
 
 export class UpdateEmployeeDto {

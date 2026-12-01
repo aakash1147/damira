@@ -250,6 +250,8 @@ export class ProductsService {
             where: { isActive: true },
             select: {
               id: true,
+              name: true,
+              sku: true,
               sellingPrice: true,
               reorderLevel: true,
               inventory: {
@@ -293,6 +295,16 @@ export class ProductsService {
         .filter((price) => price > 0);
 
       const { variants, ...productRow } = product;
+      const variantOptions = variants.map((variant) => ({
+        id: variant.id,
+        name: variant.name,
+        sku: variant.sku,
+        sellingPrice: variant.sellingPrice,
+        availableStock: variant.inventory?.stockTrackingEnabled
+          ? variant.inventory.availableStock
+          : null,
+        stockTrackingEnabled: variant.inventory?.stockTrackingEnabled ?? false,
+      }));
       const availableStock = product.variants.reduce(
         (sum, variant) => sum + (variant.inventory?.availableStock ?? 0),
         0,
@@ -310,6 +322,7 @@ export class ProductsService {
             : 'IN_STOCK';
       return {
         ...productRow,
+        variants: variantOptions,
         productCode: product.productCode || product.sku,
         totalSkus: product._count.variants,
         availableStock,
@@ -811,7 +824,7 @@ export class ProductsService {
             mrp: dto.mrp,
             sellingPrice: dto.sellingPrice,
             wholesalePrice: dto.wholesalePrice,
-            costPrice: dto.purchaseCost,
+            costPrice: dto.purchaseCost ?? undefined,
             manufacturingCost: dto.manufacturingCost,
             packagingCost: dto.packagingCost,
             labelCost: dto.labelCost,

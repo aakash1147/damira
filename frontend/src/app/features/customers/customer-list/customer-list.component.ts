@@ -9,6 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { CustomerService } from '../../../core/services/customer.service';
 import { CustomerListItem } from '../../../core/models/customer.model';
 import { MasterDataRecord } from '../../../core/models/system.model';
+import { MasterDataService } from '../../../core/services/master-data.service';
 import { HasPermissionDirective } from '../../../core/directives/has-permission.directive';
 
 @Component({
@@ -29,6 +30,7 @@ import { HasPermissionDirective } from '../../../core/directives/has-permission.
 })
 export class CustomerListComponent implements OnInit {
   private customerService = inject(CustomerService);
+  private masterDataService = inject(MasterDataService);
   private router = inject(Router);
   Math = Math;
 
@@ -50,15 +52,10 @@ export class CustomerListComponent implements OnInit {
   }
 
   loadCustomerTypes(): void {
-    // In future this calls master data, fallback to standard list
-    this.customerTypes.set([
-      { id: 'wholesaler', name: 'Wholesaler' },
-      { id: 'distributor', name: 'Distributor' },
-      { id: 'corporate', name: 'Corporate' },
-      { id: 'retailer', name: 'Retailer' },
-      { id: 'individual', name: 'Individual' },
-      { id: 'bulk_buyer', name: 'Bulk Buyer' },
-    ]);
+    this.masterDataService.getCustomerTypes().subscribe({
+      next: (res) => this.customerTypes.set(res || []),
+      error: () => this.customerTypes.set([]),
+    });
   }
 
   loadCustomers(): void {
@@ -98,7 +95,7 @@ export class CustomerListComponent implements OnInit {
   }
 
   editCustomer(id: string): void {
-    // Navigate or open dialog
+    this.router.navigate(['/crm/customers', id, 'edit']);
   }
 
   archiveCustomer(customer: CustomerListItem): void {

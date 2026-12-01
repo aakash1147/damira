@@ -30,7 +30,7 @@ interface OrderCatalogVariant {
   name: string;
   sku: string;
   sellingPrice: number;
-  stock: number;
+  stock: number | null;
 }
 
 interface SalesChannelOption {
@@ -74,6 +74,7 @@ export class OrderFormComponent implements OnInit {
   orderForm!: FormGroup;
   isSubmitting = signal<boolean>(false);
   isLoadingProducts = signal<boolean>(false);
+  catalogError = signal<string | null>(null);
 
   // Customer search & selection
   customerMode = signal<'EXISTING' | 'NEW'>('EXISTING');
@@ -243,7 +244,8 @@ export class OrderFormComponent implements OnInit {
 
   loadCatalogVariants(): void {
     this.isLoadingProducts.set(true);
-    this.productsService.getProducts({ limit: 100 }).subscribe({
+    this.catalogError.set(null);
+    this.productsService.getProducts({ limit: 100, status: 'ACTIVE' }).subscribe({
       next: (res) => {
         const variantsList: OrderCatalogVariant[] = [];
         for (const p of res.data || []) {
@@ -253,14 +255,17 @@ export class OrderFormComponent implements OnInit {
               name: `${p.name} - ${v.name} (${v.sku})`,
               sku: v.sku,
               sellingPrice: v.sellingPrice,
-              stock: 50, // Available catalog inventory
+              stock: v.stockTrackingEnabled ? v.availableStock : null,
             });
           }
         }
         this.availableVariants.set(variantsList);
         this.isLoadingProducts.set(false);
       },
-      error: () => this.isLoadingProducts.set(false),
+      error: () => {
+        this.catalogError.set('Product catalog could not be loaded. Refresh the page to retry.');
+        this.isLoadingProducts.set(false);
+      },
     });
   }
 
