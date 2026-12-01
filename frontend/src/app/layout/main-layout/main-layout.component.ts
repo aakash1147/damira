@@ -61,13 +61,6 @@ export class MainLayoutComponent {
       route: '/dashboard',
     },
     {
-      label: 'Orders',
-      icon: 'shopping_bag',
-      route: '/orders',
-      module: 'ORDERS',
-      action: 'VIEW',
-    },
-    {
       label: 'Market Intelligence',
       icon: 'insights',
       children: [
@@ -89,6 +82,13 @@ export class MainLayoutComponent {
         { label: 'Customers', icon: 'people_alt', route: '/crm/customers', module: 'CUSTOMERS', action: 'VIEW' },
         { label: 'Customer Import', icon: 'upload_file', route: '/crm/import', module: 'CUSTOMERS', action: 'IMPORT' },
       ],
+    },
+    {
+      label: 'Orders',
+      icon: 'shopping_bag',
+      route: '/orders',
+      module: 'ORDERS',
+      action: 'VIEW',
     },
     {
       label: 'Product Catalogue',
