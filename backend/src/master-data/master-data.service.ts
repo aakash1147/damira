@@ -1,4 +1,5 @@
 import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
 import {
@@ -52,8 +53,7 @@ export class MasterDataService {
 
   // 2. STATES
   async getStates(countryId?: string) {
-    const where: any = {};
-    if (countryId) where.countryId = countryId;
+    const where: Prisma.StateWhereInput = countryId ? { countryId } : {};
 
     return this.prisma.state.findMany({
       where,
@@ -93,8 +93,7 @@ export class MasterDataService {
 
   // 3. CITIES
   async getCities(stateId?: string) {
-    const where: any = {};
-    if (stateId) where.stateId = stateId;
+    const where: Prisma.CityWhereInput = stateId ? { stateId } : {};
 
     return this.prisma.city.findMany({
       where,

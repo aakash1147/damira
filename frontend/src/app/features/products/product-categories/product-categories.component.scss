@@ -1,0 +1,23 @@
+.page { display: flex; flex-direction: column; gap: 1rem; color: var(--damira-text-primary); }
+.page-header, .actions { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.page-header h1 { margin: .4rem 0; font-size: 1.6rem; }
+.page-header p, .breadcrumb { color: var(--damira-text-muted); margin: 0; }
+.breadcrumb { font-size: .85rem; text-decoration: none; }
+.panel, .table-wrap { background: #fff; border: 1px solid var(--damira-border); border-radius: 10px; padding: 1rem; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+.form-grid h2 { margin: 0; font-size: 1.1rem; }
+label { display: flex; flex-direction: column; gap: .35rem; font-size: .86rem; font-weight: 600; }
+input, select, textarea { font: inherit; border: 1px solid var(--damira-border); border-radius: 6px; padding: .55rem .65rem; background: #fff; color: inherit; }
+.wide { grid-column: 1 / -1; }
+.actions { justify-content: flex-start; }
+.button { border: 1px solid var(--damira-border); border-radius: 7px; padding: .5rem .75rem; font-weight: 600; cursor: pointer; background: #fff; color: inherit; text-decoration: none; }
+.button.primary { background: var(--damira-primary); color: #fff; border-color: var(--damira-primary); }
+.table-wrap { overflow-x: auto; padding: 0; }
+table { width: 100%; border-collapse: collapse; min-width: 700px; }
+th, td { padding: .75rem; border-bottom: 1px solid var(--damira-border); text-align: left; font-size: .88rem; }
+th { color: var(--damira-text-muted); background: #f8fafc; }
+.status { border-radius: 20px; padding: .2rem .55rem; background: #dcfce7; color: #166534; font-size: .78rem; }
+.status.inactive { background: #f1f5f9; color: #475569; }
+.empty, .state { text-align: center; color: var(--damira-text-muted); padding: 2rem; }
+.alert.error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-radius: 8px; padding: .75rem 1rem; }
+@media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } .wide { grid-column: auto; } }

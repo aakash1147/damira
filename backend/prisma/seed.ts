@@ -1,13 +1,16 @@
 import { PrismaClient, Gender, EmployeeStatus, UserStatus } from '@prisma/client';
 import * as argon2 from 'argon2';
+import { INDIA_GEOGRAPHIC_CATALOG } from '../src/database/seed/geographic-catalog';
 
 const prisma = new PrismaClient();
 
-async function main() {
-  console.log('--- DAMIRA DATABASE SEEDING STARTED ---');
+export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
+  console.log(`\n======================================================`);
+  console.log(`  DAMIRA BMS: Seeding Master Fixtures [${dbLabel}]`);
+  console.log(`======================================================`);
 
-  // 1. SEED PERMISSIONS
-  console.log('Seeding Permissions...');
+  // 1. PERMISSIONS (Full RBAC Matrix including Orders)
+  console.log('1. Seeding Permissions...');
   const permissionsData = [
     // Customers
     { module: 'CUSTOMERS', action: 'VIEW', slug: 'CUSTOMERS:VIEW', description: 'View customer records and profile details' },
@@ -45,7 +48,27 @@ async function main() {
     { module: 'ANALYTICS', action: 'VIEW_PRODUCTS', slug: 'ANALYTICS:VIEW_PRODUCTS', description: 'View product demand and variant performance by geography' },
     { module: 'ANALYTICS', action: 'EXPORT', slug: 'ANALYTICS:EXPORT', description: 'Export geographic and financial analytics reports' },
 
-    // Reports & Dashboard
+    // Product catalogue
+    { module: 'PRODUCTS', action: 'VIEW', slug: 'PRODUCTS:VIEW', description: 'View the product catalogue and SKU details' },
+    { module: 'PRODUCTS', action: 'CREATE', slug: 'PRODUCTS:CREATE', description: 'Create catalogue products and variants' },
+    { module: 'PRODUCTS', action: 'EDIT', slug: 'PRODUCTS:EDIT', description: 'Edit catalogue products and variants' },
+    { module: 'PRODUCTS', action: 'DELETE', slug: 'PRODUCTS:DELETE', description: 'Deactivate catalogue products and variants' },
+    { module: 'PRODUCTS', action: 'MANAGE_CATEGORIES', slug: 'PRODUCTS:MANAGE_CATEGORIES', description: 'Create, edit, reorder and deactivate product categories' },
+    { module: 'PRODUCTS', action: 'VIEW_PRICING', slug: 'PRODUCTS:VIEW_PRICING', description: 'View SKU price lists and price history' },
+    { module: 'PRODUCTS', action: 'MANAGE_PRICING', slug: 'PRODUCTS:MANAGE_PRICING', description: 'Create SKU price tiers and price history' },
+    { module: 'PRODUCTS', action: 'EXPORT', slug: 'PRODUCTS:EXPORT', description: 'Export the filtered product catalogue' },
+
+    // Orders Management
+    { module: 'ORDERS', action: 'VIEW', slug: 'ORDERS:VIEW', description: 'View orders and order dashboard' },
+    { module: 'ORDERS', action: 'CREATE', slug: 'ORDERS:CREATE', description: 'Create new customer orders' },
+    { module: 'ORDERS', action: 'EDIT', slug: 'ORDERS:EDIT', description: 'Update order details and line items' },
+    { module: 'ORDERS', action: 'UPDATE_STATUS', slug: 'ORDERS:UPDATE_STATUS', description: 'Transition order workflow status' },
+    { module: 'ORDERS', action: 'CANCEL', slug: 'ORDERS:CANCEL', description: 'Cancel orders and release stock' },
+    { module: 'ORDERS', action: 'PROCESS_RETURN', slug: 'ORDERS:PROCESS_RETURN', description: 'Process customer returns and refunds' },
+    { module: 'ORDERS', action: 'RECORD_PAYMENT', slug: 'ORDERS:RECORD_PAYMENT', description: 'Record payments and reconcile COD' },
+    { module: 'ORDERS', action: 'EXPORT', slug: 'ORDERS:EXPORT', description: 'Export orders and dispatch reports' },
+
+    // Reports & Settings
     { module: 'REPORTS', action: 'VIEW', slug: 'REPORTS:VIEW', description: 'View business analytics and dashboard summaries' },
     { module: 'SETTINGS', action: 'MANAGE', slug: 'SETTINGS:MANAGE', description: 'Configure global system settings' },
   ];
@@ -57,31 +80,32 @@ async function main() {
       create: perm,
     });
   }
+  console.log(`   Synced ${permissionsData.length} permissions.`);
 
-  // 2. SEED ROLES
-  console.log('Seeding Roles...');
+  // 2. ROLES
+  console.log('2. Seeding Roles...');
   const rolesData = [
-    { name: 'Super Admin', slug: 'super-admin', description: 'Complete system authority with all permissions', isSystemRole: true },
-    { name: 'Admin', slug: 'admin', description: 'Administrator with full management capabilities', isSystemRole: true },
-    { name: 'Manager', slug: 'manager', description: 'Team and department manager with operational access', isSystemRole: false },
-    { name: 'Employee', slug: 'employee', description: 'Standard internal employee with operational CRM access', isSystemRole: false },
+    { name: 'Super Administrator', slug: 'super-admin', description: 'Full unrestricted system access across all business modules' },
+    { name: 'Administrator', slug: 'admin', description: 'Complete administrative access excluding root system destruction' },
+    { name: 'Operations Manager', slug: 'manager', description: 'Manages sales, customer accounts, orders, inventory and reports' },
+    { name: 'Sales / Operations Staff', slug: 'employee', description: 'Basic operational data entry, order fulfillment and customer interaction' },
   ];
 
   const roleMap: Record<string, string> = {};
   for (const r of rolesData) {
-    const roleRecord = await prisma.role.upsert({
+    const role = await prisma.role.upsert({
       where: { slug: r.slug },
-      update: { description: r.description },
+      update: { name: r.name, description: r.description },
       create: r,
     });
-    roleMap[r.slug] = roleRecord.id;
+    roleMap[r.slug] = role.id;
   }
 
   // 3. MAP ROLE PERMISSIONS
-  console.log('Mapping Role Permissions...');
+  console.log('3. Mapping Role Permissions...');
   const allPermissions = await prisma.permission.findMany();
 
-  // Super Admin gets all permissions
+  // Super Admin gets 100%
   for (const p of allPermissions) {
     await prisma.rolePermission.upsert({
       where: { roleId_permissionId: { roleId: roleMap['super-admin'], permissionId: p.id } },
@@ -105,9 +129,11 @@ async function main() {
   const managerSlugs = [
     'CUSTOMERS:VIEW', 'CUSTOMERS:CREATE', 'CUSTOMERS:EDIT', 'CUSTOMERS:IMPORT', 'CUSTOMERS:EXPORT',
     'EMPLOYEES:VIEW', 'REPORTS:VIEW', 'MASTER_DATA:VIEW',
-    'ANALYTICS:VIEW_GEO', 'ANALYTICS:VIEW_FINANCIAL', 'ANALYTICS:VIEW_CUSTOMERS', 'ANALYTICS:VIEW_PRODUCTS', 'ANALYTICS:EXPORT'
+    'ANALYTICS:VIEW_GEO', 'ANALYTICS:VIEW_FINANCIAL', 'ANALYTICS:VIEW_CUSTOMERS', 'ANALYTICS:VIEW_PRODUCTS', 'ANALYTICS:EXPORT',
+    'PRODUCTS:VIEW', 'PRODUCTS:CREATE', 'PRODUCTS:EDIT', 'PRODUCTS:VIEW_PRICING', 'PRODUCTS:EXPORT',
+    'ORDERS:VIEW', 'ORDERS:CREATE', 'ORDERS:EDIT', 'ORDERS:UPDATE_STATUS', 'ORDERS:CANCEL', 'ORDERS:PROCESS_RETURN', 'ORDERS:RECORD_PAYMENT', 'ORDERS:EXPORT'
   ];
-  for (const p of allPermissions.filter(perm => managerSlugs.includes(perm.slug))) {
+  for (const p of allPermissions.filter((perm) => managerSlugs.includes(perm.slug))) {
     await prisma.rolePermission.upsert({
       where: { roleId_permissionId: { roleId: roleMap['manager'], permissionId: p.id } },
       update: {},
@@ -116,8 +142,11 @@ async function main() {
   }
 
   // Employee permissions
-  const employeeSlugs = ['CUSTOMERS:VIEW', 'CUSTOMERS:CREATE', 'CUSTOMERS:EDIT', 'REPORTS:VIEW'];
-  for (const p of allPermissions.filter(perm => employeeSlugs.includes(perm.slug))) {
+  const employeeSlugs = [
+    'CUSTOMERS:VIEW', 'CUSTOMERS:CREATE', 'PRODUCTS:VIEW',
+    'ORDERS:VIEW', 'ORDERS:CREATE', 'ORDERS:UPDATE_STATUS', 'ORDERS:RECORD_PAYMENT'
+  ];
+  for (const p of allPermissions.filter((perm) => employeeSlugs.includes(perm.slug))) {
     await prisma.rolePermission.upsert({
       where: { roleId_permissionId: { roleId: roleMap['employee'], permissionId: p.id } },
       update: {},
@@ -125,57 +154,54 @@ async function main() {
     });
   }
 
-  // 4. SEED DEPARTMENTS & DESIGNATIONS
-  console.log('Seeding Departments & Designations...');
+  // 4. DEPARTMENTS & DESIGNATIONS
+  console.log('4. Seeding Departments & Designations...');
   const departmentsData = [
-    { name: 'Executive Management', code: 'EXEC', description: 'Company Executive Leadership' },
-    { name: 'Sales & CRM', code: 'SALES', description: 'Sales and Customer Relationship Management' },
-    { name: 'Operations & Logistics', code: 'OPS', description: 'Supply Chain, Fulfillment, and Logistics' },
-    { name: 'Finance & Accounts', code: 'FIN', description: 'Financial Accounting and Invoicing' },
-    { name: 'Human Resources', code: 'HR', description: 'Personnel and Talent Management' },
-    { name: 'Information Technology', code: 'IT', description: 'Technical Infrastructure and Systems' },
+    { name: 'Executive Leadership', code: 'EXEC', description: 'Board of Directors & Senior Executives' },
+    { name: 'Operations & Supply Chain', code: 'OPS', description: 'Warehousing, Logistics & Procurement' },
+    { name: 'Sales & Customer Relations', code: 'SALES', description: 'Retail, B2B & Omnichannel Commerce' },
+    { name: 'Finance & Accounting', code: 'FIN', description: 'Financial Auditing, Billing & Tax' },
+    { name: 'Quality Assurance & Food Lab', code: 'QA', description: 'FSSAI Compliance, Lab Testing & Standards' },
+    { name: 'Technology & Digital Commerce', code: 'TECH', description: 'Software Engineering, BMS & Web Portals' },
   ];
-
   const deptMap: Record<string, string> = {};
-  for (const dept of departmentsData) {
-    const d = await prisma.department.upsert({
-      where: { code: dept.code },
-      update: { name: dept.name, description: dept.description },
-      create: dept,
+  for (const d of departmentsData) {
+    const dept = await prisma.department.upsert({
+      where: { code: d.code },
+      update: { name: d.name, description: d.description },
+      create: d,
     });
-    deptMap[dept.code] = d.id;
+    deptMap[d.code] = dept.id;
   }
 
   const designationsData = [
-    { title: 'Managing Director', code: 'MD', description: 'Executive Leadership' },
-    { title: 'Operations Director', code: 'OPS_DIR', description: 'Director of Operations' },
-    { title: 'Sales Manager', code: 'SALES_MGR', description: 'Head of Sales & CRM' },
-    { title: 'Sales Executive', code: 'SALES_EXEC', description: 'Customer Accounts & Sales' },
-    { title: 'Operations Lead', code: 'OPS_LEAD', description: 'Logistics Supervisor' },
-    { title: 'Senior Accountant', code: 'SR_ACC', description: 'Accounts and GST Compliance' },
+    { title: 'Managing Director & Founder', code: 'MD', description: 'Principal Executive Officer' },
+    { title: 'Chief Operations Officer', code: 'COO', description: 'Head of Supply Chain & Manufacturing' },
+    { title: 'Head of Sales & Distribution', code: 'HSD', description: 'Leads National & International Sales' },
+    { title: 'Supply Chain Manager', code: 'SCM', description: 'Warehouse & Fulfillment Lead' },
+    { title: 'Senior Quality Auditor', code: 'SQA', description: 'Food Safety Officer' },
+    { title: 'Commerce Operations Specialist', code: 'COS', description: 'Order Processing & Customer Success' },
   ];
-
   const desigMap: Record<string, string> = {};
-  for (const desig of designationsData) {
-    const d = await prisma.designation.upsert({
-      where: { code: desig.code },
-      update: { title: desig.title, description: desig.description },
-      create: desig,
+  for (const d of designationsData) {
+    const desig = await prisma.designation.upsert({
+      where: { code: d.code },
+      update: { title: d.title, description: d.description },
+      create: d,
     });
-    desigMap[desig.code] = d.id;
+    desigMap[d.code] = desig.id;
   }
 
-  // 5. SEED CUSTOMER TYPES & ADDRESS TYPES
-  console.log('Seeding Customer & Address Types...');
+  // 5. CUSTOMER TYPES & ADDRESS TYPES
+  console.log('5. Seeding Customer Types & Address Types...');
   const customerTypesData = [
-    { name: 'Individual', code: 'INDIVIDUAL', description: 'Direct Retail / End Consumer' },
-    { name: 'Retailer', code: 'RETAILER', description: 'Retail Store Merchant' },
-    { name: 'Distributor', code: 'DISTRIBUTOR', description: 'Regional Distribution Partner' },
-    { name: 'Wholesaler', code: 'WHOLESALER', description: 'Wholesale Buyer' },
-    { name: 'Corporate', code: 'CORPORATE', description: 'Corporate Client / Enterprise' },
-    { name: 'Bulk Buyer', code: 'BULK_BUYER', description: 'Large Volume Seasonal Purchaser' },
+    { name: 'Direct Retail Consumer', code: 'RETAIL', description: 'Individual D2C customer' },
+    { name: 'Wholesale Buyer', code: 'WHOLESALE', description: 'High-volume commercial purchaser' },
+    { name: 'B2B Corporate Client', code: 'B2B', description: 'Corporate partner with GSTIN' },
+    { name: 'Institutional Buyer', code: 'INSTITUTIONAL', description: 'Hotels, catering, institutional buyers' },
+    { name: 'Distributor / Stockist', code: 'DISTRIBUTOR', description: 'Regional authorized distributor' },
+    { name: 'Export Client', code: 'EXPORT', description: 'International cross-border buyer' },
   ];
-
   for (const ct of customerTypesData) {
     await prisma.customerType.upsert({
       where: { code: ct.code },
@@ -185,13 +211,12 @@ async function main() {
   }
 
   const addressTypesData = [
-    { name: 'Home', code: 'HOME', description: 'Residential Address' },
-    { name: 'Office', code: 'OFFICE', description: 'Corporate Office / Headquarters' },
-    { name: 'Delivery', code: 'DELIVERY', description: 'Shipping & Delivery Location' },
-    { name: 'Billing', code: 'BILLING', description: 'Registered Invoicing & GST Address' },
-    { name: 'Warehouse', code: 'WAREHOUSE', description: 'Fulfillment & Storage Depot' },
+    { name: 'Home Address', code: 'HOME', description: 'Residential delivery destination' },
+    { name: 'Office / Business', code: 'OFFICE', description: 'Commercial office premises' },
+    { name: 'Primary Billing Address', code: 'BILLING', description: 'Address for tax invoices and statutory reporting' },
+    { name: 'Shipping / Delivery Address', code: 'SHIPPING', description: 'Primary physical parcel delivery point' },
+    { name: 'Central Warehouse / Hub', code: 'WAREHOUSE', description: 'Bulk cargo receiving depot or warehouse' },
   ];
-
   for (const at of addressTypesData) {
     await prisma.addressType.upsert({
       where: { code: at.code },
@@ -200,8 +225,8 @@ async function main() {
     });
   }
 
-  // 6. SEED COUNTRIES & INDIAN STATES (WITH GST CODES)
-  console.log('Seeding Country, Indian States & GST Codes...');
+  // 6. GEOGRAPHY (Country, 36 States/UTs & All 115 Cities)
+  console.log('6. Seeding Comprehensive India Geography (States & Cities)...');
   const india = await prisma.country.upsert({
     where: { iso2: 'IN' },
     update: { name: 'India', iso3: 'IND', phoneCode: '+91' },
@@ -213,108 +238,39 @@ async function main() {
     },
   });
 
-  const indianStates = [
-    { name: 'Jammu and Kashmir', code: 'JK', gstCode: '01' },
-    { name: 'Himachal Pradesh', code: 'HP', gstCode: '02' },
-    { name: 'Punjab', code: 'PB', gstCode: '03' },
-    { name: 'Chandigarh', code: 'CH', gstCode: '04' },
-    { name: 'Uttarakhand', code: 'UK', gstCode: '05' },
-    { name: 'Haryana', code: 'HR', gstCode: '06' },
-    { name: 'Delhi', code: 'DL', gstCode: '07' },
-    { name: 'Rajasthan', code: 'RJ', gstCode: '08' },
-    { name: 'Uttar Pradesh', code: 'UP', gstCode: '09' },
-    { name: 'Bihar', code: 'BR', gstCode: '10' },
-    { name: 'Sikkim', code: 'SK', gstCode: '11' },
-    { name: 'Arunachal Pradesh', code: 'AR', gstCode: '12' },
-    { name: 'Nagaland', code: 'NL', gstCode: '13' },
-    { name: 'Manipur', code: 'MN', gstCode: '14' },
-    { name: 'Mizoram', code: 'MZ', gstCode: '15' },
-    { name: 'Tripura', code: 'TR', gstCode: '16' },
-    { name: 'Meghalaya', code: 'ML', gstCode: '17' },
-    { name: 'Assam', code: 'AS', gstCode: '18' },
-    { name: 'West Bengal', code: 'WB', gstCode: '19' },
-    { name: 'Jharkhand', code: 'JH', gstCode: '20' },
-    { name: 'Odisha', code: 'OR', gstCode: '21' },
-    { name: 'Chhattisgarh', code: 'CG', gstCode: '22' },
-    { name: 'Madhya Pradesh', code: 'MP', gstCode: '23' },
-    { name: 'Gujarat', code: 'GJ', gstCode: '24' },
-    { name: 'Daman and Diu and Dadra and Nagar Haveli', code: 'DN', gstCode: '26' },
-    { name: 'Maharashtra', code: 'MH', gstCode: '27' },
-    { name: 'Andhra Pradesh', code: 'AP', gstCode: '37' },
-    { name: 'Karnataka', code: 'KA', gstCode: '29' },
-    { name: 'Goa', code: 'GA', gstCode: '30' },
-    { name: 'Lakshadweep', code: 'LD', gstCode: '31' },
-    { name: 'Kerala', code: 'KL', gstCode: '32' },
-    { name: 'Tamil Nadu', code: 'TN', gstCode: '33' },
-    { name: 'Puducherry', code: 'PY', gstCode: '34' },
-    { name: 'Andaman and Nicobar Islands', code: 'AN', gstCode: '35' },
-    { name: 'Telangana', code: 'TS', gstCode: '36' },
-    { name: 'Ladakh', code: 'LA', gstCode: '38' },
-  ];
+  let totalStatesCount = 0;
+  let totalCitiesCount = 0;
 
-  const stateMap: Record<string, string> = {};
-  for (const state of indianStates) {
-    const s = await prisma.state.upsert({
-      where: { countryId_code: { countryId: india.id, code: state.code } },
-      update: { name: state.name, gstCode: state.gstCode },
+  for (const stateItem of INDIA_GEOGRAPHIC_CATALOG) {
+    const state = await prisma.state.upsert({
+      where: { countryId_code: { countryId: india.id, code: stateItem.code } },
+      update: { name: stateItem.name, gstCode: stateItem.gstCode },
       create: {
         countryId: india.id,
-        name: state.name,
-        code: state.code,
-        gstCode: state.gstCode,
+        name: stateItem.name,
+        code: stateItem.code,
+        gstCode: stateItem.gstCode,
       },
     });
-    stateMap[state.code] = s.id;
-  }
+    totalStatesCount++;
 
-  // Key Metro Cities
-  const keyCities = [
-    { stateCode: 'DL', name: 'New Delhi' },
-    { stateCode: 'HR', name: 'Gurugram' },
-    { stateCode: 'UP', name: 'Noida' },
-    { stateCode: 'UP', name: 'Lucknow' },
-    { stateCode: 'UP', name: 'Kanpur' },
-    { stateCode: 'UP', name: 'Varanasi' },
-    { stateCode: 'MH', name: 'Mumbai' },
-    { stateCode: 'MH', name: 'Pune' },
-    { stateCode: 'MH', name: 'Nagpur' },
-    { stateCode: 'MH', name: 'Nashik' },
-    { stateCode: 'KA', name: 'Bengaluru' },
-    { stateCode: 'KA', name: 'Mysuru' },
-    { stateCode: 'TN', name: 'Chennai' },
-    { stateCode: 'TN', name: 'Coimbatore' },
-    { stateCode: 'TS', name: 'Hyderabad' },
-    { stateCode: 'WB', name: 'Kolkata' },
-    { stateCode: 'GJ', name: 'Ahmedabad' },
-    { stateCode: 'GJ', name: 'Surat' },
-    { stateCode: 'GJ', name: 'Vadodara' },
-    { stateCode: 'RJ', name: 'Jaipur' },
-    { stateCode: 'RJ', name: 'Jodhpur' },
-    { stateCode: 'PB', name: 'Ludhiana' },
-    { stateCode: 'PB', name: 'Amritsar' },
-    { stateCode: 'CH', name: 'Chandigarh' },
-    { stateCode: 'MP', name: 'Indore' },
-    { stateCode: 'MP', name: 'Bhopal' },
-    { stateCode: 'KL', name: 'Kochi' },
-  ];
-
-  const cityMap: Record<string, string> = {};
-  for (const c of keyCities) {
-    const sId = stateMap[c.stateCode];
-    if (sId) {
-      const city = await prisma.city.upsert({
-        where: { stateId_name: { stateId: sId, name: c.name } },
+    for (const cityItem of stateItem.cities) {
+      await prisma.city.upsert({
+        where: { stateId_name: { stateId: state.id, name: cityItem.name } },
         update: {},
-        create: { stateId: sId, name: c.name },
+        create: {
+          stateId: state.id,
+          name: cityItem.name,
+        },
       });
-      cityMap[`${c.stateCode}_${c.name}`] = city.id;
+      totalCitiesCount++;
     }
   }
+  console.log(`   Synced ${totalStatesCount} States/UTs and ${totalCitiesCount} Cities across India.`);
 
-  // 7. SEED SUPER ADMIN EMPLOYEE & USER
-  console.log('Seeding Super Admin...');
+  // 7. SUPER ADMIN USER
+  console.log('7. Seeding Super Admin User...');
   const adminEmail = 'admin@damira.com';
-  const adminMobile = '+919876543210';
   const adminEmpCode = 'DAMIRA-EMP-001';
 
   let employee = await prisma.employee.findUnique({
@@ -328,7 +284,7 @@ async function main() {
         firstName: 'Gupta',
         lastName: 'Admin',
         email: adminEmail,
-        mobile: adminMobile,
+        mobile: '+919876543210',
         gender: Gender.MALE,
         dateOfJoining: new Date('2024-01-01'),
         departmentId: deptMap['EXEC'],
@@ -342,7 +298,7 @@ async function main() {
   const hashedPassword = await argon2.hash('DamiraAdmin2026!');
 
   let user = await prisma.user.findUnique({
-    where: { username: 'superadmin' },
+    where: { email: adminEmail },
   });
 
   if (!user) {
@@ -356,486 +312,87 @@ async function main() {
         mustChangePassword: false,
       },
     });
-
-    // Assign Super Admin role
-    await prisma.userRole.create({
+  } else {
+    await prisma.user.update({
+      where: { id: user.id },
       data: {
-        userId: user.id,
-        roleId: roleMap['super-admin'],
-        assignedBy: 'SYSTEM_SEED',
+        passwordHash: hashedPassword,
+        status: UserStatus.ACTIVE,
       },
     });
-
-    console.log('Super Admin user created successfully (username: superadmin / password: DamiraAdmin2026!)');
   }
 
-  // 8. SEED SALES CHANNELS
-  console.log('Seeding Sales Channels...');
+  // Ensure role link
+  await prisma.userRole.upsert({
+    where: { userId_roleId: { userId: user.id, roleId: roleMap['super-admin'] } },
+    update: {},
+    create: {
+      userId: user.id,
+      roleId: roleMap['super-admin'],
+    },
+  });
+  console.log(`   Super Admin verified: ${adminEmail} (Role: super-admin)`);
+
+  // 8. SALES CHANNELS
+  console.log('8. Seeding Sales Channels...');
   const salesChannelsData = [
     { name: 'Own Website', code: 'WEBSITE', description: 'DAMIRA Official Direct-to-Consumer Portal' },
     { name: 'Amazon India', code: 'AMAZON', description: 'Amazon Prime Marketplace Storefront' },
     { name: 'Flipkart', code: 'FLIPKART', description: 'Flipkart Brand Store' },
+    { name: 'Meesho', code: 'MEESHO', description: 'Meesho Reseller Commerce' },
     { name: 'Instagram Direct', code: 'INSTAGRAM', description: 'Social Commerce & Direct Messaging' },
     { name: 'WhatsApp Commerce', code: 'WHATSAPP', description: 'WhatsApp Business Catalog & Conversational Sales' },
     { name: 'Offline / Retail', code: 'OFFLINE', description: 'Physical Boutique & Retail Outlets' },
-    { name: 'Bulk / Corporate', code: 'BULK', description: 'B2B Gifting & Wholesale Consignments' },
   ];
 
-  const channelMap: Record<string, string> = {};
   for (const sc of salesChannelsData) {
-    const ch = await prisma.salesChannel.upsert({
+    await prisma.salesChannel.upsert({
       where: { code: sc.code },
       update: { name: sc.name, description: sc.description },
       create: sc,
     });
-    channelMap[sc.code] = ch.id;
   }
+  console.log(`   Synced ${salesChannelsData.length} Sales Channels.`);
 
-  // 9. SEED PRODUCT CATEGORIES, PRODUCTS & VARIANTS
-  console.log('Seeding Products & Variants...');
-  const catSpices = await prisma.productCategory.upsert({
-    where: { code: 'SPICES' },
-    update: {},
-    create: { name: 'Royal Spices & Saffron', code: 'SPICES', description: 'Pure Grade-A Kashmiri Spices & Saffron' },
-  });
-
-  const catDryFruits = await prisma.productCategory.upsert({
-    where: { code: 'DRY_FRUITS' },
-    update: {},
-    create: { name: 'Dry Fruits & Gourmet Nuts', code: 'DRY_FRUITS', description: 'High-altitude Kashmiri Mamra Almonds & Walnuts' },
-  });
-
-  const catHoney = await prisma.productCategory.upsert({
-    where: { code: 'HONEY_WELLNESS' },
-    update: {},
-    create: { name: 'Organic Honey & Wellness', code: 'HONEY_WELLNESS', description: 'Raw unprocessed forest honey & natural teas' },
-  });
-
-  // Product 1: Saffron
-  const prodSaffron = await prisma.product.upsert({
-    where: { sku: 'DAM-SAF-001' },
-    update: {},
-    create: {
-      categoryId: catSpices.id,
-      name: 'DAMIRA Royal Kashmiri Mongra Saffron',
-      sku: 'DAM-SAF-001',
-      hsnCode: '091020',
-      description: 'GI Tagged 100% Pure Kashmiri Mongra Grade-A+ Saffron filaments',
-      basePrice: 450,
-      costPrice: 220,
-    },
-  });
-
-  const varSaffron1g = await prisma.productVariant.upsert({
-    where: { sku: 'DAM-SAF-1G' },
-    update: {},
-    create: {
-      productId: prodSaffron.id,
-      name: '1 Gram Glass Vial with Velvet Box',
-      sku: 'DAM-SAF-1G',
-      weightGrams: 1,
-      mrp: 550,
-      sellingPrice: 475,
-      costPrice: 230,
-      packagingCost: 45,
-    },
-  });
-
-  const varSaffron5g = await prisma.productVariant.upsert({
-    where: { sku: 'DAM-SAF-5G' },
-    update: {},
-    create: {
-      productId: prodSaffron.id,
-      name: '5 Gram Luxury Gift Chest',
-      sku: 'DAM-SAF-5G',
-      weightGrams: 5,
-      mrp: 2600,
-      sellingPrice: 2250,
-      costPrice: 1100,
-      packagingCost: 120,
-    },
-  });
-
-  // Product 2: Mamra Almonds
-  const prodAlmonds = await prisma.product.upsert({
-    where: { sku: 'DAM-ALM-001' },
-    update: {},
-    create: {
-      categoryId: catDryFruits.id,
-      name: 'DAMIRA Kashmiri Mamra Giri Almonds',
-      sku: 'DAM-ALM-001',
-      hsnCode: '080212',
-      description: 'Zero cholesterol high-oil organically cultivated Kashmiri Mamra almonds',
-      basePrice: 1100,
-      costPrice: 650,
-    },
-  });
-
-  const varAlmonds500g = await prisma.productVariant.upsert({
-    where: { sku: 'DAM-ALM-500G' },
-    update: {},
-    create: {
-      productId: prodAlmonds.id,
-      name: '500g Vacuum Foil Pouch',
-      sku: 'DAM-ALM-500G',
-      weightGrams: 500,
-      mrp: 1800,
-      sellingPrice: 1550,
-      costPrice: 900,
-      packagingCost: 55,
-    },
-  });
-
-  const varAlmonds1kg = await prisma.productVariant.upsert({
-    where: { sku: 'DAM-ALM-1KG' },
-    update: {},
-    create: {
-      productId: prodAlmonds.id,
-      name: '1kg Royal Tin Cannister',
-      sku: 'DAM-ALM-1KG',
-      weightGrams: 1000,
-      mrp: 3500,
-      sellingPrice: 2950,
-      costPrice: 1750,
-      packagingCost: 90,
-    },
-  });
-
-  // Product 3: Walnuts
-  const prodWalnut = await prisma.product.upsert({
-    where: { sku: 'DAM-WAL-001' },
-    update: {},
-    create: {
-      categoryId: catDryFruits.id,
-      name: 'DAMIRA Extra-Light Snow Walnut Kernels',
-      sku: 'DAM-WAL-001',
-      hsnCode: '080232',
-      description: 'Crisp, sweet, half-piece walnut kernels naturally harvested in Kashmir',
-      basePrice: 750,
-      costPrice: 420,
-    },
-  });
-
-  const varWalnut500g = await prisma.productVariant.upsert({
-    where: { sku: 'DAM-WAL-500G' },
-    update: {},
-    create: {
-      productId: prodWalnut.id,
-      name: '500g Fresh Pack',
-      sku: 'DAM-WAL-500G',
-      weightGrams: 500,
-      mrp: 950,
-      sellingPrice: 820,
-      costPrice: 460,
-      packagingCost: 40,
-    },
-  });
-
-  // Product 4: Forest Honey
-  const prodHoney = await prisma.product.upsert({
-    where: { sku: 'DAM-HNY-001' },
-    update: {},
-    create: {
-      categoryId: catHoney.id,
-      name: 'DAMIRA Raw Acacia Forest Honey',
-      sku: 'DAM-HNY-001',
-      hsnCode: '040900',
-      description: 'Unheated, unfiltered wild blossom acacia nectar honey',
-      basePrice: 550,
-      costPrice: 280,
-    },
-  });
-
-  const varHoney500g = await prisma.productVariant.upsert({
-    where: { sku: 'DAM-HNY-500G' },
-    update: {},
-    create: {
-      productId: prodHoney.id,
-      name: '500g Hexagonal Glass Jar',
-      sku: 'DAM-HNY-500G',
-      weightGrams: 500,
-      mrp: 750,
-      sellingPrice: 650,
-      costPrice: 320,
-      packagingCost: 50,
-    },
-  });
-
-  const allVariants = [varSaffron1g, varSaffron5g, varAlmonds500g, varAlmonds1kg, varWalnut500g, varHoney500g];
-
-  // 10. SEED SAMPLE CUSTOMERS & ADDRESSES ACROSS INDIA
-  console.log('Seeding Customers and Addresses across India...');
-  const customerTypes = await prisma.customerType.findMany();
-  const indType = customerTypes.find((t) => t.code === 'INDIVIDUAL') || customerTypes[0];
-  const retType = customerTypes.find((t) => t.code === 'RETAILER') || customerTypes[0];
-  const corpType = customerTypes.find((t) => t.code === 'CORPORATE') || customerTypes[0];
-  const bulkType = customerTypes.find((t) => t.code === 'BULK_BUYER') || customerTypes[0];
-
-  const addressTypes = await prisma.addressType.findMany();
-  const deliveryAddrType = addressTypes.find((a) => a.code === 'DELIVERY') || addressTypes[0];
-  const homeAddrType = addressTypes.find((a) => a.code === 'HOME') || addressTypes[0];
-
-  interface CustomerSeedDef {
-    code: string;
-    first: string;
-    last: string;
-    company?: string;
-    email: string;
-    mobile: string;
-    typeId: string;
-    stateCode: string;
-    cityName: string;
-    postalCode: string;
-    locality: string;
-  }
-
-  const customersList: CustomerSeedDef[] = [
-    // Maharashtra - Mumbai
-    { code: 'DAM-CUST-101', first: 'Rajesh', last: 'Mehta', company: 'Mehta Organics', email: 'rajesh.m@gmail.com', mobile: '+919820011111', typeId: indType.id, stateCode: 'MH', cityName: 'Mumbai', postalCode: '400050', locality: 'Bandra West' },
-    { code: 'DAM-CUST-102', first: 'Ananya', last: 'Deshmukh', email: 'ananya.d@gmail.com', mobile: '+919820022222', typeId: indType.id, stateCode: 'MH', cityName: 'Mumbai', postalCode: '400001', locality: 'Fort' },
-    { code: 'DAM-CUST-103', first: 'Kunal', last: 'Shah', company: 'Shah Gourmet', email: 'kunal@shahgourmet.in', mobile: '+919820033333', typeId: retType.id, stateCode: 'MH', cityName: 'Mumbai', postalCode: '400053', locality: 'Andheri West' },
-    { code: 'DAM-CUST-104', first: 'Pooja', last: 'Kulkarni', email: 'pooja.k@gmail.com', mobile: '+919820044444', typeId: indType.id, stateCode: 'MH', cityName: 'Pune', postalCode: '411004', locality: 'Deccan Gymkhana' },
-    { code: 'DAM-CUST-105', first: 'Sameer', last: 'Joshi', company: 'Joshi Trading Co', email: 'sameer.j@gmail.com', mobile: '+919820055555', typeId: corpType.id, stateCode: 'MH', cityName: 'Pune', postalCode: '411038', locality: 'Kothrud' },
-    { code: 'DAM-CUST-106', first: 'Nikhil', last: 'Patil', email: 'nikhil.p@gmail.com', mobile: '+919820066666', typeId: indType.id, stateCode: 'MH', cityName: 'Nagpur', postalCode: '440010', locality: 'Dharampeth' },
-
-    // Delhi NCR
-    { code: 'DAM-CUST-107', first: 'Vikram', last: 'Malhotra', company: 'Malhotra Luxe Gifts', email: 'vikram.m@gmail.com', mobile: '+919810011111', typeId: corpType.id, stateCode: 'DL', cityName: 'New Delhi', postalCode: '110001', locality: 'Connaught Place' },
-    { code: 'DAM-CUST-108', first: 'Rhea', last: 'Kapoor', email: 'rhea.k@gmail.com', mobile: '+919810022222', typeId: indType.id, stateCode: 'DL', cityName: 'New Delhi', postalCode: '110017', locality: 'Malviya Nagar' },
-    { code: 'DAM-CUST-109', first: 'Aditya', last: 'Bhasin', email: 'aditya.b@gmail.com', mobile: '+919810033333', typeId: indType.id, stateCode: 'DL', cityName: 'New Delhi', postalCode: '110024', locality: 'Lajpat Nagar' },
-    { code: 'DAM-CUST-110', first: 'Shweta', last: 'Gupta', company: 'DLF Gifting', email: 'shweta.g@gmail.com', mobile: '+919810044444', typeId: bulkType.id, stateCode: 'HR', cityName: 'Gurugram', postalCode: '122002', locality: 'Golf Course Road' },
-    { code: 'DAM-CUST-111', first: 'Rohan', last: 'Sharma', email: 'rohan.s@gmail.com', mobile: '+919810055555', typeId: indType.id, stateCode: 'UP', cityName: 'Noida', postalCode: '201301', locality: 'Sector 18' },
-
-    // Karnataka - Bengaluru
-    { code: 'DAM-CUST-112', first: 'Arjun', last: 'Rao', company: 'Indiranagar Club', email: 'arjun.r@gmail.com', mobile: '+919845011111', typeId: indType.id, stateCode: 'KA', cityName: 'Bengaluru', postalCode: '560038', locality: 'Indiranagar' },
-    { code: 'DAM-CUST-113', first: 'Deepa', last: 'Nair', email: 'deepa.n@gmail.com', mobile: '+919845022222', typeId: indType.id, stateCode: 'KA', cityName: 'Bengaluru', postalCode: '560034', locality: 'Koramangala' },
-    { code: 'DAM-CUST-114', first: 'Siddharth', last: 'Menon', company: 'TechPark Pantry', email: 'siddharth.m@gmail.com', mobile: '+919845033333', typeId: retType.id, stateCode: 'KA', cityName: 'Bengaluru', postalCode: '560102', locality: 'HSR Layout' },
-    { code: 'DAM-CUST-115', first: 'Lakshmi', last: 'Prasad', email: 'lakshmi.p@gmail.com', mobile: '+919845044444', typeId: indType.id, stateCode: 'KA', cityName: 'Mysuru', postalCode: '570001', locality: 'Devaraja Market' },
-
-    // Uttar Pradesh - Lucknow, Kanpur
-    { code: 'DAM-CUST-116', first: 'Amitabh', last: 'Srivastava', company: 'Awadh Sweets & Spices', email: 'amitabh.s@gmail.com', mobile: '+919415011111', typeId: retType.id, stateCode: 'UP', cityName: 'Lucknow', postalCode: '226001', locality: 'Hazratganj' },
-    { code: 'DAM-CUST-117', first: 'Rashmi', last: 'Verma', email: 'rashmi.v@gmail.com', mobile: '+919415022222', typeId: indType.id, stateCode: 'UP', cityName: 'Lucknow', postalCode: '226010', locality: 'Gomti Nagar' },
-    { code: 'DAM-CUST-118', first: 'Mohit', last: 'Agarwal', email: 'mohit.a@gmail.com', mobile: '+919415033333', typeId: indType.id, stateCode: 'UP', cityName: 'Kanpur', postalCode: '208001', locality: 'Civil Lines' },
-    { code: 'DAM-CUST-119', first: 'Sanjay', last: 'Pandey', email: 'sanjay.p@gmail.com', mobile: '+919415044444', typeId: indType.id, stateCode: 'UP', cityName: 'Varanasi', postalCode: '221002', locality: 'Cantonment' },
-
-    // Gujarat - Ahmedabad, Surat
-    { code: 'DAM-CUST-120', first: 'Chirag', last: 'Patel', company: 'Patel Brothers Trade', email: 'chirag.p@gmail.com', mobile: '+919898011111', typeId: bulkType.id, stateCode: 'GJ', cityName: 'Ahmedabad', postalCode: '380015', locality: 'Bodakdev' },
-    { code: 'DAM-CUST-121', first: 'Bhavna', last: 'Shah', email: 'bhavna.s@gmail.com', mobile: '+919898022222', typeId: indType.id, stateCode: 'GJ', cityName: 'Ahmedabad', postalCode: '380009', locality: 'Navrangpura' },
-    { code: 'DAM-CUST-122', first: 'Hardik', last: 'Gajjar', company: 'Diamond City Provisions', email: 'hardik.g@gmail.com', mobile: '+919898033333', typeId: retType.id, stateCode: 'GJ', cityName: 'Surat', postalCode: '395007', locality: 'Vesu' },
-
-    // Telangana & Tamil Nadu
-    { code: 'DAM-CUST-123', first: 'Kavita', last: 'Reddy', email: 'kavita.r@gmail.com', mobile: '+919848011111', typeId: indType.id, stateCode: 'TS', cityName: 'Hyderabad', postalCode: '500034', locality: 'Banjara Hills' },
-    { code: 'DAM-CUST-124', first: 'Prashanth', last: 'Kumar', company: 'Cyber Towers Mart', email: 'prashanth.k@gmail.com', mobile: '+919848022222', typeId: retType.id, stateCode: 'TS', cityName: 'Hyderabad', postalCode: '500081', locality: 'Madhapur' },
-    { code: 'DAM-CUST-125', first: 'Suresh', last: 'Subramanian', email: 'suresh.s@gmail.com', mobile: '+919840011111', typeId: indType.id, stateCode: 'TN', cityName: 'Chennai', postalCode: '600028', locality: 'R.A. Puram' },
-    { code: 'DAM-CUST-126', first: 'Meenakshi', last: 'Sundaram', email: 'meenakshi.s@gmail.com', mobile: '+919840022222', typeId: indType.id, stateCode: 'TN', cityName: 'Coimbatore', postalCode: '641002', locality: 'RS Puram' },
-
-    // Rajasthan & West Bengal
-    { code: 'DAM-CUST-127', first: 'Yuvraj', last: 'Singh', email: 'yuvraj.s@gmail.com', mobile: '+919829011111', typeId: indType.id, stateCode: 'RJ', cityName: 'Jaipur', postalCode: '302001', locality: 'C-Scheme' },
-    { code: 'DAM-CUST-128', first: 'Debashis', last: 'Mukherjee', email: 'debashis.m@gmail.com', mobile: '+919830011111', typeId: indType.id, stateCode: 'WB', cityName: 'Kolkata', postalCode: '700016', locality: 'Park Street' },
-    { code: 'DAM-CUST-129', first: 'Harpreet', last: 'Kaur', email: 'harpreet.k@gmail.com', mobile: '+919872011111', typeId: indType.id, stateCode: 'PB', cityName: 'Ludhiana', postalCode: '141001', locality: 'Model Town' },
+  // 9. PRODUCT CATEGORIES (Master Taxonomy)
+  console.log('9. Seeding Product Categories...');
+  const productCategoriesData = [
+    { name: 'Fruit Powders', code: 'FRUIT_POWDERS', description: 'Spray-dried natural fruit powders (Mango, Banana, Chikoo, Pineapple, Apple)' },
+    { name: 'Vegetable Powders', code: 'VEG_POWDERS', description: 'Dehydrated organic vegetable powders (Beetroot, Tomato, Spinach, Onion, Garlic)' },
+    { name: 'Spice & Herbal Powders', code: 'SPICE_POWDERS', description: 'Traditional culinary and medicinal ground spices (Ginger, Turmeric, Cumin)' },
+    { name: 'Superfood Powders', code: 'SUPERFOOD_POWDERS', description: 'Concentrated nutrient-dense superfoods (Moringa, Spirulina, Wheatgrass)' },
+    { name: 'Royal Spices & Saffron', code: 'SPICES', description: 'Pure Grade-A Kashmiri Spices & GI-Tagged Saffron' },
+    { name: 'Dry Fruits & Gourmet Nuts', code: 'DRY_FRUITS', description: 'High-altitude Kashmiri Mamra Almonds & Walnuts' },
+    { name: 'Organic Honey & Wellness', code: 'HONEY_WELLNESS', description: 'Raw unprocessed forest honey & natural herbal infusions' },
   ];
 
-  const seededCustomerAddresses: { customerId: string; addressId: string; cityId: string; stateId: string; postalCode: string }[] = [];
-
-  for (const c of customersList) {
-    const sId = stateMap[c.stateCode];
-    const cId = cityMap[`${c.stateCode}_${c.cityName}`];
-    if (!sId || !cId) continue;
-
-    const existingCust = await prisma.customer.findUnique({ where: { customerCode: c.code } });
-    let custId = existingCust?.id;
-
-    if (!existingCust) {
-      const cust = await prisma.customer.create({
-        data: {
-          customerCode: c.code,
-          customerTypeId: c.typeId,
-          firstName: c.first,
-          lastName: c.last,
-          companyName: c.company,
-          email: c.email,
-          mobile: c.mobile,
-          source: 'ORGANIC_INBOUND',
-          status: 'ACTIVE',
-        },
-      });
-      custId = cust.id;
-    }
-
-    if (custId) {
-      let addr = await prisma.customerAddress.findFirst({
-        where: { customerId: custId, isDefaultShipping: true },
-      });
-
-      if (!addr) {
-        addr = await prisma.customerAddress.create({
-          data: {
-            customerId: custId,
-            addressTypeId: deliveryAddrType.id,
-            addressLabel: 'Primary Delivery Location',
-            contactPersonName: `${c.first} ${c.last}`,
-            contactMobile: c.mobile,
-            addressLine1: `${c.locality}, Main Road`,
-            countryId: india.id,
-            stateId: sId,
-            cityId: cId,
-            district: c.cityName,
-            postalCode: c.postalCode,
-            isDefaultBilling: true,
-            isDefaultShipping: true,
-          },
-        });
-      }
-
-      seededCustomerAddresses.push({
-        customerId: custId,
-        addressId: addr.id,
-        cityId: cId,
-        stateId: sId,
-        postalCode: c.postalCode,
-      });
-    }
+  for (const cat of productCategoriesData) {
+    await prisma.productCategory.upsert({
+      where: { code: cat.code },
+      update: { name: cat.name, description: cat.description },
+      create: cat,
+    });
   }
+  console.log(`   Synced ${productCategoriesData.length} Product Categories.`);
 
-  // 11. SEED REALISTIC ORDERS WITH ITEMS ACROSS TIME & GEOGRAPHY
-  console.log('Seeding Orders & Geographic Sales Items...');
-  const orderCount = await prisma.order.count();
-  if (orderCount === 0) {
-    const channelKeys = ['WEBSITE', 'AMAZON', 'FLIPKART', 'INSTAGRAM', 'WHATSAPP', 'OFFLINE', 'BULK'];
-    let orderIndex = 1;
-
-    // Generate ~65 orders spread across the seeded customers over past 8 months
-    // Creating realistic patterns:
-    // Mumbai, Delhi, Bengaluru have many repeat orders (high demand & high loyalty)
-    // Lucknow, Jaipur have customers but fewer orders (high potential / untransacted)
-    // Ahmedabad / Surat have surging recent orders
-    const now = new Date();
-
-    for (let i = 0; i < seededCustomerAddresses.length; i++) {
-      const custAddr = seededCustomerAddresses[i];
-      // Determine how many orders this customer makes:
-      // Index 0-5 (Mumbai, Pune) -> 3-4 orders
-      // Index 6-9 (Delhi NCR) -> 2-3 orders
-      // Index 11-13 (Bengaluru) -> 4 orders (high repeat)
-      // Index 15-18 (UP: Lucknow, Kanpur) -> 0 to 1 order (high customer, low order)
-      // Index 19-21 (Gujarat) -> 2-3 orders
-      // Others -> 1 order
-      let numOrders = 1;
-      if (i <= 5) numOrders = (i % 2 === 0) ? 3 : 2;
-      else if (i >= 6 && i <= 9) numOrders = 3;
-      else if (i >= 11 && i <= 13) numOrders = 4;
-      else if (i >= 15 && i <= 18) numOrders = (i === 15) ? 1 : 0; // high customer low order
-      else if (i >= 19 && i <= 21) numOrders = 3;
-
-      for (let o = 0; o < numOrders; o++) {
-        const orderNum = `DAM-2024-${String(orderIndex++).padStart(4, '0')}`;
-        const chCode = channelKeys[(i + o) % channelKeys.length];
-        const channelId = channelMap[chCode] || channelMap['WEBSITE'];
-
-        // Stagger dates: from 200 days ago to 2 days ago
-        const daysAgo = Math.floor(Math.random() * 210) + 2;
-        const orderDate = new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000);
-
-        // Pick 1 to 3 items
-        const v1 = allVariants[(i + o) % allVariants.length];
-        const v2 = allVariants[(i + o + 2) % allVariants.length];
-        const q1 = (chCode === 'BULK') ? 8 : (o === 0 ? 1 : 2);
-        const q2 = (chCode === 'BULK') ? 5 : 1;
-
-        const item1Gross = v1.sellingPrice * q1;
-        const item1Cost = v1.costPrice * q1;
-        const item2Gross = v2.sellingPrice * q2;
-        const item2Cost = v2.costPrice * q2;
-
-        const grossAmount = item1Gross + item2Gross;
-        const productCost = item1Cost + item2Cost;
-        const discountAmount = Math.round(grossAmount * 0.05); // 5% standard discount
-        const shippingCost = (grossAmount > 3000) ? 0 : 120;
-        const packagingCost = (v1.packagingCost * q1) + (v2.packagingCost * q2);
-        const allocatedCost = Math.round(grossAmount * 0.03); // 3% payment gateway / channel fee
-        
-        // 90% DELIVERED, 5% SHIPPED, 3% RETURNED, 2% CANCELLED
-        let status: any = 'DELIVERED';
-        let refundAmount = 0;
-        if (orderIndex % 25 === 0) {
-          status = 'CANCELLED';
-        } else if (orderIndex % 18 === 0) {
-          status = 'RETURNED';
-          refundAmount = grossAmount - discountAmount;
-        } else if (daysAgo < 5) {
-          status = 'SHIPPED';
-        }
-
-        const netAmount = (status === 'CANCELLED') ? 0 : (grossAmount - discountAmount - refundAmount);
-        const grossProfit = (status === 'CANCELLED' || status === 'RETURNED')
-          ? 0
-          : Math.max(0, netAmount - productCost - packagingCost - shippingCost - allocatedCost);
-        const profitMarginPct = (netAmount > 0) ? Math.round((grossProfit / netAmount) * 1000) / 10 : 0;
-
-        const order = await prisma.order.create({
-          data: {
-            orderNumber: orderNum,
-            customerId: custAddr.customerId,
-            deliveryAddressId: custAddr.addressId,
-            billingAddressId: custAddr.addressId,
-            channelId: channelId,
-            status: status,
-            orderDate: orderDate,
-            grossAmount: grossAmount,
-            discountAmount: discountAmount,
-            refundAmount: refundAmount,
-            netAmount: netAmount,
-            shippingCost: shippingCost,
-            packagingCost: packagingCost,
-            allocatedCost: allocatedCost,
-            productCost: productCost,
-            grossProfit: grossProfit,
-            profitMarginPct: profitMarginPct,
-            totalUnits: q1 + q2,
-            notes: `Seeded order through ${chCode}`,
-          },
-        });
-
-        // Create order items
-        await prisma.orderItem.create({
-          data: {
-            orderId: order.id,
-            variantId: v1.id,
-            quantity: q1,
-            unitPrice: v1.sellingPrice,
-            unitCost: v1.costPrice,
-            totalPrice: item1Gross,
-            totalCost: item1Cost,
-            discount: Math.round(item1Gross * 0.05),
-            netPrice: item1Gross - Math.round(item1Gross * 0.05),
-          },
-        });
-
-        await prisma.orderItem.create({
-          data: {
-            orderId: order.id,
-            variantId: v2.id,
-            quantity: q2,
-            unitPrice: v2.sellingPrice,
-            unitCost: v2.costPrice,
-            totalPrice: item2Gross,
-            totalCost: item2Cost,
-            discount: Math.round(item2Gross * 0.05),
-            netPrice: item2Gross - Math.round(item2Gross * 0.05),
-          },
-        });
-      }
-    }
-    console.log(`Seeded ${orderIndex - 1} orders across Indian states and cities.`);
-  }
-
-  console.log('--- DAMIRA DATABASE SEEDING COMPLETED SUCCESSFULLY ---');
+  console.log(`======================================================`);
+  console.log(`  Master Fixtures Seeded Successfully for [${dbLabel}]`);
+  console.log(`======================================================\n`);
 }
 
-main()
-  .catch((e) => {
-    console.error('Error during seeding:', e);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+async function main() {
+  const dbUrl = process.env.DATABASE_URL || '';
+  const label = dbUrl.includes('prod') ? 'PRODUCTION' : 'DEVELOPMENT';
+  await seedMasterFixtures(label);
+}
+
+if (require.main === module) {
+  main()
+    .catch((e) => {
+      console.error('Error during master fixtures seeding:', e);
+      process.exit(1);
+    })
+    .finally(async () => {
+      await prisma.$disconnect();
+    });
+}

@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/guards/auth.guard';
 import { permissionGuard } from './core/guards/permission.guard';
-import { MainLayoutComponent } from './layout/main-layout.component';
+import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
 
 export const routes: Routes = [
   {
@@ -11,7 +11,7 @@ export const routes: Routes = [
       {
         path: 'login',
         loadComponent: () =>
-          import('./features/auth/login.component').then((m) => m.LoginComponent),
+          import('./features/auth/login/login.component').then((m) => m.LoginComponent),
       },
       {
         path: '',
@@ -28,15 +28,83 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () =>
-          import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+          import('./features/dashboard/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+      },
+      {
+        path: 'orders',
+        canActivate: [permissionGuard],
+        data: { module: 'ORDERS', action: 'VIEW' },
+        loadComponent: () =>
+          import('./features/orders/orders-list/orders-list.component').then(
+            (m) => m.OrdersListComponent,
+          ),
+      },
+      {
+        path: 'orders/new',
+        canActivate: [permissionGuard],
+        data: { module: 'ORDERS', action: 'CREATE' },
+        loadComponent: () =>
+          import('./features/orders/order-form/order-form.component').then(
+            (m) => m.OrderFormComponent,
+          ),
+      },
+      {
+        path: 'orders/:id',
+        canActivate: [permissionGuard],
+        data: { module: 'ORDERS', action: 'VIEW' },
+        loadComponent: () =>
+          import('./features/orders/order-detail/order-detail.component').then(
+            (m) => m.OrderDetailComponent,
+          ),
       },
       {
         path: 'crm/customers',
         canActivate: [permissionGuard],
         data: { module: 'CUSTOMERS', action: 'VIEW' },
         loadComponent: () =>
-          import('./features/customers/customer-list.component').then(
+          import('./features/customers/customer-list/customer-list.component').then(
             (m) => m.CustomerListComponent,
+          ),
+      },
+      {
+        path: 'products',
+        canActivate: [permissionGuard],
+        data: { module: 'PRODUCTS', action: 'VIEW' },
+        loadComponent: () => 
+          import('./features/products/product-catalogue/product-catalogue.component').then(
+            (m) => m.ProductCatalogueComponent,
+          ),
+      },
+      {
+        path: 'products/categories',
+        canActivate: [permissionGuard],
+        data: {
+          allPermissions: [
+            { module: 'PRODUCTS', action: 'VIEW' },
+            { module: 'PRODUCTS', action: 'MANAGE_CATEGORIES' },
+          ],
+        },
+        loadComponent: () =>
+          import('./features/products/product-categories/product-categories.component').then(
+            (m) => m.ProductCategoriesComponent,
+          ),
+      },
+      {
+        path: 'products/:id/edit',
+        canActivate: [permissionGuard],
+        data: { module: 'PRODUCTS', action: 'EDIT' },
+        loadComponent: () =>
+          import('./features/products/product-form/product-form.component').then(
+            (m) => m.ProductFormComponent,
+          ),
+      },
+      {
+        path: 'products/:id',
+        canActivate: [permissionGuard],
+        data: { module: 'PRODUCTS', action: 'VIEW' },
+        loadComponent: () =>
+          import('./features/products/product-form/product-form.component').then(
+            (m) => m.ProductFormComponent,
           ),
       },
       {
@@ -44,7 +112,7 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { module: 'CUSTOMERS', action: 'CREATE' },
         loadComponent: () =>
-          import('./features/customers/customer-form.component').then(
+          import('./features/customers/customer-form/customer-form.component').then(
             (m) => m.CustomerFormComponent,
           ),
       },
@@ -53,7 +121,7 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { module: 'CUSTOMERS', action: 'VIEW' },
         loadComponent: () =>
-          import('./features/customers/customer-detail.component').then(
+          import('./features/customers/customer-detail/customer-detail.component').then(
             (m) => m.CustomerDetailComponent,
           ),
       },
@@ -62,7 +130,7 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { module: 'CUSTOMERS', action: 'IMPORT' },
         loadComponent: () =>
-          import('./features/customer-import/customer-import.component').then(
+          import('./features/customer-import/customer-import/customer-import.component').then(
             (m) => m.CustomerImportComponent,
           ),
       },
@@ -71,7 +139,7 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { module: 'EMPLOYEES', action: 'VIEW' },
         loadComponent: () =>
-          import('./features/employees/employee-list.component').then(
+          import('./features/employees/employee-list/employee-list.component').then(
             (m) => m.EmployeeListComponent,
           ),
       },
@@ -80,7 +148,7 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { module: 'EMPLOYEES', action: 'CREATE' },
         loadComponent: () =>
-          import('./features/employees/employee-form.component').then(
+          import('./features/employees/employee-form/employee-form.component').then(
             (m) => m.EmployeeFormComponent,
           ),
       },
@@ -89,22 +157,20 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { module: 'USERS', action: 'VIEW' },
         loadComponent: () =>
-          import('./features/users/user-list.component').then((m) => m.UserListComponent),
+          import('./features/users/user-list/user-list.component').then((m) => m.UserListComponent),
       },
       {
         path: 'company/roles',
         canActivate: [permissionGuard],
         data: { module: 'ROLES', action: 'VIEW' },
         loadComponent: () =>
-          import('./features/roles/role-list.component').then((m) => m.RoleListComponent),
+          import('./features/roles/role-list/role-list.component').then((m) => m.RoleListComponent),
       },
       {
         path: 'analytics/market-intelligence',
-        canActivate: [permissionGuard],
-        data: { module: 'ANALYTICS', action: 'VIEW_GEO' },
         loadComponent: () =>
           import(
-            './features/market-intelligence/market-intelligence-dashboard.component'
+            './features/market-intelligence/market-intelligence-dashboard/market-intelligence-dashboard.component'
           ).then((m) => m.MarketIntelligenceDashboardComponent),
       },
       {
@@ -112,7 +178,7 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { module: 'MASTER_DATA', action: 'VIEW' },
         loadComponent: () =>
-          import('./features/master-data/geo-master.component').then(
+          import('./features/master-data/geo-master/geo-master.component').then(
             (m) => m.GeoMasterComponent,
           ),
       },
@@ -121,7 +187,7 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { module: 'MASTER_DATA', action: 'VIEW' },
         loadComponent: () =>
-          import('./features/master-data/org-master.component').then(
+          import('./features/master-data/org-master/org-master.component').then(
             (m) => m.OrgMasterComponent,
           ),
       },
@@ -130,7 +196,7 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { module: 'AUDIT_LOGS', action: 'VIEW' },
         loadComponent: () =>
-          import('./features/audit-logs/audit-logs.component').then(
+          import('./features/audit-logs/audit-logs/audit-logs.component').then(
             (m) => m.AuditLogsComponent,
           ),
       },

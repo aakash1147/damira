@@ -14,7 +14,7 @@ import {
   QueryEmployeeDto,
 } from './dto/create-employee.dto';
 import { createPaginatedResponse } from '../common/pagination/pagination.dto';
-import { EmployeeStatus } from '@prisma/client';
+import { EmployeeStatus, Prisma } from '@prisma/client';
 
 @Injectable()
 export class EmployeesService {
@@ -141,7 +141,7 @@ export class EmployeesService {
     const { page, limit, search, departmentId, status, sortBy, sortOrder } = query;
     const skip = (page - 1) * limit;
 
-    const where: any = { isDeleted: false };
+    const where: Prisma.EmployeeWhereInput = { isDeleted: false };
 
     if (departmentId) {
       where.departmentId = departmentId;
@@ -161,11 +161,18 @@ export class EmployeesService {
       ];
     }
 
-    const orderBy: any = {};
-    if (sortBy && ['firstName', 'lastName', 'employeeCode', 'dateOfJoining', 'createdAt', 'status'].includes(sortBy)) {
-      orderBy[sortBy] = sortOrder || 'desc';
-    } else {
-      orderBy.createdAt = 'desc';
+    const orderBy: Prisma.EmployeeOrderByWithRelationInput = {};
+    switch (sortBy) {
+      case 'firstName':
+      case 'lastName':
+      case 'employeeCode':
+      case 'dateOfJoining':
+      case 'createdAt':
+      case 'status':
+        orderBy[sortBy] = sortOrder || 'desc';
+        break;
+      default:
+        orderBy.createdAt = 'desc';
     }
 
     const [employees, total] = await Promise.all([
