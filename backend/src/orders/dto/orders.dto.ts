@@ -174,6 +174,21 @@ export class CreateOrderDto {
   @IsString()
   externalOrderId?: string;
 
+  @ApiPropertyOptional({ description: 'Assigned sales employee ID' })
+  @IsOptional()
+  @IsString()
+  salesEmployeeId?: string;
+
+  @ApiPropertyOptional({ description: 'Custom order date (ISO string)' })
+  @IsOptional()
+  @IsString()
+  orderDate?: string;
+
+  @ApiPropertyOptional({ description: 'Import batch ID when created from bulk import' })
+  @IsOptional()
+  @IsString()
+  importBatchId?: string;
+
   @ApiProperty({ description: 'Array of SKU items ordered', type: [OrderItemDto] })
   @IsArray()
   @ValidateNested({ each: true })
@@ -374,12 +389,39 @@ export class CreateOrderReturnDto {
   @Min(0)
   refundAmount: number;
 
-  @ApiPropertyOptional({ description: 'Whether returned products passed QC and are restocked', default: false })
+  @ApiPropertyOptional({ description: 'Return notes' })
   @IsOptional()
-  @IsBoolean()
-  restockApproved?: boolean;
+  @IsString()
+  notes?: string;
+}
 
-  @ApiPropertyOptional({ description: 'Return inspection notes' })
+export class RecordOrderRefundDto {
+  @ApiProperty({ description: 'Refund amount', example: 500 })
+  @IsNumber()
+  @Min(0.01)
+  amount: number;
+
+  @ApiProperty({ enum: PaymentMethod, default: PaymentMethod.BANK_TRANSFER })
+  @IsEnum(PaymentMethod)
+  refundMethod: PaymentMethod;
+
+  @ApiPropertyOptional({ description: 'Refund transaction / UTR reference' })
+  @IsOptional()
+  @IsString()
+  refundRef?: string;
+
+  @ApiProperty({ description: 'Reason for refund' })
+  @IsString()
+  reason: string;
+
+  @ApiPropertyOptional({ description: 'Additional refund notes' })
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
+export class GenerateInvoiceDto {
+  @ApiPropertyOptional({ description: 'Optional invoice notes / terms' })
   @IsOptional()
   @IsString()
   notes?: string;

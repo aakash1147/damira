@@ -42,6 +42,11 @@ export class AnalyticsFilterDto {
   @IsString()
   productId?: string;
 
+  @ApiPropertyOptional({ description: 'Filter by Product Category UUID' })
+  @IsOptional()
+  @IsString()
+  categoryId?: string;
+
   @ApiPropertyOptional({ description: 'Filter by Sales Channel Code (e.g. WEBSITE, AMAZON, etc.)' })
   @IsOptional()
   @IsString()

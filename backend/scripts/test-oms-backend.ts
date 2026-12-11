@@ -1,12 +1,10 @@
 import { PrismaClient, OrderStatus, OrderType, PaymentMethod, PaymentStatus } from '@prisma/client';
 import { OrdersService } from '../src/orders/orders.service';
 import { AuditLogsService } from '../src/audit-logs/audit-logs.service';
-import { InventoryService } from '../src/inventory/inventory.service';
 
 const prisma = new PrismaClient();
 const auditLogsService = new AuditLogsService(prisma as any);
-const inventoryService = new InventoryService(prisma as any, auditLogsService);
-const ordersService = new OrdersService(prisma as any, auditLogsService, inventoryService);
+const ordersService = new OrdersService(prisma as any, auditLogsService);
 
 async function runTests() {
   console.log('=== STARTING DAMIRA OMS END-TO-END VERIFICATION ===\n');
@@ -74,7 +72,7 @@ async function runTests() {
   console.log(`   Created Order: ${newOrder.orderNumber}`);
   console.log(`   Customer: ${newOrder.customer.firstName} ${newOrder.customer.lastName} (${newOrder.customer.customerCode})`);
   console.log(`   Net Amount: ₹${newOrder.netAmount} | Advance Paid: ₹${newOrder.amountPaid} | Balance Due: ₹${newOrder.balanceDue}`);
-  console.log(`   Reserved Stock Items: ${newOrder.reservations.length}`);
+  console.log(`   Order Items: ${newOrder.items.length}`);
   console.log(`   Payment Transactions: ${newOrder.payments.length}`);
   console.log('   ✓ Multi-SKU Order Creation with ACID transaction verified!\n');
 
@@ -97,7 +95,7 @@ async function runTests() {
   }
   console.log('   ✓ Customer Deduplication 100% verified!\n');
 
-  // Test 5: Status Transition & Inventory Reservation Lifecycle
+  // Test 5: Status Transition
   console.log('5. Testing Order Status Transition (Confirmed -> Shipped)...');
   const shippedOrder = await ordersService.updateStatus(newOrder.id, {
     status: OrderStatus.SHIPPED,
@@ -105,8 +103,7 @@ async function runTests() {
     trackingNumber: 'DLV994821038IN',
   });
   console.log(`   Order Status: ${shippedOrder.status} | Tracking: ${shippedOrder.trackingNumber}`);
-  console.log(`   Stock Reservation Status: ${shippedOrder.reservations[0]?.status}`);
-  console.log('   ✓ Order fulfillment & reservation update verified!\n');
+  console.log('   ✓ Order fulfillment status update verified!\n');
 
   // Test 6: Payment Recording
   console.log('6. Testing Additional Payment Ledger Entry...');

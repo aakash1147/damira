@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/guards/auth.guard';
 import { permissionGuard } from './core/guards/permission.guard';
-import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
 
 export const routes: Routes = [
@@ -47,6 +46,15 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/orders/order-form/order-form.component').then(
             (m) => m.OrderFormComponent,
+          ),
+      },
+      {
+        path: 'orders/import',
+        canActivate: [permissionGuard],
+        data: { module: 'ORDERS', action: 'CREATE' },
+        loadComponent: () =>
+          import('./features/orders/order-import/order-import.component').then(
+            (m) => m.OrderImportComponent,
           ),
       },
       {
@@ -106,89 +114,6 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/products/product-form/product-form.component').then(
             (m) => m.ProductFormComponent,
-          ),
-      },
-      {
-        path: 'inventory',
-        canActivate: [permissionGuard],
-        data: { module: 'INVENTORY', action: 'VIEW' },
-        loadComponent: () =>
-          import('./features/inventory/stock-overview/stock-overview.component').then(
-            (m) => m.StockOverviewComponent,
-          ),
-      },
-      {
-        path: 'inventory/stock-entry',
-        canActivate: [permissionGuard],
-        canDeactivate: [unsavedChangesGuard],
-        data: { module: 'INVENTORY', action: 'CREATE_ENTRY' },
-        loadComponent: () =>
-          import('./features/inventory/bulk-stock-entry/bulk-stock-entry.component').then(
-            (m) => m.BulkStockEntryComponent,
-          ),
-      },
-      {
-        path: 'inventory/adjustment',
-        canActivate: [permissionGuard],
-        data: { module: 'INVENTORY', action: 'ADJUST' },
-        loadComponent: () =>
-          import('./features/inventory/stock-adjustment/stock-adjustment.component').then(
-            (m) => m.StockAdjustmentComponent,
-          ),
-      },
-      {
-        path: 'inventory/stock-count',
-        canActivate: [permissionGuard],
-        canDeactivate: [unsavedChangesGuard],
-        data: { module: 'INVENTORY', action: 'STOCK_COUNT' },
-        loadComponent: () =>
-          import('./features/inventory/physical-stock-count/physical-stock-count.component').then(
-            (m) => m.PhysicalStockCountComponent,
-          ),
-      },
-      {
-        path: 'inventory/import',
-        canActivate: [permissionGuard],
-        data: { module: 'INVENTORY', action: 'IMPORT' },
-        loadComponent: () =>
-          import('./features/inventory/stock-import/stock-import.component').then(
-            (m) => m.StockImportComponent,
-          ),
-      },
-      {
-        path: 'inventory/movements',
-        canActivate: [permissionGuard],
-        data: { module: 'INVENTORY', action: 'VIEW_MOVEMENTS' },
-        loadComponent: () =>
-          import('./features/inventory/stock-movements/stock-movements.component').then(
-            (m) => m.StockMovementHistoryComponent,
-          ),
-      },
-      {
-        path: 'inventory/batches',
-        canActivate: [permissionGuard],
-        data: { module: 'INVENTORY', action: 'VIEW' },
-        loadComponent: () =>
-          import('./features/inventory/batch-expiry/batch-expiry.component').then(
-            (m) => m.BatchExpiryComponent,
-          ),
-      },
-      {
-        path: 'inventory/reports',
-        canActivate: [permissionGuard],
-        data: { module: 'INVENTORY', action: 'VIEW' },
-        loadComponent: () =>
-          import('./features/inventory/stock-reports/stock-reports.component').then(
-            (m) => m.StockReportsComponent,
-          ),
-      },
-      {
-        path: 'inventory/warehouses',
-        canActivate: [permissionGuard],
-        data: { module: 'INVENTORY', action: 'MANAGE_WAREHOUSES' },
-        loadComponent: () =>
-          import('./features/inventory/warehouses/warehouses.component').then(
-            (m) => m.WarehousesComponent,
           ),
       },
       {

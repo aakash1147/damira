@@ -9,8 +9,11 @@ async function cleanDatabase() {
   const r1 = await prisma.orderReturn.deleteMany({});
   console.log(`✓ Deleted ${r1.count.toString().padStart(5)} records from OrderReturn`);
 
-  const r2 = await prisma.inventoryReservation.deleteMany({});
-  console.log(`✓ Deleted ${r2.count.toString().padStart(5)} records from InventoryReservation`);
+  const r2 = await prisma.orderRefund.deleteMany({});
+  console.log(`✓ Deleted ${r2.count.toString().padStart(5)} records from OrderRefund`);
+
+  const r2b = await prisma.orderInvoice.deleteMany({});
+  console.log(`✓ Deleted ${r2b.count.toString().padStart(5)} records from OrderInvoice`);
 
   const r3 = await prisma.orderStatusHistory.deleteMany({});
   console.log(`✓ Deleted ${r3.count.toString().padStart(5)} records from OrderStatusHistory`);

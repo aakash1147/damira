@@ -113,21 +113,6 @@ export class MainLayoutComponent {
       ],
     },
     {
-      label: 'Stock Management',
-      icon: 'warehouse',
-      children: [
-        { label: 'Bulk Stock Entry', icon: 'playlist_add_check', route: '/inventory/stock-entry', module: 'INVENTORY', action: 'CREATE_ENTRY' },
-        { label: 'Stock Overview', icon: 'analytics', route: '/inventory', module: 'INVENTORY', action: 'VIEW' },
-        { label: 'Stock Adjustment', icon: 'tune', route: '/inventory/adjustment', module: 'INVENTORY', action: 'ADJUST' },
-        { label: 'Physical Stock Count', icon: 'fact_check', route: '/inventory/stock-count', module: 'INVENTORY', action: 'STOCK_COUNT' },
-        { label: 'Stock Import (CSV/Excel)', icon: 'upload_file', route: '/inventory/import', module: 'INVENTORY', action: 'IMPORT' },
-        { label: 'Movement History', icon: 'swap_horiz', route: '/inventory/movements', module: 'INVENTORY', action: 'VIEW_MOVEMENTS' },
-        { label: 'Batch & Expiry', icon: 'event_available', route: '/inventory/batches', module: 'INVENTORY', action: 'VIEW' },
-        { label: 'Stock Reports', icon: 'assessment', route: '/inventory/reports', module: 'INVENTORY', action: 'VIEW' },
-        { label: 'Warehouses', icon: 'store', route: '/inventory/warehouses', module: 'INVENTORY', action: 'MANAGE_WAREHOUSES' },
-      ],
-    },
-    {
       label: 'Company Management',
       icon: 'business',
       children: [

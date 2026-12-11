@@ -15,7 +15,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 
 import { OrdersService } from '../../../core/services/orders.service';
-import { OrderDetail, OrderStatus, PaymentMethod } from '../../../core/models/orders.model';
+import { OrderDetail, OrderInvoice, OrderStatus, PaymentMethod } from '../../../core/models/orders.model';
 
 @Component({
   selector: 'app-order-detail',
@@ -58,6 +58,10 @@ export class OrderDetailComponent implements OnInit {
   isPaymentModalOpen = signal<boolean>(false);
   paymentForm!: FormGroup;
 
+  // Refund recording modal
+  isRefundModalOpen = signal<boolean>(false);
+  refundForm!: FormGroup;
+
   availableTransitions: { label: string; status: OrderStatus; icon: string }[] = [];
 
   ngOnInit(): void {
@@ -87,6 +91,14 @@ export class OrderDetailComponent implements OnInit {
       isRemitted: [false],
       notes: [''],
     });
+
+    this.refundForm = this.fb.group({
+      amount: [0, [Validators.required, Validators.min(0.01)]],
+      refundMethod: ['BANK_TRANSFER', Validators.required],
+      refundRef: [''],
+      reason: ['', Validators.required],
+      notes: [''],
+    });
   }
 
   loadOrder(id: string): void {
@@ -108,24 +120,35 @@ export class OrderDetailComponent implements OnInit {
     const transitions: { label: string; status: OrderStatus; icon: string }[] = [];
 
     switch (currentStatus) {
+      case 'DRAFT':
+      case 'PENDING_CONFIRMATION':
+        transitions.push({ label: 'Confirm Order', status: 'CONFIRMED', icon: 'check_circle' });
+        transitions.push({ label: 'Cancel Order', status: 'CANCELLED', icon: 'cancel' });
+        break;
       case 'CONFIRMED':
       case 'NEW':
         transitions.push({ label: 'Start Processing', status: 'PROCESSING', icon: 'autorenew' });
         transitions.push({ label: 'Cancel Order', status: 'CANCELLED', icon: 'cancel' });
         break;
       case 'PROCESSING':
-        transitions.push({ label: 'Mark as Packed', status: 'PACKED', icon: 'inventory' });
+        transitions.push({ label: 'Mark as Packed', status: 'PACKED', icon: 'shopping_bag' });
         transitions.push({ label: 'Cancel Order', status: 'CANCELLED', icon: 'cancel' });
         break;
       case 'PACKED':
-        transitions.push({ label: 'Dispatch / Ship Order', status: 'SHIPPED', icon: 'local_shipping' });
+        transitions.push({ label: 'Mark Dispatched', status: 'DISPATCHED', icon: 'local_shipping' });
+        transitions.push({ label: 'Mark Shipped', status: 'SHIPPED', icon: 'local_shipping' });
         transitions.push({ label: 'Cancel Order', status: 'CANCELLED', icon: 'cancel' });
+        break;
+      case 'DISPATCHED':
+        transitions.push({ label: 'Mark Shipped', status: 'SHIPPED', icon: 'local_shipping' });
+        transitions.push({ label: 'Mark Delivered', status: 'DELIVERED', icon: 'check_circle' });
         break;
       case 'SHIPPED':
         transitions.push({ label: 'Mark as Delivered', status: 'DELIVERED', icon: 'check_circle' });
         transitions.push({ label: 'Mark Return Requested', status: 'RETURN_REQUESTED', icon: 'assignment_return' });
         break;
       case 'DELIVERED':
+        transitions.push({ label: 'Partially Returned', status: 'PARTIALLY_RETURNED', icon: 'assignment_return' });
         transitions.push({ label: 'Process Customer Return', status: 'RETURNED', icon: 'assignment_return' });
         break;
     }
@@ -186,6 +209,48 @@ export class OrderDetailComponent implements OnInit {
       },
       error: (err) => {
         this.snackBar.open(err.error?.message || 'Payment recording failed', 'Dismiss', { duration: 3000 });
+      },
+    });
+  }
+
+  openRefundModal(): void {
+    const o = this.order();
+    this.refundForm.reset({
+      amount: Math.max(0, (o?.amountPaid || 0) - (o?.refundAmount || 0)),
+      refundMethod: 'BANK_TRANSFER',
+      refundRef: '',
+      reason: '',
+      notes: '',
+    });
+    this.isRefundModalOpen.set(true);
+  }
+
+  submitRefund(): void {
+    const o = this.order();
+    if (!o || this.refundForm.invalid) return;
+
+    this.ordersService.recordRefund(o.id, this.refundForm.value).subscribe({
+      next: (updated) => {
+        this.order.set(updated);
+        this.isRefundModalOpen.set(false);
+        this.snackBar.open('Refund recorded separately from payment ledger.', 'OK', { duration: 3000 });
+      },
+      error: (err) => {
+        this.snackBar.open(err.error?.message || 'Refund recording failed', 'Dismiss', { duration: 3000 });
+      },
+    });
+  }
+
+  generateInvoice(): void {
+    const o = this.order();
+    if (!o) return;
+    this.ordersService.generateInvoice(o.id).subscribe({
+      next: (invoice) => {
+        this.order.set({ ...o, invoice: invoice as OrderInvoice });
+        this.snackBar.open('Commercial invoice generated & locked!', 'OK', { duration: 3000 });
+      },
+      error: (err) => {
+        this.snackBar.open(err.error?.message || 'Failed to generate invoice', 'Dismiss', { duration: 3000 });
       },
     });
   }

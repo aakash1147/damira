@@ -1,21 +1,29 @@
 export type OrderStatus =
   | 'DRAFT'
   | 'NEW'
+  | 'PENDING_CONFIRMATION'
   | 'CONFIRMED'
   | 'PROCESSING'
   | 'PACKED'
+  | 'DISPATCHED'
   | 'SHIPPED'
   | 'PARTIALLY_DELIVERED'
   | 'DELIVERED'
   | 'CANCELLED'
   | 'RETURN_REQUESTED'
+  | 'PARTIALLY_RETURNED'
   | 'RETURNED'
   | 'PARTIALLY_REFUNDED'
   | 'REFUNDED';
 
 export type OrderType =
   | 'RETAIL'
+  | 'WHOLESALE'
   | 'WHOLESALE_BULK'
+  | 'BULK'
+  | 'CORPORATE'
+  | 'SAMPLE'
+  | 'REPLACEMENT'
   | 'MARKETPLACE'
   | 'WEBSITE'
   | 'MANUAL';
@@ -58,7 +66,11 @@ export interface OrderDashboardSummary {
 export interface OrderItem {
   id: string;
   orderId: string;
+  productId?: string | null;
   variantId: string;
+  productNameSnapshot?: string | null;
+  skuSnapshot?: string | null;
+  variantNameSnapshot?: string | null;
   quantity: number;
   unitPrice: number;
   unitCost: number;
@@ -121,19 +133,70 @@ export interface OrderStatusHistory {
   };
 }
 
-export interface InventoryReservation {
+export interface OrderRefund {
   id: string;
+  refundNumber: string;
   orderId: string;
-  variantId: string;
-  quantity: number;
-  status: 'RESERVED' | 'FULFILLED' | 'RELEASED' | 'CANCELLED';
-  reservedAt: string;
-  fulfilledAt?: string;
-  releasedAt?: string;
-  variant: {
-    name: string;
-    sku: string;
+  amount: number;
+  refundMethod: PaymentMethod;
+  refundRef?: string | null;
+  reason: string;
+  notes?: string | null;
+  refundedAt: string;
+  recordedBy?: {
+    username: string;
+    employee?: {
+      firstName: string;
+      lastName: string;
+    };
   };
+}
+
+export interface OrderInvoiceItemSnapshot {
+  productId: string;
+  productName: string;
+  variantName: string;
+  sku: string;
+  quantity: number;
+  unitPrice: number;
+  discount: number;
+  taxRate: number;
+  taxAmount: number;
+  lineTotal: number;
+}
+
+export interface OrderInvoice {
+  id: string;
+  invoiceNumber: string;
+  orderId: string;
+  invoiceDate: string;
+  customerNameSnapshot: string;
+  customerEmailSnapshot?: string | null;
+  customerMobileSnapshot?: string | null;
+  billingAddressSnapshot?: OrderAddressSnapshot | null;
+  shippingAddressSnapshot?: OrderAddressSnapshot | null;
+  itemsSnapshot: OrderInvoiceItemSnapshot[];
+  subtotal: number;
+  discountAmount: number;
+  taxAmount: number;
+  shippingCost: number;
+  grandTotal: number;
+  notes?: string | null;
+}
+
+export interface OrderAddressSnapshot {
+  id?: string;
+  addressLabel?: string;
+  addressType?: string | null;
+  contactPersonName?: string | null;
+  contactMobile?: string | null;
+  addressLine1: string;
+  addressLine2?: string | null;
+  landmark?: string | null;
+  countryName?: string | null;
+  stateName?: string | null;
+  cityName?: string | null;
+  postalCode?: string | null;
 }
 
 export interface OrderListItem {
@@ -153,12 +216,16 @@ export interface OrderListItem {
   shippingCost: number;
   packagingCost: number;
   productCost: number;
+  hasReliableCost?: boolean;
+  refundAmount?: number;
   netAmount: number;
   amountPaid: number;
   balanceDue: number;
   grossProfit: number;
   profitMarginPct: number;
   totalUnits: number;
+  billingAddressSnapshot?: OrderAddressSnapshot | null;
+  shippingAddressSnapshot?: OrderAddressSnapshot | null;
   courierName?: string;
   trackingNumber?: string;
   customerNotes?: string;
@@ -201,8 +268,23 @@ export interface OrderDetail extends OrderListItem {
     state?: { name: string; code: string };
   };
   statusHistory: OrderStatusHistory[];
-  reservations: InventoryReservation[];
-  returns: unknown[];
+  refunds?: OrderRefund[];
+  invoice?: OrderInvoice | null;
+  returns: {
+    id: string;
+    returnNumber: string;
+    reason: string;
+    refundAmount: number;
+    status: string;
+    notes?: string | null;
+    createdAt: string;
+  }[];
+  salesEmployee?: {
+    id: string;
+    employeeCode: string;
+    firstName: string;
+    lastName: string;
+  } | null;
   createdBy?: {
     username: string;
     employee?: {
@@ -248,6 +330,7 @@ export interface CreateOrderPayload {
   paymentMethod?: PaymentMethod;
   paymentStatus?: PaymentStatus;
   externalOrderId?: string;
+  salesEmployeeId?: string;
   items: {
     variantId: string;
     quantity: number;

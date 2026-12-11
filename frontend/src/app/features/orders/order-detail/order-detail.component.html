@@ -37,6 +37,16 @@
         Record Payment
       </button>
 
+      <button mat-stroked-button color="warn" (click)="openRefundModal()" *ngIf="o.amountPaid > 0">
+        <mat-icon>currency_exchange</mat-icon>
+        Record Refund
+      </button>
+
+      <button mat-stroked-button color="primary" (click)="generateInvoice()" *ngIf="!o.invoice">
+        <mat-icon>receipt_long</mat-icon>
+        Generate Invoice
+      </button>
+
       <button mat-stroked-button (click)="printPackingSlip()">
         <mat-icon>print</mat-icon>
         Print Slip / Invoice
@@ -68,8 +78,11 @@
             <tbody>
               <tr *ngFor="let item of o.items">
                 <td>
-                  <div class="item-name">{{ item.variant.product.name }}</div>
-                  <div class="item-sku">{{ item.variant.name }} &bull; SKU: {{ item.variant.sku }}</div>
+                  <div class="item-name">{{ item.productNameSnapshot || item.variant.product.name }}</div>
+                  <div class="item-sku">
+                    {{ item.variantNameSnapshot || item.variant.name }} &bull; SKU: {{ item.skuSnapshot || item.variant.sku }}
+                    <span *ngIf="item.taxRate > 0"> &bull; GST {{ item.taxRate }}% (₹{{ item.taxAmount.toLocaleString('en-IN') }})</span>
+                  </div>
                 </td>
                 <td class="text-center font-bold">{{ item.quantity }}</td>
                 <td class="text-right">₹{{ item.unitPrice.toLocaleString('en-IN') }}</td>
@@ -102,6 +115,34 @@
             <span class="cod-tag" *ngIf="p.isCod">COD Collected</span>
           </div>
         </div>
+      </mat-card>
+
+      <!-- 2B. REFUNDS LEDGER (KEPT SEPARATE FROM PAYMENTS) -->
+      <mat-card class="content-card" *ngIf="(o.refunds?.length || 0) > 0">
+        <div class="card-title-row">
+          <h3>Refund Transactions ({{ o.refunds?.length || 0 }})</h3>
+        </div>
+        <div class="payments-list">
+          <div class="payment-item" *ngFor="let r of o.refunds">
+            <div class="pay-icon"><mat-icon>currency_exchange</mat-icon></div>
+            <div class="pay-info">
+              <span class="pay-amount">₹{{ r.amount.toLocaleString('en-IN') }} via {{ r.refundMethod }} ({{ r.refundNumber }})</span>
+              <span class="pay-meta">Reason: {{ r.reason }} &bull; Ref: {{ r.refundRef || 'N/A' }} &bull; {{ r.refundedAt | date:'medium' }}</span>
+              <span class="pay-notes" *ngIf="r.notes">{{ r.notes }}</span>
+            </div>
+          </div>
+        </div>
+      </mat-card>
+
+      <!-- 2C. GENERATED INVOICE SNAPSHOT -->
+      <mat-card class="content-card" *ngIf="o.invoice as inv">
+        <div class="card-title-row">
+          <h3>Commercial Invoice: {{ inv.invoiceNumber }}</h3>
+        </div>
+        <p class="order-subtext">
+          Issued {{ inv.invoiceDate | date:'mediumDate' }} for <strong>{{ inv.customerNameSnapshot }}</strong>
+          (Grand Total: ₹{{ inv.grandTotal.toLocaleString('en-IN') }}, Tax: ₹{{ inv.taxAmount.toLocaleString('en-IN') }})
+        </p>
       </mat-card>
 
       <!-- 3. STATUS TIMELINE -->
@@ -146,20 +187,44 @@
         </div>
       </mat-card>
 
-      <!-- 2. DELIVERY ADDRESS -->
+      <!-- 2. SHIPPING & BILLING ADDRESS SNAPSHOTS -->
       <mat-card class="summary-card">
-        <h3>Delivery & Shipping Address</h3>
-        <div class="address-box" *ngIf="o.deliveryAddress as addr">
-          <p class="addr-line"><strong>{{ addr.addressLine1 }}</strong></p>
-          <p class="addr-sub">{{ addr.city?.name }}, {{ addr.state?.name }} - {{ addr.postalCode }}</p>
+        <h3>Shipping Address Snapshot</h3>
+        <div class="address-box" *ngIf="o.shippingAddressSnapshot as snap; else liveDeliveryAddr">
+          <p class="addr-line"><strong>{{ snap.addressLine1 }}</strong></p>
+          <p class="addr-sub" *ngIf="snap.addressLine2">{{ snap.addressLine2 }}</p>
+          <p class="addr-sub">{{ snap.cityName }}, {{ snap.stateName }} - {{ snap.postalCode }}</p>
           <div class="courier-meta" *ngIf="o.trackingNumber">
-            <span class="courier-badge">Courier: {{ o.courierName || 'Delhivery' }}</span>
+            <span class="courier-badge">Courier: {{ o.courierName || 'Courier' }}</span>
             <span class="tracking-code">AWB: {{ o.trackingNumber }}</span>
           </div>
         </div>
-        <div *ngIf="!o.deliveryAddress" class="empty-note">
-          No delivery address linked.
+        <ng-template #liveDeliveryAddr>
+          <div class="address-box" *ngIf="o.deliveryAddress as addr">
+            <p class="addr-line"><strong>{{ addr.addressLine1 }}</strong></p>
+            <p class="addr-sub">{{ addr.city?.name }}, {{ addr.state?.name }} - {{ addr.postalCode }}</p>
+            <div class="courier-meta" *ngIf="o.trackingNumber">
+              <span class="courier-badge">Courier: {{ o.courierName || 'Courier' }}</span>
+              <span class="tracking-code">AWB: {{ o.trackingNumber }}</span>
+            </div>
+          </div>
+          <div *ngIf="!o.deliveryAddress" class="empty-note">
+            No shipping address linked.
+          </div>
+        </ng-template>
+
+        <mat-divider class="my-2" *ngIf="o.billingAddressSnapshot || o.billingAddress"></mat-divider>
+        <h3 *ngIf="o.billingAddressSnapshot || o.billingAddress" style="margin-top: 12px;">Billing Address Snapshot</h3>
+        <div class="address-box" *ngIf="o.billingAddressSnapshot as bSnap; else liveBillingAddr">
+          <p class="addr-line"><strong>{{ bSnap.addressLine1 }}</strong></p>
+          <p class="addr-sub">{{ bSnap.cityName }}, {{ bSnap.stateName }} - {{ bSnap.postalCode }}</p>
         </div>
+        <ng-template #liveBillingAddr>
+          <div class="address-box" *ngIf="o.billingAddress as bAddr">
+            <p class="addr-line"><strong>{{ bAddr.addressLine1 }}</strong></p>
+            <p class="addr-sub">{{ bAddr.city?.name }}, {{ bAddr.state?.name }} - {{ bAddr.postalCode }}</p>
+          </div>
+        </ng-template>
       </mat-card>
 
       <!-- 3. FINANCIAL WATERFALL SUMMARY -->
@@ -193,7 +258,12 @@
           <mat-divider class="my-2"></mat-divider>
           <div class="waterfall-row profit-row">
             <span>Order Gross Profit:</span>
-            <span class="profit-val">₹{{ o.grossProfit.toLocaleString('en-IN') }} ({{ o.profitMarginPct }}%)</span>
+            <span class="profit-val" *ngIf="o.hasReliableCost">₹{{ o.grossProfit.toLocaleString('en-IN') }} ({{ o.profitMarginPct }}%)</span>
+            <span class="empty-note" *ngIf="!o.hasReliableCost">Cost data not configured</span>
+          </div>
+          <div class="waterfall-row text-discount" *ngIf="(o.refundAmount || 0) > 0">
+            <span>Total Refunded:</span>
+            <span>₹{{ (o.refundAmount || 0).toLocaleString('en-IN') }}</span>
           </div>
         </div>
       </mat-card>
@@ -206,7 +276,7 @@
       <h2>Update Order Status</h2>
       <p>Transition order to <strong>{{ statusForm.get('status')?.value }}</strong></p>
 
-      <div *ngIf="statusForm.get('status')?.value === 'SHIPPED'" class="form-group-wrap">
+      <div *ngIf="statusForm.get('status')?.value === 'SHIPPED' || statusForm.get('status')?.value === 'DISPATCHED'" class="form-group-wrap">
         <mat-form-field appearance="outline" class="w-100">
           <mat-label>Courier Partner (e.g. Delhivery, Bluedart)</mat-label>
           <input matInput formControlName="courierName" />
@@ -260,6 +330,45 @@
       <div class="modal-actions">
         <button mat-stroked-button (click)="isPaymentModalOpen.set(false)">Cancel</button>
         <button mat-flat-button color="primary" (click)="submitPayment()">Save Payment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REFUND RECORD MODAL -->
+  <div class="modal-backdrop" *ngIf="isRefundModalOpen()">
+    <div class="modal-card" [formGroup]="refundForm">
+      <h2>Record Customer Refund</h2>
+      <p>Paid Amount: <strong>₹{{ o.amountPaid.toLocaleString('en-IN') }}</strong></p>
+
+      <mat-form-field appearance="outline" class="w-100">
+        <mat-label>Refund Amount (₹)</mat-label>
+        <input matInput type="number" formControlName="amount" required />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="w-100">
+        <mat-label>Refund Method</mat-label>
+        <mat-select formControlName="refundMethod">
+          <mat-option value="BANK_TRANSFER">Bank Transfer / NEFT</mat-option>
+          <mat-option value="UPI">UPI</mat-option>
+          <mat-option value="PAYMENT_GATEWAY">Payment Gateway Reversal</mat-option>
+          <mat-option value="CASH">Cash</mat-option>
+          <mat-option value="CARD">Card Reversal</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="w-100">
+        <mat-label>Reason *</mat-label>
+        <input matInput formControlName="reason" required placeholder="e.g. Damaged transit / order cancellation" />
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="w-100">
+        <mat-label>Refund Reference / UTR</mat-label>
+        <input matInput formControlName="refundRef" />
+      </mat-form-field>
+
+      <div class="modal-actions">
+        <button mat-stroked-button (click)="isRefundModalOpen.set(false)">Cancel</button>
+        <button mat-flat-button color="warn" (click)="submitRefund()">Record Refund</button>
       </div>
     </div>
   </div>

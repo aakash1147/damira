@@ -35,61 +35,137 @@
     <div class="kpi-card">
       <div class="kpi-icon-wrap purple"><span class="material-icons-round">people_alt</span></div>
       <div class="kpi-content">
-        <span class="kpi-label">Total Customers</span>
+        <span class="kpi-label">Total / Active Customers</span>
         <span class="kpi-value">
           <ng-container *ngIf="!customersLoading(); else customerCountLoading">
-            {{ customersError() ? '—' : (customerSummary()?.totalCustomers | number) }}
+            {{ customersError() ? '—' : ((customerSummary()?.totalCustomers || 0) + ' / ' + (customerSummary()?.activeCustomers || 0)) }}
           </ng-container>
         </span>
       </div>
     </div>
 
     <div class="kpi-card">
-      <div class="kpi-icon-wrap emerald"><span class="material-icons-round">check_circle</span></div>
+      <div class="kpi-icon-wrap blue"><span class="material-icons-round">category</span></div>
       <div class="kpi-content">
-        <span class="kpi-label">Active Customers</span>
+        <span class="kpi-label">Total / Active Products</span>
         <span class="kpi-value">
-          <ng-container *ngIf="!customersLoading(); else customerCountLoading">
-            {{ customersError() ? '—' : (customerSummary()?.activeCustomers | number) }}
+          <ng-container *ngIf="!executiveLoading(); else customerCountLoading">
+            {{ executiveError() ? '—' : ((executiveSummary()?.kpis?.totalProducts || 0) + ' / ' + (executiveSummary()?.kpis?.activeProducts || 0)) }}
           </ng-container>
         </span>
       </div>
     </div>
 
     <div class="kpi-card">
-      <div class="kpi-icon-wrap blue"><span class="material-icons-round">person_add_alt_1</span></div>
+      <div class="kpi-icon-wrap emerald"><span class="material-icons-round">receipt_long</span></div>
       <div class="kpi-content">
-        <span class="kpi-label">New This Month</span>
+        <span class="kpi-label">Total Orders (Today / Month)</span>
         <span class="kpi-value">
-          <ng-container *ngIf="!customersLoading(); else customerCountLoading">
-            {{ customersError() ? '—' : (customerSummary()?.newCustomersMonth | number) }}
+          <ng-container *ngIf="!executiveLoading(); else customerCountLoading">
+            {{ executiveError() ? '—' : (executiveSummary()?.kpis?.totalOrders | number) }}
           </ng-container>
         </span>
+        <small *ngIf="executiveSummary()?.kpis as k">Today: {{ k.todaysOrders }} &bull; Month: {{ k.monthlyOrders }}</small>
       </div>
     </div>
 
     <div class="kpi-card">
-      <div class="kpi-icon-wrap amber"><span class="material-icons-round">badge</span></div>
+      <div class="kpi-icon-wrap purple"><span class="material-icons-round">payments</span></div>
       <div class="kpi-content">
-        <span class="kpi-label">Total Employees</span>
+        <span class="kpi-label">Total / Monthly Revenue</span>
         <span class="kpi-value">
-          <ng-container *ngIf="!employeesLoading(); else employeeCountLoading">
-            {{ employeesError() ? '—' : (employeeSummary()?.totalEmployees | number) }}
+          <ng-container *ngIf="!executiveLoading(); else customerCountLoading">
+            {{ executiveError() ? '—' : ('₹' + (executiveSummary()?.kpis?.totalRevenue | number)) }}
           </ng-container>
         </span>
+        <small *ngIf="executiveSummary()?.kpis as k">This Month: ₹{{ k.monthlyRevenue | number }}</small>
       </div>
     </div>
 
     <div class="kpi-card">
-      <div class="kpi-icon-wrap emerald"><span class="material-icons-round">verified_user</span></div>
+      <div class="kpi-icon-wrap amber"><span class="material-icons-round">analytics</span></div>
       <div class="kpi-content">
-        <span class="kpi-label">Active Employees</span>
+        <span class="kpi-label">AOV &amp; Repeat Customers</span>
         <span class="kpi-value">
-          <ng-container *ngIf="!employeesLoading(); else employeeCountLoading">
-            {{ employeesError() ? '—' : (employeeSummary()?.activeEmployees | number) }}
+          <ng-container *ngIf="!executiveLoading(); else customerCountLoading">
+            {{ executiveError() ? '—' : ('₹' + (executiveSummary()?.kpis?.averageOrderValue | number)) }}
           </ng-container>
         </span>
+        <small *ngIf="executiveSummary()?.kpis as k">Repeat Customers: {{ k.repeatCustomers | number }}</small>
       </div>
+    </div>
+  </div>
+
+  <!-- DATABASE-CONNECTED REVENUE, CHANNEL, PRODUCT & GEO CHARTS -->
+  <div class="panels-grid" *ngIf="!executiveLoading() && !executiveError() && executiveSummary() as exec">
+    <div class="dashboard-panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Monthly Revenue, Orders &amp; Customer Growth</h2>
+          <span class="panel-sub">Last 6 months MySQL aggregation</span>
+        </div>
+        <a routerLink="/orders" class="panel-link">Orders &rarr;</a>
+      </div>
+      <div class="distribution-list" *ngIf="exec.monthlySeries.length">
+        <div class="dist-row" *ngFor="let m of exec.monthlySeries">
+          <span class="dist-name">{{ m.period }}</span>
+          <div class="dist-bar-wrap">
+            <div class="dist-bar purple" [style.width.%]="monthlyRevenuePct(m.revenue)"></div>
+          </div>
+          <span class="dist-val">₹{{ m.revenue | number }} ({{ m.orders }} ord / +{{ m.newCustomers }} cust)</span>
+        </div>
+      </div>
+
+      <h3 class="recent-title">Sales Channel Performance</h3>
+      <div class="distribution-list" *ngIf="exec.channelPerformance.length; else noChannelData">
+        <div class="dist-row" *ngFor="let ch of exec.channelPerformance; let i = index">
+          <span class="dist-name">{{ ch.channelName }}</span>
+          <div class="dist-bar-wrap">
+            <div class="dist-bar" [ngClass]="['emerald', 'blue', 'violet', 'purple'][i % 4]" [style.width.%]="channelSharePct(ch.revenue)"></div>
+          </div>
+          <span class="dist-val">₹{{ ch.revenue | number }} ({{ ch.orders }})</span>
+        </div>
+      </div>
+      <ng-template #noChannelData>
+        <div class="empty-state">No sales channel orders recorded yet.</div>
+      </ng-template>
+    </div>
+
+    <div class="dashboard-panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Top-Selling Products &amp; Regions</h2>
+          <span class="panel-sub">Ranked by recognized revenue from database</span>
+        </div>
+        <a routerLink="/analytics/market-intelligence" class="panel-link">Geo Analytics &rarr;</a>
+      </div>
+
+      <h3 class="recent-title" style="margin-top: 0;">Top-Selling Products</h3>
+      <div class="mini-table" *ngIf="exec.topProducts.length; else noTopProducts">
+        <div class="mini-row" *ngFor="let p of exec.topProducts">
+          <span>{{ p.name }} <small>({{ p.sku }})</small></span>
+          <strong>{{ p.units }} units &bull; ₹{{ p.revenue | number }}</strong>
+        </div>
+      </div>
+      <ng-template #noTopProducts><div class="empty-state">No product sales recorded yet.</div></ng-template>
+
+      <h3 class="recent-title">Top States</h3>
+      <div class="mini-table" *ngIf="exec.topStates.length; else noTopStates">
+        <div class="mini-row" *ngFor="let s of exec.topStates">
+          <span>{{ s.stateName }}</span>
+          <strong>{{ s.orders }} orders &bull; ₹{{ s.revenue | number }}</strong>
+        </div>
+      </div>
+      <ng-template #noTopStates><div class="empty-state">No state sales data yet.</div></ng-template>
+
+      <h3 class="recent-title">Top Cities</h3>
+      <div class="mini-table" *ngIf="exec.topCities.length; else noTopCities">
+        <div class="mini-row" *ngFor="let c of exec.topCities">
+          <span>{{ c.cityName }} <small>({{ c.stateName }})</small></span>
+          <strong>{{ c.orders }} orders &bull; ₹{{ c.revenue | number }}</strong>
+        </div>
+      </div>
+      <ng-template #noTopCities><div class="empty-state">No city sales data yet.</div></ng-template>
     </div>
   </div>
 

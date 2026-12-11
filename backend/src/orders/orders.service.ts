@@ -2,24 +2,25 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
-import { InventoryService } from '../inventory/inventory.service';
 import {
   CreateOrderDto,
   QueryOrdersDto,
   UpdateOrderStatusDto,
   RecordOrderPaymentDto,
   CreateOrderReturnDto,
+  RecordOrderRefundDto,
+  GenerateInvoiceDto,
 } from './dto/orders.dto';
 import {
   OrderStatus,
   OrderType,
   PaymentStatus,
   PaymentMethod,
-  StockReservationStatus,
   Prisma,
 } from '@prisma/client';
 import * as ExcelJS from 'exceljs';
@@ -31,7 +32,6 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLogsService: AuditLogsService,
-    private readonly inventoryService: InventoryService,
   ) {}
 
   /**
@@ -152,6 +152,40 @@ export class OrdersService {
     return newCust.id;
   }
 
+  private async buildAddressSnapshot(tx: Prisma.TransactionClient, addressId: string | null) {
+    if (!addressId) return null;
+    const addr = await tx.customerAddress.findUnique({
+      where: { id: addressId },
+      include: { country: true, state: true, city: true, addressType: true },
+    });
+    if (!addr) return null;
+    return {
+      countryId: addr.countryId,
+      stateId: addr.stateId,
+      cityId: addr.cityId,
+      postalCode: addr.postalCode,
+      snapshot: {
+        id: addr.id,
+        addressLabel: addr.addressLabel,
+        addressType: addr.addressType?.name || null,
+        contactPersonName: addr.contactPersonName,
+        contactMobile: addr.contactMobile,
+        addressLine1: addr.addressLine1,
+        addressLine2: addr.addressLine2,
+        landmark: addr.landmark,
+        countryId: addr.countryId,
+        countryName: addr.country?.name || null,
+        stateId: addr.stateId,
+        stateName: addr.state?.name || null,
+        stateCode: addr.state?.code || null,
+        cityId: addr.cityId,
+        cityName: addr.city?.name || null,
+        district: addr.district,
+        postalCode: addr.postalCode,
+      },
+    };
+  }
+
   /**
    * 1. GET /orders/dashboard - High-level executive KPI metrics
    */
@@ -238,7 +272,11 @@ export class OrdersService {
     }
 
     if (query.stateId) {
-      where.deliveryAddress = { stateId: query.stateId };
+      where.OR = [
+        ...(where.OR || []),
+        { shippingStateId: query.stateId },
+        { deliveryAddress: { stateId: query.stateId } },
+      ];
     }
 
     if (query.startDate || query.endDate) {
@@ -353,6 +391,12 @@ export class OrdersService {
           },
         },
         channel: true,
+        salesEmployee: {
+          select: { id: true, employeeCode: true, firstName: true, lastName: true },
+        },
+        shippingCountry: true,
+        shippingState: true,
+        shippingCity: true,
         deliveryAddress: { include: { state: true, city: true } },
         billingAddress: { include: { state: true, city: true } },
         items: {
@@ -368,12 +412,14 @@ export class OrdersService {
           orderBy: { receivedAt: 'desc' },
           include: { recordedBy: { select: { username: true, employee: { select: { firstName: true, lastName: true } } } } },
         },
+        refunds: {
+          orderBy: { refundedAt: 'desc' },
+          include: { recordedBy: { select: { username: true, employee: { select: { firstName: true, lastName: true } } } } },
+        },
+        invoice: true,
         statusHistory: {
           orderBy: { createdAt: 'desc' },
           include: { changedBy: { select: { username: true, employee: { select: { firstName: true, lastName: true } } } } },
-        },
-        reservations: {
-          include: { variant: { select: { name: true, sku: true } } },
         },
         returns: {
           include: { processedBy: { select: { username: true } } },
@@ -393,7 +439,7 @@ export class OrdersService {
 
   /**
    * 4. POST /orders - Create new order (Retail, Bulk, Marketplace, Manual)
-   * ACID Transaction handling stock reservation, address resolution, payment ledger
+   * ACID Transaction handling commercial order items, address resolution, payment ledger
    */
   async create(dto: CreateOrderDto, userId?: string) {
     if (!dto.items || dto.items.length === 0) {
@@ -415,7 +461,33 @@ export class OrdersService {
           throw new BadRequestException(`Sales Channel ${dto.channelCode} not found.`);
         }
 
-        // 3. Resolve Addresses
+        const cleanExternalOrderId = dto.externalOrderId?.trim() || null;
+        if (cleanExternalOrderId) {
+          const duplicateExternal = await tx.order.findFirst({
+            where: {
+              channelId: channel.id,
+              externalOrderId: cleanExternalOrderId,
+            },
+            select: { id: true, orderNumber: true },
+          });
+          if (duplicateExternal) {
+            throw new ConflictException(
+              `Duplicate order: External Order ID ${cleanExternalOrderId} already exists for channel ${channel.code} (${duplicateExternal.orderNumber}).`,
+            );
+          }
+        }
+
+        if (dto.salesEmployeeId) {
+          const emp = await tx.employee.findUnique({
+            where: { id: dto.salesEmployeeId },
+            select: { id: true, isDeleted: true },
+          });
+          if (!emp || emp.isDeleted) {
+            throw new BadRequestException(`Sales employee ${dto.salesEmployeeId} not found.`);
+          }
+        }
+
+        // 3. Resolve Addresses & Build Immutable Snapshots
         let deliveryAddressId = dto.deliveryAddressId || null;
         let billingAddressId = dto.billingAddressId || null;
 
@@ -454,14 +526,29 @@ export class OrdersService {
           deliveryAddressId = defaultAddr?.id || null;
         }
 
-        // 4. Fetch variants and compute line items, pricing, inventory
+        if (!billingAddressId) {
+          const defaultBilling = await tx.customerAddress.findFirst({
+            where: { customerId, isDeleted: false, isDefaultBilling: true },
+            select: { id: true },
+          });
+          billingAddressId = defaultBilling?.id || deliveryAddressId;
+        }
+
+        const shippingInfo = await this.buildAddressSnapshot(tx, deliveryAddressId);
+        const billingInfo = await this.buildAddressSnapshot(tx, billingAddressId);
+
+        // 4. Fetch variants and compute line items and commercial pricing
         let grossAmount = 0;
         let totalProductCost = 0;
         let totalUnits = 0;
         let taxAmount = 0;
+        let allItemsHaveReliableCost = true;
 
         const preparedItems: any[] = [];
-        const reservationItems: any[] = [];
+        const isWholesale =
+          dto.orderType === OrderType.WHOLESALE ||
+          dto.orderType === OrderType.WHOLESALE_BULK ||
+          dto.orderType === OrderType.BULK;
 
         for (const item of dto.items) {
           const variant = await tx.productVariant.findUnique({
@@ -473,7 +560,6 @@ export class OrdersService {
             throw new BadRequestException(`Product variant SKU ${item.variantId} not found or inactive.`);
           }
 
-          const isWholesale = dto.orderType === OrderType.WHOLESALE_BULK;
           const defaultPrice =
             isWholesale && variant.wholesalePrice > 0
               ? variant.wholesalePrice
@@ -485,6 +571,9 @@ export class OrdersService {
             (variant.packagingCost || 0) +
             (variant.labelCost || 0) +
             (variant.otherCosts || 0);
+          if (unitCost <= 0) {
+            allItemsHaveReliableCost = false;
+          }
           const discount = item.discount || 0;
           const baseLineTotal = Math.max(0, unitPrice * item.quantity - discount);
           const lineCost = unitCost * item.quantity;
@@ -504,7 +593,11 @@ export class OrdersService {
           taxAmount += lineTax;
 
           preparedItems.push({
+            productId: variant.productId,
             variantId: variant.id,
+            productNameSnapshot: variant.product.name,
+            skuSnapshot: variant.sku,
+            variantNameSnapshot: variant.name,
             quantity: item.quantity,
             unitPrice,
             unitCost,
@@ -516,22 +609,25 @@ export class OrdersService {
             netPrice: Math.round(linePayable * 100) / 100,
             notes: item.notes || null,
           });
-
-          reservationItems.push({
-            variantId: variant.id,
-            quantity: item.quantity,
-          });
         }
 
-        // 5. Compute order-level totals
+        // 5. Compute order-level totals (profit computed only when reliable cost exists)
         const itemDiscountSum = preparedItems.reduce((s, it) => s + (it.discount || 0), 0);
         const orderDiscount = dto.orderDiscount || 0;
         const shippingCost = dto.shippingCost || 0;
         const packagingCost = dto.packagingCost || 0;
         const netAmount = Math.max(0, grossAmount - itemDiscountSum - orderDiscount + shippingCost);
-        const allocatedCost = packagingCost + (totalProductCost * 0.05); // Standard overhead
-        const grossProfit = Math.round((netAmount - totalProductCost - allocatedCost) * 100) / 100;
-        const profitMarginPct = netAmount > 0 ? Math.round((grossProfit / netAmount) * 1000) / 10 : 0;
+        const roundedTax = Math.round(taxAmount * 100) / 100;
+        const hasReliableCost = allItemsHaveReliableCost && preparedItems.length > 0;
+        const allocatedCost = packagingCost;
+        const exTaxProductRevenue = Math.max(0, netAmount - roundedTax - shippingCost);
+        const grossProfit = hasReliableCost
+          ? Math.round((exTaxProductRevenue - totalProductCost - allocatedCost) * 100) / 100
+          : 0;
+        const profitMarginPct =
+          hasReliableCost && exTaxProductRevenue > 0
+            ? Math.round((grossProfit / exTaxProductRevenue) * 1000) / 10
+            : 0;
 
         // 6. Payment handling
         const advancePaid = dto.advancePaid || 0;
@@ -552,24 +648,33 @@ export class OrdersService {
         const order = await tx.order.create({
           data: {
             orderNumber,
-            externalOrderId: dto.externalOrderId?.trim() || null,
+            externalOrderId: cleanExternalOrderId,
             customerId,
             deliveryAddressId,
             billingAddressId,
             channelId: channel.id,
+            salesEmployeeId: dto.salesEmployeeId || null,
             orderType: dto.orderType || OrderType.RETAIL,
             status: initialStatus,
             paymentStatus,
             paymentMethod: dto.paymentMethod || PaymentMethod.COD,
-            orderDate: new Date(),
+            orderDate: dto.orderDate ? new Date(dto.orderDate) : new Date(),
             dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
+            billingAddressSnapshot: billingInfo?.snapshot ?? Prisma.JsonNull,
+            shippingAddressSnapshot: shippingInfo?.snapshot ?? Prisma.JsonNull,
+            shippingCountryId: shippingInfo?.countryId || null,
+            shippingStateId: shippingInfo?.stateId || null,
+            shippingCityId: shippingInfo?.cityId || null,
+            shippingPostalCode: shippingInfo?.postalCode || null,
+            importBatchId: dto.importBatchId || null,
             grossAmount,
             discountAmount: itemDiscountSum + orderDiscount,
-            taxAmount: Math.round(taxAmount * 100) / 100,
+            taxAmount: roundedTax,
             shippingCost,
             packagingCost,
             allocatedCost,
             productCost: totalProductCost,
+            hasReliableCost,
             netAmount,
             amountPaid: advancePaid,
             balanceDue,
@@ -585,12 +690,7 @@ export class OrdersService {
           },
         });
 
-        // 8. Record Stock Reservations via shared InventoryService
-        if (initialStatus !== OrderStatus.DRAFT && initialStatus !== OrderStatus.CANCELLED) {
-          await this.inventoryService.reserveForOrder(tx, order.id, reservationItems);
-        }
-
-        // 9. Record Initial Status History
+        // 8. Record Initial Status History
         await tx.orderStatusHistory.create({
           data: {
             orderId: order.id,
@@ -637,7 +737,7 @@ export class OrdersService {
   async updateStatus(id: string, dto: UpdateOrderStatusDto, userId?: string) {
     const order = await this.prisma.order.findUnique({
       where: { id },
-      include: { items: true, reservations: true },
+      include: { items: true },
     });
 
     if (!order) {
@@ -668,25 +768,13 @@ export class OrdersService {
       if (dto.trackingNumber) updateData.trackingNumber = dto.trackingNumber;
       if (dto.shippingMethod) updateData.shippingMethod = dto.shippingMethod;
 
-      // Handle stock reservation lifecycle based on transition via shared InventoryService
-      if (newStatus === OrderStatus.SHIPPED) {
+      // Commercial fulfillment timestamps based on status transition
+      if (newStatus === OrderStatus.SHIPPED || newStatus === OrderStatus.DISPATCHED) {
         updateData.shippedAt = new Date();
-        await this.inventoryService.fulfillOrderReservations(
-          tx,
-          id,
-          order.orderNumber,
-          userId,
-        );
       } else if (newStatus === OrderStatus.DELIVERED) {
         updateData.deliveredAt = new Date();
       } else if (newStatus === OrderStatus.CANCELLED) {
         updateData.cancelledAt = new Date();
-        await this.inventoryService.releaseOrderReservations(
-          tx,
-          id,
-          order.orderNumber,
-          userId,
-        );
       }
 
       // Update Order
@@ -790,7 +878,7 @@ export class OrdersService {
   }
 
   /**
-   * 7. POST /orders/:id/returns - Create Return & Process Restock
+   * 7. POST /orders/:id/returns - Record Commercial Return
    */
   async createReturn(id: string, dto: CreateOrderReturnDto, userId?: string) {
     const order = await this.prisma.order.findUnique({
@@ -812,32 +900,26 @@ export class OrdersService {
           returnNumber,
           reason: dto.reason,
           refundAmount: dto.refundAmount,
-          restockApproved: dto.restockApproved || false,
-          status: dto.restockApproved ? 'RESTOCKED' : 'PENDING',
+          status: 'RECORDED',
           notes: dto.notes || null,
           processedById: userId,
         },
       });
 
-      // Only increase usable stock after inspection and acceptance (restockApproved = true)
-      if (dto.restockApproved && order.items.length > 0) {
-        await this.inventoryService.restockOrderReturn(
-          tx,
-          id,
-          ret.id,
-          returnNumber,
-          order.items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
-          userId,
-        );
-      }
+      const nextRefundAmount = order.refundAmount + dto.refundAmount;
+      const nextPaymentStatus =
+        order.amountPaid > 0 && nextRefundAmount >= order.amountPaid
+          ? PaymentStatus.REFUNDED
+          : dto.refundAmount > 0
+            ? PaymentStatus.PARTIALLY_REFUNDED
+            : order.paymentStatus;
 
-      // Update Order Status & Refund figures
       await tx.order.update({
         where: { id },
         data: {
           status: OrderStatus.RETURNED,
           refundAmount: { increment: dto.refundAmount },
-          paymentStatus: PaymentStatus.PARTIALLY_REFUNDED,
+          paymentStatus: nextPaymentStatus,
         },
       });
 
@@ -853,6 +935,151 @@ export class OrdersService {
 
       return ret;
     });
+  }
+
+  /**
+   * 7B. POST /orders/:id/refunds - Record Separate Refund Ledger Entry
+   */
+  async recordRefund(id: string, dto: RecordOrderRefundDto, userId?: string) {
+    const order = await this.prisma.order.findUnique({ where: { id } });
+    if (!order) {
+      throw new NotFoundException(`Order with ID ${id} not found.`);
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      const count = await tx.orderRefund.count();
+      const refundNumber = `REF-${new Date().getFullYear()}-${String(count + 1).padStart(6, '0')}`;
+
+      await tx.orderRefund.create({
+        data: {
+          refundNumber,
+          orderId: id,
+          amount: dto.amount,
+          refundMethod: dto.refundMethod,
+          refundRef: dto.refundRef || null,
+          reason: dto.reason,
+          notes: dto.notes || null,
+          recordedById: userId,
+        },
+      });
+
+      const newTotalRefund = order.refundAmount + dto.amount;
+      const paymentStatus =
+        order.amountPaid > 0 && newTotalRefund >= order.amountPaid
+          ? PaymentStatus.REFUNDED
+          : PaymentStatus.PARTIALLY_REFUNDED;
+
+      await tx.order.update({
+        where: { id },
+        data: {
+          refundAmount: newTotalRefund,
+          paymentStatus,
+        },
+      });
+    });
+
+    await this.auditLogsService.log({
+      userId,
+      action: 'RECORD_REFUND',
+      module: 'ORDERS',
+      recordId: id,
+      newValues: { amount: dto.amount, refundMethod: dto.refundMethod, reason: dto.reason },
+    });
+
+    return this.findById(id);
+  }
+
+  /**
+   * 7C. POST /orders/:id/invoice - Generate Immutable Commercial Invoice Snapshot
+   */
+  async generateInvoice(id: string, dto: GenerateInvoiceDto, userId?: string) {
+    const existingInvoice = await this.prisma.orderInvoice.findUnique({ where: { orderId: id } });
+    if (existingInvoice) {
+      return existingInvoice;
+    }
+
+    const order = await this.findById(id);
+    const itemsSnapshot = order.items.map((item) => ({
+      productId: item.productId || item.variant.product.id,
+      productName: item.productNameSnapshot || item.variant.product.name,
+      variantName: item.variantNameSnapshot || item.variant.name,
+      sku: item.skuSnapshot || item.variant.sku,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      discount: item.discount,
+      taxRate: item.taxRate,
+      taxAmount: item.taxAmount,
+      lineTotal: item.netPrice,
+    }));
+
+    const billingSnapshot =
+      order.billingAddressSnapshot ||
+      (order.billingAddress
+        ? {
+            addressLine1: order.billingAddress.addressLine1,
+            addressLine2: order.billingAddress.addressLine2,
+            cityName: order.billingAddress.city?.name,
+            stateName: order.billingAddress.state?.name,
+            postalCode: order.billingAddress.postalCode,
+          }
+        : null);
+
+    const shippingSnapshot =
+      order.shippingAddressSnapshot ||
+      (order.deliveryAddress
+        ? {
+            addressLine1: order.deliveryAddress.addressLine1,
+            addressLine2: order.deliveryAddress.addressLine2,
+            cityName: order.deliveryAddress.city?.name,
+            stateName: order.deliveryAddress.state?.name,
+            postalCode: order.deliveryAddress.postalCode,
+          }
+        : null);
+
+    const count = await this.prisma.orderInvoice.count();
+    const invoiceNumber = `INV-${new Date().getFullYear()}-${String(count + 1).padStart(6, '0')}`;
+
+    const invoice = await this.prisma.orderInvoice.create({
+      data: {
+        invoiceNumber,
+        orderId: order.id,
+        invoiceDate: new Date(),
+        customerNameSnapshot: `${order.customer.firstName} ${order.customer.lastName}`.trim(),
+        customerEmailSnapshot: order.customer.email || null,
+        customerMobileSnapshot: order.customer.mobile,
+        billingAddressSnapshot: billingSnapshot ?? Prisma.JsonNull,
+        shippingAddressSnapshot: shippingSnapshot ?? Prisma.JsonNull,
+        itemsSnapshot,
+        subtotal: order.grossAmount,
+        discountAmount: order.discountAmount,
+        taxAmount: order.taxAmount,
+        shippingCost: order.shippingCost,
+        grandTotal: order.netAmount,
+        notes: dto?.notes || null,
+        generatedById: userId,
+      },
+    });
+
+    await this.auditLogsService.log({
+      userId,
+      action: 'GENERATE_INVOICE',
+      module: 'ORDERS',
+      recordId: order.id,
+      newValues: { invoiceNumber },
+    });
+
+    return invoice;
+  }
+
+  /**
+   * 7D. GET /orders/:id/invoice - Fetch generated invoice
+   */
+  async getInvoice(id: string) {
+    const invoice = await this.prisma.orderInvoice.findUnique({ where: { orderId: id } });
+    if (!invoice) {
+      throw new NotFoundException(`Invoice not generated yet for Order ${id}.`);
+    }
+    return invoice;
   }
 
   /**
@@ -923,8 +1150,10 @@ export class OrdersService {
       for (const item of o.items) {
         const key = item.variantId;
         const existing = productCountMap.get(key) || {
-          name: item.variant.name,
-          sku: item.variant.sku,
+          name: item.productNameSnapshot
+            ? `${item.productNameSnapshot} - ${item.variantNameSnapshot || item.variant.name}`
+            : item.variant.name,
+          sku: item.skuSnapshot || item.variant.sku,
           units: 0,
           revenue: 0,
         };
@@ -1007,6 +1236,7 @@ export class OrdersService {
     const { data: orders } = await this.findAll({ ...query, limit: 5000, page: 1 });
 
     for (const o of orders) {
+      const snap = (o.shippingAddressSnapshot as any) || null;
       sheet.addRow({
         orderNumber: o.orderNumber,
         orderDate: new Date(o.orderDate).toISOString().split('T')[0],
@@ -1022,10 +1252,10 @@ export class OrdersService {
         netAmount: o.netAmount,
         amountPaid: o.amountPaid,
         balanceDue: o.balanceDue,
-        grossProfit: o.grossProfit,
-        state: o.deliveryAddress?.state?.name || 'N/A',
-        city: o.deliveryAddress?.city?.name || 'N/A',
-        pincode: o.deliveryAddress?.postalCode || 'N/A',
+        grossProfit: o.hasReliableCost ? o.grossProfit : 0,
+        state: snap?.stateName || o.deliveryAddress?.state?.name || 'N/A',
+        city: snap?.cityName || o.deliveryAddress?.city?.name || 'N/A',
+        pincode: snap?.postalCode || o.deliveryAddress?.postalCode || 'N/A',
       });
     }
 
@@ -1067,34 +1297,37 @@ export class OrdersService {
       'Postal Code',
     ];
 
-    const rows = orders.map((o) => [
-      `"${o.orderNumber}"`,
-      `"${new Date(o.orderDate).toISOString().split('T')[0]}"`,
-      `"${o.customer.customerCode}"`,
-      `"${o.customer.firstName} ${o.customer.lastName}"`,
-      `"${o.customer.mobile}"`,
-      `"${o.customer.email || ''}"`,
-      `"${o.channel.name}"`,
-      `"${o.orderType}"`,
-      `"${o.status}"`,
-      `"${o.paymentStatus}"`,
-      `"${o.paymentMethod}"`,
-      o.grossAmount,
-      o.discountAmount,
-      o.shippingCost,
-      o.taxAmount,
-      o.netAmount,
-      o.amountPaid,
-      o.balanceDue,
-      o.grossProfit,
-      o.profitMarginPct,
-      o.totalUnits,
-      `"${o.courierName || ''}"`,
-      `"${o.trackingNumber || ''}"`,
-      `"${o.deliveryAddress?.state?.name || ''}"`,
-      `"${o.deliveryAddress?.city?.name || ''}"`,
-      `"${o.deliveryAddress?.postalCode || ''}"`,
-    ]);
+    const rows = orders.map((o) => {
+      const snap = (o.shippingAddressSnapshot as any) || null;
+      return [
+        `"${o.orderNumber}"`,
+        `"${new Date(o.orderDate).toISOString().split('T')[0]}"`,
+        `"${o.customer.customerCode}"`,
+        `"${o.customer.firstName} ${o.customer.lastName}"`,
+        `"${o.customer.mobile}"`,
+        `"${o.customer.email || ''}"`,
+        `"${o.channel.name}"`,
+        `"${o.orderType}"`,
+        `"${o.status}"`,
+        `"${o.paymentStatus}"`,
+        `"${o.paymentMethod}"`,
+        o.grossAmount,
+        o.discountAmount,
+        o.shippingCost,
+        o.taxAmount,
+        o.netAmount,
+        o.amountPaid,
+        o.balanceDue,
+        o.hasReliableCost ? o.grossProfit : 0,
+        o.hasReliableCost ? o.profitMarginPct : 0,
+        o.totalUnits,
+        `"${o.courierName || ''}"`,
+        `"${o.trackingNumber || ''}"`,
+        `"${snap?.stateName || o.deliveryAddress?.state?.name || ''}"`,
+        `"${snap?.cityName || o.deliveryAddress?.city?.name || ''}"`,
+        `"${snap?.postalCode || o.deliveryAddress?.postalCode || ''}"`,
+      ];
+    });
 
     return [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
   }

@@ -25,9 +25,6 @@ export class ProductsService {
     archivedProducts: number;
     totalSkus: number;
     productsWithoutPricing: number;
-    lowStockProducts: number | null;
-    outOfStockProducts: number;
-    inventoryTracked: boolean;
   }> {
     return this.http.get<{
       totalProducts: number;
@@ -37,9 +34,6 @@ export class ProductsService {
       archivedProducts: number;
       totalSkus: number;
       productsWithoutPricing: number;
-      lowStockProducts: number | null;
-      outOfStockProducts: number;
-      inventoryTracked: boolean;
     }>(`${this.apiUrl}/products/summary`);
   }
 

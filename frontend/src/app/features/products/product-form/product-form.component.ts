@@ -24,10 +24,6 @@ interface ProductVariantForm {
   taxRate: number | null;
   taxInclusive: boolean;
   discount: number;
-  openingStock: number;
-  reorderLevel: number;
-  warehouseLocation: string;
-  stockTrackingEnabled: boolean;
   isActive: boolean;
 }
 
@@ -56,9 +52,6 @@ interface ProductFormData {
   internalNotes: string;
   packerName: string;
   packerAddress: string;
-  batchTrackingEnabled: boolean;
-  manufacturingDateTracking: boolean;
-  expiryDateTracking: boolean;
   bestBeforeInformation: string;
   variants: ProductVariantForm[];
 }
@@ -173,7 +166,6 @@ export class ProductFormComponent implements OnInit {
       const payload = { ...variant };
       delete payload.id;
       if (variant.id) {
-        delete payload.openingStock;
         delete payload.purchaseCost;
       }
       return variant.id
@@ -254,9 +246,6 @@ export class ProductFormComponent implements OnInit {
       internalNotes: product.internalNotes || '',
       packerName: (product as ProductRecord & { packerName?: string }).packerName || '',
       packerAddress: (product as ProductRecord & { packerAddress?: string }).packerAddress || '',
-      batchTrackingEnabled: (product as ProductRecord & { batchTrackingEnabled?: boolean }).batchTrackingEnabled || false,
-      manufacturingDateTracking: (product as ProductRecord & { manufacturingDateTracking?: boolean }).manufacturingDateTracking || false,
-      expiryDateTracking: (product as ProductRecord & { expiryDateTracking?: boolean }).expiryDateTracking || false,
       bestBeforeInformation: (product as ProductRecord & { bestBeforeInformation?: string }).bestBeforeInformation || '',
       variants: product.variants.map((variant) => ({
         id: variant.id,
@@ -276,10 +265,6 @@ export class ProductFormComponent implements OnInit {
         taxRate: variant.taxRate ?? null,
         taxInclusive: variant.taxInclusive ?? false,
         discount: variant.discount ?? 0,
-        openingStock: variant.openingStock ?? 0,
-        reorderLevel: variant.reorderLevel ?? 0,
-        warehouseLocation: variant.warehouseLocation || '',
-        stockTrackingEnabled: variant.stockTrackingEnabled ?? true,
         isActive: variant.isActive,
       })),
     };
@@ -291,8 +276,7 @@ export class ProductFormComponent implements OnInit {
       mrp: null, sellingPrice: null, wholesalePrice: null,
       purchaseCost: null, manufacturingCost: null, packagingCost: null,
       labelCost: null, otherCosts: null, taxRate: null, taxInclusive: false,
-      discount: 0, openingStock: 0, reorderLevel: 0, warehouseLocation: '',
-      stockTrackingEnabled: true, isActive: true,
+      discount: 0, isActive: true,
     };
   }
 
@@ -304,8 +288,7 @@ export class ProductFormComponent implements OnInit {
       shelfLifeDays: null, countryOfOrigin: '', manufacturer: '', fssaiLicenseRef: '',
       allergenInformation: '', nutritionalInformation: '', dietaryInformation: '',
       internalNotes: '', packerName: '', packerAddress: '',
-      batchTrackingEnabled: false, manufacturingDateTracking: false,
-      expiryDateTracking: false, bestBeforeInformation: '',
+      bestBeforeInformation: '',
       variants: [this.emptyVariant()],
     };
   }

@@ -64,15 +64,6 @@ describe('ProductsService', () => {
             wholesalePrice: 350,
             taxRate: 5,
             taxInclusive: true,
-            reorderLevel: 5,
-            inventory: {
-              availableStock: 12,
-              reservedStock: 0,
-              damagedStock: 0,
-              reorderLevel: 5,
-              stockTrackingEnabled: true,
-              warehouseLocation: null,
-            },
             prices: [],
           },
         ],
@@ -91,8 +82,6 @@ describe('ProductsService', () => {
         wholesalePrice: 350,
         taxRate: 5,
         taxInclusive: true,
-        availableStock: 12,
-        stockTrackingEnabled: true,
       },
     ]);
   });

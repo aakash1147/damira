@@ -63,22 +63,10 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
     { module: 'ORDERS', action: 'CREATE', slug: 'ORDERS:CREATE', description: 'Create new customer orders' },
     { module: 'ORDERS', action: 'EDIT', slug: 'ORDERS:EDIT', description: 'Update order details and line items' },
     { module: 'ORDERS', action: 'UPDATE_STATUS', slug: 'ORDERS:UPDATE_STATUS', description: 'Transition order workflow status' },
-    { module: 'ORDERS', action: 'CANCEL', slug: 'ORDERS:CANCEL', description: 'Cancel orders and release stock' },
+    { module: 'ORDERS', action: 'CANCEL', slug: 'ORDERS:CANCEL', description: 'Cancel orders' },
     { module: 'ORDERS', action: 'PROCESS_RETURN', slug: 'ORDERS:PROCESS_RETURN', description: 'Process customer returns and refunds' },
     { module: 'ORDERS', action: 'RECORD_PAYMENT', slug: 'ORDERS:RECORD_PAYMENT', description: 'Record payments and reconcile COD' },
     { module: 'ORDERS', action: 'EXPORT', slug: 'ORDERS:EXPORT', description: 'Export orders and dispatch reports' },
-
-    // Stock & Inventory Management
-    { module: 'INVENTORY', action: 'VIEW', slug: 'INVENTORY:VIEW', description: 'View stock overview, SKU balances and reports' },
-    { module: 'INVENTORY', action: 'CREATE_ENTRY', slug: 'INVENTORY:CREATE_ENTRY', description: 'Create draft bulk stock entries' },
-    { module: 'INVENTORY', action: 'POST_ENTRY', slug: 'INVENTORY:POST_ENTRY', description: 'Post bulk stock entries to the inventory ledger' },
-    { module: 'INVENTORY', action: 'ADJUST', slug: 'INVENTORY:ADJUST', description: 'Perform individual and bulk stock adjustments' },
-    { module: 'INVENTORY', action: 'STOCK_COUNT', slug: 'INVENTORY:STOCK_COUNT', description: 'Conduct and approve physical stock counts' },
-    { module: 'INVENTORY', action: 'REVERSE', slug: 'INVENTORY:REVERSE', description: 'Reverse posted stock entries and movements' },
-    { module: 'INVENTORY', action: 'VIEW_MOVEMENTS', slug: 'INVENTORY:VIEW_MOVEMENTS', description: 'View stock movement audit ledger' },
-    { module: 'INVENTORY', action: 'IMPORT', slug: 'INVENTORY:IMPORT', description: 'Import stock quantities via CSV/Excel' },
-    { module: 'INVENTORY', action: 'EXPORT', slug: 'INVENTORY:EXPORT', description: 'Export stock reports and movement logs' },
-    { module: 'INVENTORY', action: 'MANAGE_WAREHOUSES', slug: 'INVENTORY:MANAGE_WAREHOUSES', description: 'Manage warehouses and stock transfers' },
 
     // Reports & Settings
     { module: 'REPORTS', action: 'VIEW', slug: 'REPORTS:VIEW', description: 'View business analytics and dashboard summaries' },
@@ -99,7 +87,7 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
   const rolesData = [
     { name: 'Super Administrator', slug: 'super-admin', description: 'Full unrestricted system access across all business modules' },
     { name: 'Administrator', slug: 'admin', description: 'Complete administrative access excluding root system destruction' },
-    { name: 'Operations Manager', slug: 'manager', description: 'Manages sales, customer accounts, orders, inventory and reports' },
+    { name: 'Operations Manager', slug: 'manager', description: 'Manages sales, customer accounts, orders and reports' },
     { name: 'Sales / Operations Staff', slug: 'employee', description: 'Basic operational data entry, order fulfillment and customer interaction' },
   ];
 
@@ -143,8 +131,7 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
     'EMPLOYEES:VIEW', 'REPORTS:VIEW', 'MASTER_DATA:VIEW',
     'ANALYTICS:VIEW_GEO', 'ANALYTICS:VIEW_FINANCIAL', 'ANALYTICS:VIEW_CUSTOMERS', 'ANALYTICS:VIEW_PRODUCTS', 'ANALYTICS:EXPORT',
     'PRODUCTS:VIEW', 'PRODUCTS:CREATE', 'PRODUCTS:EDIT', 'PRODUCTS:VIEW_PRICING', 'PRODUCTS:EXPORT',
-    'ORDERS:VIEW', 'ORDERS:CREATE', 'ORDERS:EDIT', 'ORDERS:UPDATE_STATUS', 'ORDERS:CANCEL', 'ORDERS:PROCESS_RETURN', 'ORDERS:RECORD_PAYMENT', 'ORDERS:EXPORT',
-    'INVENTORY:VIEW', 'INVENTORY:CREATE_ENTRY', 'INVENTORY:POST_ENTRY', 'INVENTORY:ADJUST', 'INVENTORY:STOCK_COUNT', 'INVENTORY:VIEW_MOVEMENTS', 'INVENTORY:IMPORT', 'INVENTORY:EXPORT'
+    'ORDERS:VIEW', 'ORDERS:CREATE', 'ORDERS:EDIT', 'ORDERS:UPDATE_STATUS', 'ORDERS:CANCEL', 'ORDERS:PROCESS_RETURN', 'ORDERS:RECORD_PAYMENT', 'ORDERS:EXPORT'
   ];
   for (const p of allPermissions.filter((perm) => managerSlugs.includes(perm.slug))) {
     await prisma.rolePermission.upsert({
@@ -157,8 +144,7 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
   // Employee permissions
   const employeeSlugs = [
     'CUSTOMERS:VIEW', 'CUSTOMERS:CREATE', 'PRODUCTS:VIEW',
-    'ORDERS:VIEW', 'ORDERS:CREATE', 'ORDERS:UPDATE_STATUS', 'ORDERS:RECORD_PAYMENT',
-    'INVENTORY:VIEW', 'INVENTORY:VIEW_MOVEMENTS'
+    'ORDERS:VIEW', 'ORDERS:CREATE', 'ORDERS:UPDATE_STATUS', 'ORDERS:RECORD_PAYMENT'
   ];
   for (const p of allPermissions.filter((perm) => employeeSlugs.includes(perm.slug))) {
     await prisma.rolePermission.upsert({
@@ -357,6 +343,8 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
     { name: 'Instagram Direct', code: 'INSTAGRAM', description: 'Social Commerce & Direct Messaging' },
     { name: 'WhatsApp Commerce', code: 'WHATSAPP', description: 'WhatsApp Business Catalog & Conversational Sales' },
     { name: 'Offline / Retail', code: 'OFFLINE', description: 'Physical Boutique & Retail Outlets' },
+    { name: 'Wholesale / Bulk Sales', code: 'BULK', description: 'Wholesale, Distributor & Bulk Trade Orders' },
+    { name: 'Other Channels', code: 'OTHER', description: 'Other Offline, Referral & Partner Channels' },
   ];
 
   for (const sc of salesChannelsData) {
@@ -388,22 +376,6 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
     });
   }
   console.log(`   Synced ${productCategoriesData.length} Product Categories.`);
-
-  // 10. DEFAULT WAREHOUSE
-  console.log('10. Seeding Default Warehouse...');
-  await prisma.warehouse.upsert({
-    where: { code: 'MAIN' },
-    update: { name: 'Main Warehouse (Delhi)', isDefault: true, isActive: true },
-    create: {
-      code: 'MAIN',
-      name: 'Main Warehouse (Delhi)',
-      city: 'New Delhi',
-      state: 'Delhi',
-      isDefault: true,
-      isActive: true,
-    },
-  });
-  console.log('   Synced default MAIN warehouse.');
 
   console.log(`======================================================`);
   console.log(`  Master Fixtures Seeded Successfully for [${dbLabel}]`);

@@ -1,0 +1,122 @@
+<div class="order-import-page">
+  <div class="page-header">
+    <div>
+      <div class="breadcrumb">
+        <a routerLink="/orders">Orders</a> / <span>Bulk Order Import</span>
+      </div>
+      <h1>Bulk Order Import (Excel / CSV)</h1>
+      <p>Import multi-channel, multi-product retail and wholesale orders with duplicate and SKU validation.</p>
+    </div>
+    <div class="header-actions">
+      <button mat-stroked-button type="button" (click)="downloadTemplate('xlsx')">
+        <mat-icon>download</mat-icon> Excel Template
+      </button>
+      <button mat-stroked-button type="button" (click)="downloadTemplate('csv')">
+        <mat-icon>description</mat-icon> CSV Template
+      </button>
+      <a mat-stroked-button routerLink="/orders">Back to Orders</a>
+    </div>
+  </div>
+
+  <mat-progress-bar mode="indeterminate" *ngIf="isLoading() || isImporting()"></mat-progress-bar>
+
+  <div class="card" *ngIf="currentStep() === 1">
+    <div class="dropzone" (click)="fileInput.click()">
+      <mat-icon class="upload-icon">cloud_upload</mat-icon>
+      <h2>Select Excel (.xlsx, .xls) or CSV (.csv) Order File</h2>
+      <p>Rows sharing the same External Order ID and Channel Code are grouped into one multi-SKU order.</p>
+      <input #fileInput type="file" accept=".xlsx,.xls,.csv" style="display: none" (change)="onFileSelected($event)" />
+    </div>
+    <ul class="rules-list">
+      <li><strong>Required columns:</strong> Channel Code, Customer Code / Mobile, SKU, Quantity.</li>
+      <li><strong>Duplicate protection:</strong> Matching Channel Code + External Order ID against existing orders is automatically blocked.</li>
+      <li><strong>Strict row validation:</strong> Invalid rows are reported individually and never silently skipped or partially imported.</li>
+    </ul>
+  </div>
+
+  <div class="card" *ngIf="currentStep() === 2">
+    <div class="stats-row">
+      <div class="stat"><span>Total Rows</span><strong>{{ totalRows() }}</strong></div>
+      <div class="stat"><span>Grouped Orders</span><strong>{{ totalOrders() }}</strong></div>
+      <div class="stat valid"><span>Valid Rows</span><strong>{{ validCount() }}</strong></div>
+      <div class="stat invalid"><span>Error Rows</span><strong>{{ errorCount() }}</strong></div>
+    </div>
+
+    <h3>Grouped Order Preview</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Order Group / Ext ID</th>
+            <th>Channel</th>
+            <th>Customer</th>
+            <th>SKUs</th>
+            <th>Units</th>
+            <th>Validation Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let grp of groupedOrders()">
+            <td>{{ grp.externalOrderId || grp.groupKey }}</td>
+            <td>{{ grp.channelCode }}</td>
+            <td>{{ grp.customerLabel }}</td>
+            <td>{{ grp.itemCount }}</td>
+            <td>{{ grp.totalUnits }}</td>
+            <td>
+              <span class="badge" [class.badge-ok]="grp.isValid" [class.badge-err]="!grp.isValid">
+                {{ grp.isValid ? 'Ready' : grp.errors.join('; ') }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="actions-bar">
+      <button mat-stroked-button type="button" (click)="resetWizard()">Cancel & Re-upload</button>
+      <button mat-flat-button color="primary" type="button" [disabled]="validCount() === 0 || isImporting()" (click)="confirmImport()">
+        Confirm & Import Valid Orders
+      </button>
+    </div>
+  </div>
+
+  <div class="card" *ngIf="currentStep() === 3 && importResult() as res">
+    <h2>Import Completed: {{ res.status }}</h2>
+    <div class="stats-row">
+      <div class="stat"><span>Total Rows</span><strong>{{ res.totalRecords }}</strong></div>
+      <div class="stat valid"><span>Imported Rows</span><strong>{{ res.successRecords }}</strong></div>
+      <div class="stat valid"><span>Orders Created</span><strong>{{ res.createdOrdersCount }}</strong></div>
+      <div class="stat invalid"><span>Failed Rows</span><strong>{{ res.failedRecords }}</strong></div>
+    </div>
+    <div class="actions-bar">
+      <button *ngIf="res.failedRecords > 0" mat-stroked-button color="warn" type="button" (click)="downloadErrorReport(res.importId)">
+        <mat-icon>download</mat-icon> Download Error Report (.xlsx)
+      </button>
+      <button mat-stroked-button type="button" (click)="resetWizard()">Import Another File</button>
+      <a mat-flat-button color="primary" routerLink="/orders">View Orders Register</a>
+    </div>
+  </div>
+
+  <div class="card history-card" *ngIf="importHistory().length">
+    <h3>Recent Bulk Order Imports</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Date</th><th>File</th><th>Status</th><th>Rows (OK / Fail)</th><th>Error Report</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let h of importHistory()">
+            <td>{{ h.createdAt | date:'medium' }}</td>
+            <td>{{ h.fileName }}</td>
+            <td>{{ h.status }}</td>
+            <td>{{ h.totalRecords }} ({{ h.successRecords }} / {{ h.failedRecords }})</td>
+            <td>
+              <button *ngIf="h.failedRecords > 0" mat-button color="warn" (click)="downloadErrorReport(h.id)">Download</button>
+              <span *ngIf="h.failedRecords === 0">—</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

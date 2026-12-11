@@ -10,6 +10,7 @@ import {
   DashboardCustomerSummary,
   DashboardEmployeeActivity,
   DashboardEmployeeSummary,
+  DashboardExecutiveSummary,
 } from '../../../core/models/dashboard.model';
 import { DashboardService } from '../../../core/services/dashboard.service';
 
@@ -31,14 +32,17 @@ export class DashboardComponent implements OnInit {
   private readonly dashboardService = inject(DashboardService);
   currentUser = this.authService.currentUser;
 
+  executiveSummary = signal<DashboardExecutiveSummary | null>(null);
   customerSummary = signal<DashboardCustomerSummary | null>(null);
   employeeSummary = signal<DashboardEmployeeSummary | null>(null);
   employeeActivities = signal<DashboardEmployeeActivity[]>([]);
 
+  executiveLoading = signal(true);
   customersLoading = signal(true);
   employeesLoading = signal(true);
   activitiesLoading = signal(true);
 
+  executiveError = signal<string | null>(null);
   customersError = signal<string | null>(null);
   employeesError = signal<string | null>(null);
   activitiesError = signal<string | null>(null);
@@ -48,16 +52,30 @@ export class DashboardComponent implements OnInit {
   }
 
   loadData(): void {
+    this.executiveSummary.set(null);
     this.customerSummary.set(null);
     this.employeeSummary.set(null);
     this.employeeActivities.set([]);
 
+    this.executiveLoading.set(true);
     this.customersLoading.set(true);
     this.employeesLoading.set(true);
     this.activitiesLoading.set(true);
+    this.executiveError.set(null);
     this.customersError.set(null);
     this.employeesError.set(null);
     this.activitiesError.set(null);
+
+    this.dashboardService.getExecutiveSummary().subscribe({
+      next: (summary) => {
+        this.executiveSummary.set(summary);
+        this.executiveLoading.set(false);
+      },
+      error: (error: HttpErrorResponse) => {
+        this.executiveError.set(this.getErrorMessage(error, 'executive KPIs'));
+        this.executiveLoading.set(false);
+      },
+    });
 
     this.dashboardService.getCustomerSummary().subscribe({
       next: (summary) => {
@@ -91,6 +109,17 @@ export class DashboardComponent implements OnInit {
         this.activitiesLoading.set(false);
       },
     });
+  }
+
+  channelSharePct(revenue: number): number {
+    const total = this.executiveSummary()?.channelPerformance.reduce((s, c) => s + c.revenue, 0) || 0;
+    return total > 0 ? Math.round((revenue / total) * 1000) / 10 : 0;
+  }
+
+  monthlyRevenuePct(revenue: number): number {
+    const series = this.executiveSummary()?.monthlySeries || [];
+    const max = Math.max(0, ...series.map((s) => s.revenue));
+    return max > 0 ? Math.round((revenue / max) * 100) : 0;
   }
 
   private getErrorMessage(error: HttpErrorResponse, section: string): string {

@@ -81,6 +81,7 @@ model Employee {
   reportingManager Employee?    @relation("ManagementHierarchy", fields: [reportingManagerId], references: [id], onDelete: SetNull)
   subordinates     Employee[]   @relation("ManagementHierarchy")
   userAccount      User?
+  assignedOrders   Order[]      @relation("OrderSalesEmployee")
 
   @@index([departmentId])
   @@index([designationId])
@@ -130,15 +131,11 @@ model User {
   productMedia       ProductMedia[]        @relation("ProductMediaUploadedBy")
   createdOrders      Order[]               @relation("OrderCreatedBy")
   recordedPayments   OrderPayment[]        @relation("PaymentRecordedBy")
+  recordedRefunds    OrderRefund[]         @relation("RefundRecordedBy")
+  generatedInvoices  OrderInvoice[]        @relation("InvoiceGeneratedBy")
   statusChanges      OrderStatusHistory[]  @relation("StatusChangedBy")
   processedReturns   OrderReturn[]         @relation("ReturnProcessedBy")
-  inventoryMovements InventoryMovement[]   @relation("InventoryMovementCreatedBy")
-  createdStockEntries  StockEntry[]        @relation("StockEntryCreatedBy")
-  postedStockEntries   StockEntry[]        @relation("StockEntryPostedBy")
-  reversedStockEntries StockEntry[]        @relation("StockEntryReversedBy")
-  createdStockCounts   StockCount[]        @relation("StockCountCreatedBy")
-  approvedStockCounts  StockCount[]        @relation("StockCountApprovedBy")
-  stockImports         StockImport[]       @relation("StockImportUploadedBy")
+  orderImports       OrderImport[]         @relation("OrderImportUploadedBy")
 
   @@index([status])
   @@index([isDeleted])
@@ -231,8 +228,9 @@ model Country {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  states    State[]
-  addresses CustomerAddress[]
+  states         State[]
+  addresses      CustomerAddress[]
+  ordersShipping Order[]           @relation("OrderShippingCountry")
 
   @@map("countries")
 }
@@ -247,9 +245,10 @@ model State {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  country   Country           @relation(fields: [countryId], references: [id], onDelete: Restrict)
-  cities    City[]
-  addresses CustomerAddress[]
+  country        Country           @relation(fields: [countryId], references: [id], onDelete: Restrict)
+  cities         City[]
+  addresses      CustomerAddress[]
+  ordersShipping Order[]           @relation("OrderShippingState")
 
   @@unique([countryId, name])
   @@unique([countryId, code])
@@ -265,8 +264,9 @@ model City {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  state     State             @relation(fields: [stateId], references: [id], onDelete: Restrict)
-  addresses CustomerAddress[]
+  state          State             @relation(fields: [stateId], references: [id], onDelete: Restrict)
+  addresses      CustomerAddress[]
+  ordersShipping Order[]           @relation("OrderShippingCity")
 
   @@unique([stateId, name])
   @@index([stateId])
@@ -485,10 +485,9 @@ model ProductCategory {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  parent      ProductCategory?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
-  children    ProductCategory[] @relation("CategoryHierarchy")
-  products    Product[]
-  stockCounts StockCount[]
+  parent   ProductCategory?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children ProductCategory[] @relation("CategoryHierarchy")
+  products Product[]
 
   @@index([parentId])
   @@index([sortOrder])
@@ -514,29 +513,27 @@ model Product {
   shelfLifeDays             Int?     @map("shelf_life_days")
   countryOfOrigin           String?  @map("country_of_origin")
   manufacturer              String?
-  fssaiLicenseRef           String?  @map("fssai_license_ref")
-  packerName                String?  @map("packer_name")
-  packerAddress             String?  @map("packer_address")
-  batchTrackingEnabled      Boolean  @default(false) @map("batch_tracking_enabled")
-  manufacturingDateTracking Boolean  @default(false) @map("manufacturing_date_tracking")
-  expiryDateTracking        Boolean  @default(false) @map("expiry_date_tracking")
-  bestBeforeInformation     String?  @map("best_before_information")
-  allergenInformation       String?  @map("allergen_information")
-  nutritionalInformation    String?  @map("nutritional_information")
-  dietaryInformation        String?  @map("dietary_information")
-  internalNotes             String?  @map("internal_notes")
-  basePrice                 Float    @default(0) @map("base_price")
-  costPrice                 Float    @default(0) @map("cost_price")
-  isActive                  Boolean  @default(true) @map("is_active")
-  isArchived                Boolean  @default(false) @map("is_archived")
-  createdAt                 DateTime @default(now()) @map("created_at")
-  updatedAt                 DateTime @updatedAt @map("updated_at")
+  fssaiLicenseRef        String? @map("fssai_license_ref")
+  packerName             String? @map("packer_name")
+  packerAddress          String? @map("packer_address")
+  bestBeforeInformation  String? @map("best_before_information")
+  allergenInformation    String? @map("allergen_information")
+  nutritionalInformation String? @map("nutritional_information")
+  dietaryInformation     String? @map("dietary_information")
+  internalNotes          String? @map("internal_notes")
+  basePrice              Float   @default(0) @map("base_price")
+  costPrice              Float   @default(0) @map("cost_price")
+  isActive               Boolean @default(true) @map("is_active")
+  isArchived             Boolean @default(false) @map("is_archived")
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
 
   category        ProductCategory         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   variants        ProductVariant[]
   attributes      ProductAttribute[]
   media           ProductMedia[]
   channelListings ProductChannelListing[]
+  orderItems      OrderItem[]
 
   @@index([categoryId])
   @@index([brand])
@@ -564,30 +561,19 @@ model ProductVariant {
   costPrice            Float    @default(0) @map("cost_price")
   manufacturingCost    Float    @default(0) @map("manufacturing_cost")
   packagingCost        Float    @default(0) @map("packaging_cost")
-  labelCost            Float    @default(0) @map("label_cost")
-  otherCosts           Float    @default(0) @map("other_costs")
-  discount             Float    @default(0)
-  openingStock         Int      @default(0) @map("opening_stock")
-  reorderLevel         Int      @default(0) @map("reorder_level")
-  warehouseLocation    String?  @map("warehouse_location")
-  stockTrackingEnabled Boolean  @default(true) @map("stock_tracking_enabled")
-  isActive             Boolean  @default(true) @map("is_active")
-  createdAt            DateTime @default(now()) @map("created_at")
-  updatedAt            DateTime @updatedAt @map("updated_at")
+  labelCost           Float    @default(0) @map("label_cost")
+  otherCosts          Float    @default(0) @map("other_costs")
+  discount            Float    @default(0)
+  isActive            Boolean  @default(true) @map("is_active")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
 
   product         Product                        @relation(fields: [productId], references: [id], onDelete: Cascade)
   orderItems      OrderItem[]
   attributeValues ProductVariantAttributeValue[]
   prices          ProductVariantPrice[]
   media           ProductMedia[]
-  reservations      InventoryReservation[]
-  inventory         ProductVariantInventory?
-  warehouseBalances WarehouseStockBalance[]
-  batches           StockBatch[]
-  movements         InventoryMovement[]
-  stockEntryItems   StockEntryItem[]
-  stockCountItems   StockCountItem[]
-  channelListings   ProductChannelListing[]
+  channelListings ProductChannelListing[]
 
   @@index([productId])
   @@index([isActive])
@@ -624,84 +610,6 @@ model ProductVariantAttributeValue {
   @@unique([variantId, attributeId])
   @@index([attributeId])
   @@map("product_variant_attribute_values")
-}
-
-model ProductVariantInventory {
-  id                   String   @id @default(uuid())
-  variantId            String   @unique @map("variant_id")
-  onHandStock          Int      @default(0) @map("on_hand_stock")
-  availableStock       Int      @default(0) @map("available_stock")
-  reservedStock        Int      @default(0) @map("reserved_stock")
-  damagedStock         Int      @default(0) @map("damaged_stock")
-  expiredStock         Int      @default(0) @map("expired_stock")
-  reorderLevel         Int      @default(0) @map("reorder_level")
-  warehouseLocation    String?  @map("warehouse_location")
-  stockTrackingEnabled Boolean  @default(true) @map("stock_tracking_enabled")
-  createdAt            DateTime @default(now()) @map("created_at")
-  updatedAt            DateTime @updatedAt @map("updated_at")
-
-  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
-
-  @@index([availableStock])
-  @@index([onHandStock])
-  @@map("product_variant_inventory")
-}
-
-enum InventoryMovementType {
-  OPENING_STOCK
-  PURCHASE
-  PURCHASE_RECEIPT
-  PRODUCTION
-  SALE
-  ORDER_DISPATCH
-  SALE_REVERSAL
-  ORDER_CANCELLATION
-  CUSTOMER_RETURN
-  ADJUSTMENT
-  DAMAGE
-  EXPIRED
-  TRANSFER
-  TRANSFER_IN
-  TRANSFER_OUT
-  REVERSAL
-}
-
-model InventoryMovement {
-  id                 String                @id @default(uuid())
-  referenceNumber    String?               @map("reference_number")
-  variantId          String                @map("variant_id")
-  warehouseId        String?               @map("warehouse_id")
-  batchId            String?               @map("batch_id")
-  stockEntryId       String?               @map("stock_entry_id")
-  reversedMovementId String?               @map("reversed_movement_id")
-  movementType       InventoryMovementType @map("movement_type")
-  quantity           Int
-  previousQuantity   Int                   @default(0) @map("previous_quantity")
-  newQuantity        Int                   @default(0) @map("new_quantity")
-  balanceAfter       Int                   @map("balance_after")
-  referenceType      String?               @map("reference_type")
-  referenceId        String?               @map("reference_id")
-  reason             String?
-  notes              String?               @db.Text
-  createdById        String?               @map("created_by_id")
-  createdAt          DateTime              @default(now()) @map("created_at")
-
-  variant          ProductVariant      @relation(fields: [variantId], references: [id], onDelete: Restrict)
-  warehouse        Warehouse?          @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
-  batch            StockBatch?         @relation(fields: [batchId], references: [id], onDelete: SetNull)
-  stockEntry       StockEntry?         @relation(fields: [stockEntryId], references: [id], onDelete: SetNull)
-  reversedMovement InventoryMovement?  @relation("MovementReversal", fields: [reversedMovementId], references: [id], onDelete: SetNull)
-  reversals        InventoryMovement[] @relation("MovementReversal")
-  createdBy        User?               @relation("InventoryMovementCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-
-  @@index([variantId, createdAt])
-  @@index([warehouseId, createdAt])
-  @@index([batchId])
-  @@index([stockEntryId])
-  @@index([referenceNumber])
-  @@index([movementType, createdAt])
-  @@index([referenceType, referenceId])
-  @@map("inventory_movements")
 }
 
 model ProductChannelListing {
@@ -804,14 +712,17 @@ model SalesChannel {
 enum OrderStatus {
   DRAFT
   NEW
+  PENDING_CONFIRMATION
   CONFIRMED
   PROCESSING
   PACKED
+  DISPATCHED
   SHIPPED
   PARTIALLY_DELIVERED
   DELIVERED
   CANCELLED
   RETURN_REQUESTED
+  PARTIALLY_RETURNED
   RETURNED
   PARTIALLY_REFUNDED
   REFUNDED
@@ -819,7 +730,12 @@ enum OrderStatus {
 
 enum OrderType {
   RETAIL
+  WHOLESALE
   WHOLESALE_BULK
+  BULK
+  CORPORATE
+  SAMPLE
+  REPLACEMENT
   MARKETPLACE
   WEBSITE
   MANUAL
@@ -844,45 +760,49 @@ enum PaymentMethod {
   OTHER
 }
 
-enum StockReservationStatus {
-  RESERVED
-  FULFILLED
-  RELEASED
-  CANCELLED
-}
-
 model Order {
-  id                String        @id @default(uuid())
-  orderNumber       String        @unique @map("order_number")
-  externalOrderId   String?       @map("external_order_id")
-  customerId        String        @map("customer_id")
-  deliveryAddressId String?       @map("delivery_address_id")
-  billingAddressId  String?       @map("billing_address_id")
-  channelId         String        @map("channel_id")
-  orderType         OrderType     @default(RETAIL) @map("order_type")
-  status            OrderStatus   @default(CONFIRMED)
-  paymentStatus     PaymentStatus @default(UNPAID) @map("payment_status")
-  paymentMethod     PaymentMethod @default(COD) @map("payment_method")
-  orderDate         DateTime      @default(now()) @map("order_date")
-  dueDate           DateTime?     @map("due_date")
+  id                      String        @id @default(uuid())
+  orderNumber             String        @unique @map("order_number")
+  externalOrderId         String?       @map("external_order_id")
+  customerId              String        @map("customer_id")
+  deliveryAddressId       String?       @map("delivery_address_id")
+  billingAddressId        String?       @map("billing_address_id")
+  channelId               String        @map("channel_id")
+  salesEmployeeId         String?       @map("sales_employee_id")
+  orderType               OrderType     @default(RETAIL) @map("order_type")
+  status                  OrderStatus   @default(CONFIRMED)
+  paymentStatus           PaymentStatus @default(UNPAID) @map("payment_status")
+  paymentMethod           PaymentMethod @default(COD) @map("payment_method")
+  orderDate               DateTime      @default(now()) @map("order_date")
+  dueDate                 DateTime?     @map("due_date")
+
+  // Historical Geography & Address Snapshots (Immutable for Analytics & Invoices)
+  billingAddressSnapshot  Json?   @map("billing_address_snapshot")
+  shippingAddressSnapshot Json?   @map("shipping_address_snapshot")
+  shippingCountryId       String? @map("shipping_country_id")
+  shippingStateId         String? @map("shipping_state_id")
+  shippingCityId          String? @map("shipping_city_id")
+  shippingPostalCode      String? @map("shipping_postal_code")
+  importBatchId           String? @map("import_batch_id")
 
   // Financial breakdown
-  grossAmount     Float @default(0) @map("gross_amount")
-  discountAmount  Float @default(0) @map("discount_amount")
-  taxAmount       Float @default(0) @map("tax_amount")
-  shippingCost    Float @default(0) @map("shipping_cost")
-  packagingCost   Float @default(0) @map("packaging_cost")
-  allocatedCost   Float @default(0) @map("allocated_cost")
-  productCost     Float @default(0) @map("product_cost")
-  marketplaceFee  Float @default(0) @map("marketplace_fee")
-  gatewayFee      Float @default(0) @map("gateway_fee")
-  refundAmount    Float @default(0) @map("refund_amount")
-  netAmount       Float @default(0) @map("net_amount")
-  amountPaid      Float @default(0) @map("amount_paid")
-  balanceDue      Float @default(0) @map("balance_due")
-  grossProfit     Float @default(0) @map("gross_profit")
-  profitMarginPct Float @default(0) @map("profit_margin_pct")
-  totalUnits      Int   @default(1) @map("total_units")
+  grossAmount     Float   @default(0) @map("gross_amount")
+  discountAmount  Float   @default(0) @map("discount_amount")
+  taxAmount       Float   @default(0) @map("tax_amount")
+  shippingCost    Float   @default(0) @map("shipping_cost")
+  packagingCost   Float   @default(0) @map("packaging_cost")
+  allocatedCost   Float   @default(0) @map("allocated_cost")
+  productCost     Float   @default(0) @map("product_cost")
+  hasReliableCost Boolean @default(false) @map("has_reliable_cost")
+  marketplaceFee  Float   @default(0) @map("marketplace_fee")
+  gatewayFee      Float   @default(0) @map("gateway_fee")
+  refundAmount    Float   @default(0) @map("refund_amount")
+  netAmount       Float   @default(0) @map("net_amount")
+  amountPaid      Float   @default(0) @map("amount_paid")
+  balanceDue      Float   @default(0) @map("balance_due")
+  grossProfit     Float   @default(0) @map("gross_profit")
+  profitMarginPct Float   @default(0) @map("profit_margin_pct")
+  totalUnits      Int     @default(1) @map("total_units")
 
   // Logistics & fulfillment
   shippingMethod String?   @map("shipping_method")
@@ -900,48 +820,64 @@ model Order {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  customer        Customer               @relation(fields: [customerId], references: [id], onDelete: Restrict)
-  deliveryAddress CustomerAddress?       @relation("OrderDeliveryAddress", fields: [deliveryAddressId], references: [id], onDelete: SetNull)
-  billingAddress  CustomerAddress?       @relation("OrderBillingAddress", fields: [billingAddressId], references: [id], onDelete: SetNull)
-  channel         SalesChannel           @relation(fields: [channelId], references: [id], onDelete: Restrict)
-  createdBy       User?                  @relation("OrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  customer        Customer             @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  deliveryAddress CustomerAddress?     @relation("OrderDeliveryAddress", fields: [deliveryAddressId], references: [id], onDelete: SetNull)
+  billingAddress  CustomerAddress?     @relation("OrderBillingAddress", fields: [billingAddressId], references: [id], onDelete: SetNull)
+  channel         SalesChannel         @relation(fields: [channelId], references: [id], onDelete: Restrict)
+  salesEmployee   Employee?            @relation("OrderSalesEmployee", fields: [salesEmployeeId], references: [id], onDelete: SetNull)
+  shippingCountry Country?             @relation("OrderShippingCountry", fields: [shippingCountryId], references: [id], onDelete: SetNull)
+  shippingState   State?               @relation("OrderShippingState", fields: [shippingStateId], references: [id], onDelete: SetNull)
+  shippingCity    City?                @relation("OrderShippingCity", fields: [shippingCityId], references: [id], onDelete: SetNull)
+  createdBy       User?                @relation("OrderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   items           OrderItem[]
   payments        OrderPayment[]
+  refunds         OrderRefund[]
+  invoice         OrderInvoice?
   statusHistory   OrderStatusHistory[]
-  reservations    InventoryReservation[]
   returns         OrderReturn[]
 
   @@index([customerId])
   @@index([deliveryAddressId])
   @@index([channelId])
+  @@index([salesEmployeeId])
+  @@index([shippingStateId])
+  @@index([shippingCityId])
+  @@index([shippingPostalCode])
   @@index([status])
   @@index([paymentStatus])
   @@index([orderType])
   @@index([orderDate])
   @@index([externalOrderId])
+  @@index([channelId, externalOrderId])
   @@map("orders")
 }
 
 model OrderItem {
-  id         String   @id @default(uuid())
-  orderId    String   @map("order_id")
-  variantId  String   @map("variant_id")
-  quantity   Int      @default(1)
-  unitPrice  Float    @default(0) @map("unit_price")
-  unitCost   Float    @default(0) @map("unit_cost")
-  taxRate    Float    @default(0) @map("tax_rate")
-  taxAmount  Float    @default(0) @map("tax_amount")
-  discount   Float    @default(0)
-  totalPrice Float    @default(0) @map("total_price")
-  totalCost  Float    @default(0) @map("total_cost")
-  netPrice   Float    @default(0) @map("net_price")
-  notes      String?
-  createdAt  DateTime @default(now()) @map("created_at")
+  id                  String   @id @default(uuid())
+  orderId             String   @map("order_id")
+  productId           String?  @map("product_id")
+  variantId           String   @map("variant_id")
+  productNameSnapshot String?  @map("product_name_snapshot")
+  skuSnapshot         String?  @map("sku_snapshot")
+  variantNameSnapshot String?  @map("variant_name_snapshot")
+  quantity            Int      @default(1)
+  unitPrice           Float    @default(0) @map("unit_price")
+  unitCost            Float    @default(0) @map("unit_cost")
+  taxRate             Float    @default(0) @map("tax_rate")
+  taxAmount           Float    @default(0) @map("tax_amount")
+  discount            Float    @default(0)
+  totalPrice          Float    @default(0) @map("total_price")
+  totalCost           Float    @default(0) @map("total_cost")
+  netPrice            Float    @default(0) @map("net_price")
+  notes               String?
+  createdAt           DateTime @default(now()) @map("created_at")
 
   order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
   variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
 
   @@index([orderId])
+  @@index([productId])
   @@index([variantId])
   @@map("order_items")
 }
@@ -986,38 +922,17 @@ model OrderStatusHistory {
   @@map("order_status_history")
 }
 
-model InventoryReservation {
-  id          String                 @id @default(uuid())
-  orderId     String                 @map("order_id")
-  variantId   String                 @map("variant_id")
-  quantity    Int
-  status      StockReservationStatus @default(RESERVED)
-  reservedAt  DateTime               @default(now()) @map("reserved_at")
-  fulfilledAt DateTime?              @map("fulfilled_at")
-  releasedAt  DateTime?              @map("released_at")
-  notes       String?
-
-  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
-
-  @@index([orderId])
-  @@index([variantId])
-  @@index([status])
-  @@map("inventory_reservations")
-}
-
 model OrderReturn {
-  id              String   @id @default(uuid())
-  orderId         String   @map("order_id")
-  returnNumber    String   @unique @map("return_number")
-  reason          String
-  status          String   @default("PENDING") // PENDING, INSPECTED, RESTOCKED, REJECTED
-  refundAmount    Float    @default(0) @map("refund_amount")
-  restockApproved Boolean  @default(false) @map("restock_approved")
-  notes           String?
-  processedById   String?  @map("processed_by_id")
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
+  id            String   @id @default(uuid())
+  orderId       String   @map("order_id")
+  returnNumber  String   @unique @map("return_number")
+  reason        String
+  status        String   @default("RECORDED")
+  refundAmount  Float    @default(0) @map("refund_amount")
+  notes         String?
+  processedById String?  @map("processed_by_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
 
   order       Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
   processedBy User? @relation("ReturnProcessedBy", fields: [processedById], references: [id], onDelete: SetNull)
@@ -1026,258 +941,77 @@ model OrderReturn {
   @@map("order_returns")
 }
 
-// -------------------------------------------------------------
-// 8. STOCK MANAGEMENT, WAREHOUSES, BATCHES & STOCK COUNTS
-// -------------------------------------------------------------
-
-model Warehouse {
-  id          String   @id @default(uuid())
-  code        String   @unique
-  name        String
-  address     String?
-  city        String?
-  state       String?
-  isDefault   Boolean  @default(false) @map("is_default")
-  isActive    Boolean  @default(true) @map("is_active")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-
-  balances            WarehouseStockBalance[]
-  batches             StockBatch[]
-  movements           InventoryMovement[]
-  stockEntries        StockEntry[]            @relation("StockEntryWarehouse")
-  targetStockEntries  StockEntry[]            @relation("StockEntryTargetWarehouse")
-  stockCounts         StockCount[]
-  stockImports        StockImport[]
-
-  @@index([isActive])
-  @@map("warehouses")
-}
-
-model WarehouseStockBalance {
-  id                String   @id @default(uuid())
-  variantId         String   @map("variant_id")
-  warehouseId       String   @map("warehouse_id")
-  onHandQuantity    Int      @default(0) @map("on_hand_quantity")
-  reservedQuantity  Int      @default(0) @map("reserved_quantity")
-  availableQuantity Int      @default(0) @map("available_quantity")
-  damagedQuantity   Int      @default(0) @map("damaged_quantity")
-  expiredQuantity   Int      @default(0) @map("expired_quantity")
-  reorderLevel      Int      @default(0) @map("reorder_level")
-  updatedAt         DateTime @updatedAt @map("updated_at")
-
-  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
-  warehouse Warehouse      @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
-
-  @@unique([variantId, warehouseId])
-  @@index([warehouseId])
-  @@index([availableQuantity])
-  @@map("warehouse_stock_balances")
-}
-
-enum StockBatchStatus {
-  ACTIVE
-  QUARANTINE
-  EXPIRED
-  DEPLETED
-}
-
-model StockBatch {
-  id                String           @id @default(uuid())
-  variantId         String           @map("variant_id")
-  warehouseId       String           @map("warehouse_id")
-  batchNumber       String           @map("batch_number")
-  manufacturingDate DateTime?        @map("manufacturing_date")
-  expiryDate        DateTime?        @map("expiry_date")
-  bestBeforeDate    DateTime?        @map("best_before_date")
-  initialQuantity   Int              @default(0) @map("initial_quantity")
-  onHandQuantity    Int              @default(0) @map("on_hand_quantity")
-  reservedQuantity  Int              @default(0) @map("reserved_quantity")
-  availableQuantity Int              @default(0) @map("available_quantity")
-  damagedQuantity   Int              @default(0) @map("damaged_quantity")
-  expiredQuantity   Int              @default(0) @map("expired_quantity")
-  status            StockBatchStatus @default(ACTIVE)
-  notes             String?          @db.Text
-  createdAt         DateTime         @default(now()) @map("created_at")
-  updatedAt         DateTime         @updatedAt @map("updated_at")
-
-  variant         ProductVariant      @relation(fields: [variantId], references: [id], onDelete: Restrict)
-  warehouse       Warehouse           @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
-  movements       InventoryMovement[]
-  stockEntryItems StockEntryItem[]
-  stockCountItems StockCountItem[]
-
-  @@unique([variantId, warehouseId, batchNumber])
-  @@index([expiryDate])
-  @@index([variantId, status])
-  @@map("stock_batches")
-}
-
-enum StockEntryType {
-  OPENING_STOCK
-  PURCHASE_STOCK
-  PRODUCTION_STOCK
-  STOCK_ADJUSTMENT
-  CUSTOMER_RETURN
-  OTHER_ADDITION
-  DAMAGED_STOCK
-  EXPIRED_STOCK
-  WAREHOUSE_TRANSFER
-}
-
-enum StockEntryStatus {
-  DRAFT
-  POSTED
-  REVERSED
-  CANCELLED
-}
-
-enum StockAdjustmentMode {
-  SET_ACTUAL
-  DELTA
-}
-
-model StockEntry {
-  id                String           @id @default(uuid())
-  referenceNumber   String           @unique @map("reference_number")
-  entryType         StockEntryType   @map("entry_type")
-  status            StockEntryStatus @default(DRAFT)
-  entryDate         DateTime         @default(now()) @map("entry_date")
-  warehouseId       String           @map("warehouse_id")
-  targetWarehouseId String?          @map("target_warehouse_id")
-  supplierName      String?          @map("supplier_name")
-  externalReference String?          @map("external_reference")
-  notes             String?          @db.Text
-  idempotencyKey    String?          @unique @map("idempotency_key")
-  createdById       String?          @map("created_by_id")
-  postedById        String?          @map("posted_by_id")
-  postedAt          DateTime?        @map("posted_at")
-  reversedById      String?          @map("reversed_by_id")
-  reversedAt        DateTime?        @map("reversed_at")
-  reversalReason    String?          @map("reversal_reason")
-  createdAt         DateTime         @default(now()) @map("created_at")
-  updatedAt         DateTime         @updatedAt @map("updated_at")
-
-  warehouse       Warehouse           @relation("StockEntryWarehouse", fields: [warehouseId], references: [id], onDelete: Restrict)
-  targetWarehouse Warehouse?          @relation("StockEntryTargetWarehouse", fields: [targetWarehouseId], references: [id], onDelete: SetNull)
-  createdBy       User?               @relation("StockEntryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  postedBy        User?               @relation("StockEntryPostedBy", fields: [postedById], references: [id], onDelete: SetNull)
-  reversedBy      User?               @relation("StockEntryReversedBy", fields: [reversedById], references: [id], onDelete: SetNull)
-  items           StockEntryItem[]
-  movements       InventoryMovement[]
-
-  @@index([entryType, status])
-  @@index([entryDate])
-  @@index([warehouseId])
-  @@map("stock_entries")
-}
-
-model StockEntryItem {
-  id                String              @id @default(uuid())
-  stockEntryId      String              @map("stock_entry_id")
-  variantId         String              @map("variant_id")
-  adjustmentMode    StockAdjustmentMode @default(SET_ACTUAL) @map("adjustment_mode")
-  enteredQuantity   Int                 @map("entered_quantity")
-  previousQuantity  Int                 @default(0) @map("previous_quantity")
-  quantityChange    Int                 @default(0) @map("quantity_change")
-  newQuantity       Int                 @default(0) @map("new_quantity")
-  reason            String?
-  notes             String?             @db.Text
-  batchId           String?             @map("batch_id")
-  batchNumber       String?             @map("batch_number")
-  manufacturingDate DateTime?           @map("manufacturing_date")
-  expiryDate        DateTime?           @map("expiry_date")
-  bestBeforeDate    DateTime?           @map("best_before_date")
-  unitCost          Float?              @map("unit_cost")
-
-  stockEntry StockEntry     @relation(fields: [stockEntryId], references: [id], onDelete: Cascade)
-  variant    ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
-  batch      StockBatch?    @relation(fields: [batchId], references: [id], onDelete: SetNull)
-
-  @@index([stockEntryId])
-  @@index([variantId])
-  @@map("stock_entry_items")
-}
-
-enum StockCountStatus {
-  DRAFT
-  IN_PROGRESS
-  SUBMITTED
-  APPROVED
-  CANCELLED
-}
-
-model StockCount {
-  id                 String           @id @default(uuid())
-  countNumber        String           @unique @map("count_number")
-  title              String
-  warehouseId        String           @map("warehouse_id")
-  categoryId         String?          @map("category_id")
-  status             StockCountStatus @default(DRAFT)
-  countDate          DateTime         @default(now()) @map("count_date")
-  notes              String?          @db.Text
-  postedStockEntryId String?          @map("posted_stock_entry_id")
-  createdById        String?          @map("created_by_id")
-  approvedById       String?          @map("approved_by_id")
-  approvedAt         DateTime?        @map("approved_at")
-  createdAt          DateTime         @default(now()) @map("created_at")
-  updatedAt          DateTime         @updatedAt @map("updated_at")
-
-  warehouse  Warehouse        @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
-  category   ProductCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  createdBy  User?            @relation("StockCountCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  approvedBy User?            @relation("StockCountApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
-  items      StockCountItem[]
-
-  @@index([status])
-  @@index([warehouseId])
-  @@map("stock_counts")
-}
-
-model StockCountItem {
-  id           String  @id @default(uuid())
-  stockCountId String  @map("stock_count_id")
-  variantId    String  @map("variant_id")
-  batchId      String? @map("batch_id")
-  systemStock  Int     @map("system_stock")
-  countedStock Int?    @map("counted_stock")
-  variance     Int     @default(0)
+model OrderRefund {
+  id           String        @id @default(uuid())
+  refundNumber String        @unique @map("refund_number")
+  orderId      String        @map("order_id")
+  amount       Float
+  refundMethod PaymentMethod @default(BANK_TRANSFER) @map("refund_method")
+  refundRef    String?       @map("refund_ref")
+  reason       String
   notes        String?
+  refundedAt   DateTime      @default(now()) @map("refunded_at")
+  recordedById String?       @map("recorded_by_id")
+  createdAt    DateTime      @default(now()) @map("created_at")
 
-  stockCount StockCount     @relation(fields: [stockCountId], references: [id], onDelete: Cascade)
-  variant    ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
-  batch      StockBatch?    @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  order      Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  recordedBy User? @relation("RefundRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
 
-  @@unique([stockCountId, variantId])
-  @@index([stockCountId])
-  @@map("stock_count_items")
+  @@index([orderId])
+  @@map("order_refunds")
 }
 
-model StockImport {
+model OrderInvoice {
+  id                     String   @id @default(uuid())
+  invoiceNumber          String   @unique @map("invoice_number")
+  orderId                String   @unique @map("order_id")
+  invoiceDate            DateTime @default(now()) @map("invoice_date")
+  customerNameSnapshot   String   @map("customer_name_snapshot")
+  customerEmailSnapshot  String?  @map("customer_email_snapshot")
+  customerMobileSnapshot String?  @map("customer_mobile_snapshot")
+  billingAddressSnapshot Json?    @map("billing_address_snapshot")
+  shippingAddressSnapshot Json?   @map("shipping_address_snapshot")
+  itemsSnapshot          Json     @map("items_snapshot")
+  subtotal               Float    @default(0)
+  discountAmount         Float    @default(0) @map("discount_amount")
+  taxAmount              Float    @default(0) @map("tax_amount")
+  shippingCost           Float    @default(0) @map("shipping_cost")
+  grandTotal             Float    @default(0) @map("grand_total")
+  notes                  String?
+  generatedById          String?  @map("generated_by_id")
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  order       Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  generatedBy User? @relation("InvoiceGeneratedBy", fields: [generatedById], references: [id], onDelete: SetNull)
+
+  @@index([invoiceDate])
+  @@map("order_invoices")
+}
+
+model OrderImport {
   id             String       @id @default(uuid())
   fileName       String       @map("file_name")
   fileSize       Int          @map("file_size")
   fileFormat     String       @map("file_format")
-  warehouseId    String?      @map("warehouse_id")
   status         ImportStatus @default(PENDING)
   totalRecords   Int          @default(0) @map("total_records")
   successRecords Int          @default(0) @map("success_records")
   failedRecords  Int          @default(0) @map("failed_records")
-  stockEntryId   String?      @map("stock_entry_id")
+  errorReportUrl String?      @map("error_report_url")
   uploadedById   String       @map("uploaded_by_id")
   createdAt      DateTime     @default(now()) @map("created_at")
   completedAt    DateTime?    @map("completed_at")
 
-  warehouse  Warehouse?         @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
-  uploadedBy User               @relation("StockImportUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
-  errors     StockImportError[]
+  uploadedBy User               @relation("OrderImportUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+  errors     OrderImportError[]
 
   @@index([uploadedById])
   @@index([status])
-  @@map("stock_imports")
+  @@map("order_imports")
 }
 
-model StockImportError {
+model OrderImportError {
   id          String   @id @default(uuid())
   importId    String   @map("import_id")
   rowNumber   Int      @map("row_number")
@@ -1286,8 +1020,8 @@ model StockImportError {
   errorReason String   @map("error_reason")
   createdAt   DateTime @default(now()) @map("created_at")
 
-  import StockImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+  import OrderImport @relation(fields: [importId], references: [id], onDelete: Cascade)
 
   @@index([importId])
-  @@map("stock_import_errors")
+  @@map("order_import_errors")
 }

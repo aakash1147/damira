@@ -68,10 +68,14 @@ async function bootstrap() {
     .addTag('Roles & Permissions', 'RBAC matrix, role creation, and permission queries')
     .addTag('Customers', 'CRM profiles, customer classification, and search')
     .addTag('Customer Addresses', 'Multi-address management per customer')
-    .addTag('Customer Import', 'Bulk CSV/Excel import with error reporting')
+    .addTag('Customer Import', 'Bulk CSV/Excel customer import with error reporting')
+    .addTag('Products and SKUs', 'Simplified commercial product catalogue, variants, and pricing')
+    .addTag('Order Management System (OMS)', 'Commercial orders, payments, refunds, invoices, and lifecycle')
+    .addTag('Order Bulk Import', 'Bulk CSV/Excel order import with duplicate & SKU validation')
+    .addTag('Market Intelligence', 'Geographical sales analytics across states, cities, and pincodes')
     .addTag('Master Data', 'Geographical and system master classifications')
     .addTag('Audit Logs', 'System activity and data modification audit trail')
-    .addTag('Dashboard', 'Executive summaries and business metrics')
+    .addTag('Dashboard', 'Executive summaries and database-connected business metrics')
     .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);

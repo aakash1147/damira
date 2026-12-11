@@ -23,8 +23,6 @@ export interface ProductListItem {
   totalSkus: number;
   priceRange: { min: number; max: number } | null;
   variants?: ProductVariantSummary[];
-  availableStock?: number;
-  stockStatus?: 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 }
 
 export interface ProductVariantSummary {
@@ -35,8 +33,6 @@ export interface ProductVariantSummary {
   wholesalePrice?: number;
   taxRate?: number | null;
   taxInclusive?: boolean;
-  availableStock: number | null;
-  stockTrackingEnabled: boolean;
 }
 
 export interface ProductVariant {
@@ -59,10 +55,6 @@ export interface ProductVariant {
   labelCost?: number;
   otherCosts?: number;
   discount?: number;
-  openingStock?: number;
-  reorderLevel?: number;
-  warehouseLocation?: string | null;
-  stockTrackingEnabled?: boolean;
   isActive: boolean;
   attributeValues: { id: string; value: string; attribute: { id: string; name: string; code: string } }[];
 }
@@ -115,7 +107,6 @@ export interface ProductQuery {
   categoryId?: string;
   status?: 'ACTIVE' | 'INACTIVE' | 'ARCHIVED';
   brand?: string;
-  stock?: 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
   sortBy?: 'name' | 'createdAt';
   sortOrder?: 'asc' | 'desc';
 }

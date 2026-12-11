@@ -314,4 +314,26 @@
       font-size: 0.75rem;
       color: var(--damira-text-muted);
     }
+
+    .mini-table {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      margin-bottom: 1rem;
+    }
+
+    .mini-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      padding: 0.45rem 0.65rem;
+      background: #f8fafc;
+      border-radius: 8px;
+      border: 1px solid var(--damira-border);
+
+      small {
+        color: var(--damira-text-muted);
+      }
+    }
   

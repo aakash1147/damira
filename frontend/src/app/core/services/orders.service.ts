@@ -94,11 +94,31 @@ export class OrdersService {
     dto: {
       reason: string;
       refundAmount: number;
-      restockApproved?: boolean;
       notes?: string;
     },
   ): Observable<unknown> {
     return this.http.post(`${this.API_URL}/${id}/returns`, dto);
+  }
+
+  recordRefund(
+    id: string,
+    dto: {
+      amount: number;
+      refundMethod: PaymentMethod;
+      refundRef?: string;
+      reason: string;
+      notes?: string;
+    },
+  ): Observable<OrderDetail> {
+    return this.http.post<OrderDetail>(`${this.API_URL}/${id}/refunds`, dto);
+  }
+
+  generateInvoice(id: string, notes?: string): Observable<unknown> {
+    return this.http.post(`${this.API_URL}/${id}/invoice`, { notes });
+  }
+
+  getInvoice(id: string): Observable<unknown> {
+    return this.http.get(`${this.API_URL}/${id}/invoice`);
   }
 
   getCustomerOrderHistory(customerId: string): Observable<CustomerOrderHistoryResponse> {

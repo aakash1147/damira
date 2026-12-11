@@ -20,6 +20,11 @@
         Export Excel
       </button>
 
+      <button mat-stroked-button class="action-btn" routerLink="/orders/import" *appHasPermission="{ module: 'ORDERS', action: 'CREATE' }">
+        <mat-icon>upload_file</mat-icon>
+        Bulk Import Orders
+      </button>
+
       <button mat-flat-button color="primary" class="create-order-btn" routerLink="/orders/new">
         <mat-icon>add_shopping_cart</mat-icon>
         + Create New Order
@@ -53,7 +58,7 @@
 
     <div class="kpi-card" (click)="filterByQuickStatus('PROCESSING')">
       <div class="kpi-icon-wrap info">
-        <mat-icon>inventory_2</mat-icon>
+        <mat-icon>shopping_bag</mat-icon>
       </div>
       <div class="kpi-content">
         <span class="kpi-label">Processing & Packed</span>
@@ -159,7 +164,12 @@
         <mat-select formControlName="orderType" (selectionChange)="applyFilters()">
           <mat-option value="">All Types</mat-option>
           <mat-option value="RETAIL">Retail</mat-option>
+          <mat-option value="WHOLESALE">Wholesale</mat-option>
           <mat-option value="WHOLESALE_BULK">Wholesale / Bulk</mat-option>
+          <mat-option value="BULK">Bulk</mat-option>
+          <mat-option value="CORPORATE">Corporate</mat-option>
+          <mat-option value="SAMPLE">Sample</mat-option>
+          <mat-option value="REPLACEMENT">Replacement</mat-option>
           <mat-option value="MARKETPLACE">Marketplace</mat-option>
           <mat-option value="WEBSITE">Website</mat-option>
           <mat-option value="MANUAL">Manual</mat-option>

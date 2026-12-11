@@ -9,6 +9,13 @@ import { DashboardService } from './dashboard.service';
 export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}
 
+  @Get('executive')
+  @RequirePermissions('REPORTS:VIEW')
+  @ApiOperation({ summary: 'Database-connected Executive Dashboard KPIs and breakdowns' })
+  getExecutiveSummary() {
+    return this.dashboardService.getExecutiveSummary();
+  }
+
   @Get('customers')
   @RequirePermissions('CUSTOMERS:VIEW')
   @ApiOperation({ summary: 'Customer counts, type distribution, and recent registrations' })
