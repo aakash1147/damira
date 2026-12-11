@@ -72,9 +72,9 @@
                   <div class="item-sku">{{ item.variant.name }} &bull; SKU: {{ item.variant.sku }}</div>
                 </td>
                 <td class="text-center font-bold">{{ item.quantity }}</td>
-                <td class="text-right">â‚¹{{ item.unitPrice.toLocaleString('en-IN') }}</td>
-                <td class="text-right">â‚¹{{ item.discount.toLocaleString('en-IN') }}</td>
-                <td class="text-right font-bold">â‚¹{{ item.netPrice.toLocaleString('en-IN') }}</td>
+                <td class="text-right">₹{{ item.unitPrice.toLocaleString('en-IN') }}</td>
+                <td class="text-right">₹{{ item.discount.toLocaleString('en-IN') }}</td>
+                <td class="text-right font-bold">₹{{ item.netPrice.toLocaleString('en-IN') }}</td>
               </tr>
             </tbody>
           </table>
@@ -95,7 +95,7 @@
           <div class="payment-item" *ngFor="let p of o.payments">
             <div class="pay-icon"><mat-icon>verified</mat-icon></div>
             <div class="pay-info">
-              <span class="pay-amount">â‚¹{{ p.amount.toLocaleString('en-IN') }} via {{ p.paymentMethod }}</span>
+              <span class="pay-amount">₹{{ p.amount.toLocaleString('en-IN') }} via {{ p.paymentMethod }}</span>
               <span class="pay-meta">Ref: {{ p.transactionRef || 'N/A' }} &bull; {{ p.receivedAt | date:'medium' }}</span>
               <span class="pay-notes" *ngIf="p.notes">{{ p.notes }}</span>
             </div>
@@ -168,32 +168,32 @@
         <div class="waterfall-list">
           <div class="waterfall-row">
             <span>Gross Value:</span>
-            <span>â‚¹{{ o.grossAmount.toLocaleString('en-IN') }}</span>
+            <span>₹{{ o.grossAmount.toLocaleString('en-IN') }}</span>
           </div>
           <div class="waterfall-row text-discount" *ngIf="o.discountAmount > 0">
             <span>Discount:</span>
-            <span>- â‚¹{{ o.discountAmount.toLocaleString('en-IN') }}</span>
+            <span>- ₹{{ o.discountAmount.toLocaleString('en-IN') }}</span>
           </div>
           <div class="waterfall-row" *ngIf="o.shippingCost > 0">
             <span>Shipping Charges:</span>
-            <span>+ â‚¹{{ o.shippingCost.toLocaleString('en-IN') }}</span>
+            <span>+ ₹{{ o.shippingCost.toLocaleString('en-IN') }}</span>
           </div>
           <div class="waterfall-row net-total">
             <span>Payable Amount:</span>
-            <span class="net-val">â‚¹{{ o.netAmount.toLocaleString('en-IN') }}</span>
+            <span class="net-val">₹{{ o.netAmount.toLocaleString('en-IN') }}</span>
           </div>
           <div class="waterfall-row paid-row">
             <span>Amount Paid:</span>
-            <span>â‚¹{{ o.amountPaid.toLocaleString('en-IN') }}</span>
+            <span>₹{{ o.amountPaid.toLocaleString('en-IN') }}</span>
           </div>
           <div class="waterfall-row due-row" *ngIf="o.balanceDue > 0">
             <span>Balance Due:</span>
-            <span class="due-val">â‚¹{{ o.balanceDue.toLocaleString('en-IN') }}</span>
+            <span class="due-val">₹{{ o.balanceDue.toLocaleString('en-IN') }}</span>
           </div>
           <mat-divider class="my-2"></mat-divider>
           <div class="waterfall-row profit-row">
             <span>Order Gross Profit:</span>
-            <span class="profit-val">â‚¹{{ o.grossProfit.toLocaleString('en-IN') }} ({{ o.profitMarginPct }}%)</span>
+            <span class="profit-val">₹{{ o.grossProfit.toLocaleString('en-IN') }} ({{ o.profitMarginPct }}%)</span>
           </div>
         </div>
       </mat-card>
@@ -234,10 +234,10 @@
   <div class="modal-backdrop" *ngIf="isPaymentModalOpen()">
     <div class="modal-card" [formGroup]="paymentForm">
       <h2>Record Order Payment</h2>
-      <p>Outstanding Balance: <strong>â‚¹{{ o.balanceDue.toLocaleString('en-IN') }}</strong></p>
+      <p>Outstanding Balance: <strong>₹{{ o.balanceDue.toLocaleString('en-IN') }}</strong></p>
 
       <mat-form-field appearance="outline" class="w-100">
-        <mat-label>Amount to Record (â‚¹)</mat-label>
+        <mat-label>Amount to Record (₹)</mat-label>
         <input matInput type="number" formControlName="amount" required />
       </mat-form-field>
 

@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
 import { AuditLogsService } from '../audit-logs/audit-logs.service';
+import { InventoryService } from '../inventory/inventory.service';
 import {
   CreateOrderDto,
   QueryOrdersDto,
@@ -30,6 +31,7 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditLogsService: AuditLogsService,
+    private readonly inventoryService: InventoryService,
   ) {}
 
   /**
@@ -471,14 +473,32 @@ export class OrdersService {
             throw new BadRequestException(`Product variant SKU ${item.variantId} not found or inactive.`);
           }
 
-          const unitPrice = item.unitPrice !== undefined ? item.unitPrice : variant.sellingPrice;
-          const unitCost = variant.costPrice || 0;
+          const isWholesale = dto.orderType === OrderType.WHOLESALE_BULK;
+          const defaultPrice =
+            isWholesale && variant.wholesalePrice > 0
+              ? variant.wholesalePrice
+              : variant.sellingPrice;
+          const unitPrice = item.unitPrice !== undefined ? item.unitPrice : defaultPrice;
+          const unitCost =
+            (variant.costPrice || 0) +
+            (variant.manufacturingCost || 0) +
+            (variant.packagingCost || 0) +
+            (variant.labelCost || 0) +
+            (variant.otherCosts || 0);
           const discount = item.discount || 0;
-          const lineTotal = Math.max(0, unitPrice * item.quantity - discount);
+          const baseLineTotal = Math.max(0, unitPrice * item.quantity - discount);
           const lineCost = unitCost * item.quantity;
-          const lineTax = (lineTotal * (variant.taxRate || 18)) / (100 + (variant.taxRate || 18));
+          const taxRate = variant.taxRate ?? 0;
+          const taxInclusive = variant.taxInclusive ?? false;
+          const lineTax =
+            taxRate <= 0
+              ? 0
+              : taxInclusive
+                ? (baseLineTotal * taxRate) / (100 + taxRate)
+                : (baseLineTotal * taxRate) / 100;
+          const linePayable = taxInclusive ? baseLineTotal : baseLineTotal + lineTax;
 
-          grossAmount += unitPrice * item.quantity;
+          grossAmount += linePayable + discount;
           totalProductCost += lineCost;
           totalUnits += item.quantity;
           taxAmount += lineTax;
@@ -488,12 +508,12 @@ export class OrdersService {
             quantity: item.quantity,
             unitPrice,
             unitCost,
-            taxRate: variant.taxRate || 18,
+            taxRate,
             taxAmount: Math.round(lineTax * 100) / 100,
             discount,
             totalPrice: unitPrice * item.quantity,
             totalCost: lineCost,
-            netPrice: lineTotal,
+            netPrice: Math.round(linePayable * 100) / 100,
             notes: item.notes || null,
           });
 
@@ -504,10 +524,11 @@ export class OrdersService {
         }
 
         // 5. Compute order-level totals
+        const itemDiscountSum = preparedItems.reduce((s, it) => s + (it.discount || 0), 0);
         const orderDiscount = dto.orderDiscount || 0;
         const shippingCost = dto.shippingCost || 0;
         const packagingCost = dto.packagingCost || 0;
-        const netAmount = Math.max(0, grossAmount - orderDiscount + shippingCost);
+        const netAmount = Math.max(0, grossAmount - itemDiscountSum - orderDiscount + shippingCost);
         const allocatedCost = packagingCost + (totalProductCost * 0.05); // Standard overhead
         const grossProfit = Math.round((netAmount - totalProductCost - allocatedCost) * 100) / 100;
         const profitMarginPct = netAmount > 0 ? Math.round((grossProfit / netAmount) * 1000) / 10 : 0;
@@ -543,7 +564,7 @@ export class OrdersService {
             orderDate: new Date(),
             dueDate: dto.dueDate ? new Date(dto.dueDate) : null,
             grossAmount,
-            discountAmount: orderDiscount,
+            discountAmount: itemDiscountSum + orderDiscount,
             taxAmount: Math.round(taxAmount * 100) / 100,
             shippingCost,
             packagingCost,
@@ -564,18 +585,9 @@ export class OrdersService {
           },
         });
 
-        // 8. Record Stock Reservations
+        // 8. Record Stock Reservations via shared InventoryService
         if (initialStatus !== OrderStatus.DRAFT && initialStatus !== OrderStatus.CANCELLED) {
-          for (const res of reservationItems) {
-            await tx.inventoryReservation.create({
-              data: {
-                orderId: order.id,
-                variantId: res.variantId,
-                quantity: res.quantity,
-                status: StockReservationStatus.RESERVED,
-              },
-            });
-          }
+          await this.inventoryService.reserveForOrder(tx, order.id, reservationItems);
         }
 
         // 9. Record Initial Status History
@@ -656,23 +668,25 @@ export class OrdersService {
       if (dto.trackingNumber) updateData.trackingNumber = dto.trackingNumber;
       if (dto.shippingMethod) updateData.shippingMethod = dto.shippingMethod;
 
-      // Handle stock reservation lifecycle based on transition
+      // Handle stock reservation lifecycle based on transition via shared InventoryService
       if (newStatus === OrderStatus.SHIPPED) {
         updateData.shippedAt = new Date();
-        // Fulfill reserved stock
-        await tx.inventoryReservation.updateMany({
-          where: { orderId: id, status: StockReservationStatus.RESERVED },
-          data: { status: StockReservationStatus.FULFILLED, fulfilledAt: new Date() },
-        });
+        await this.inventoryService.fulfillOrderReservations(
+          tx,
+          id,
+          order.orderNumber,
+          userId,
+        );
       } else if (newStatus === OrderStatus.DELIVERED) {
         updateData.deliveredAt = new Date();
       } else if (newStatus === OrderStatus.CANCELLED) {
         updateData.cancelledAt = new Date();
-        // Release reserved stock immediately
-        await tx.inventoryReservation.updateMany({
-          where: { orderId: id, status: StockReservationStatus.RESERVED },
-          data: { status: StockReservationStatus.RELEASED, releasedAt: new Date() },
-        });
+        await this.inventoryService.releaseOrderReservations(
+          tx,
+          id,
+          order.orderNumber,
+          userId,
+        );
       }
 
       // Update Order
@@ -781,6 +795,7 @@ export class OrdersService {
   async createReturn(id: string, dto: CreateOrderReturnDto, userId?: string) {
     const order = await this.prisma.order.findUnique({
       where: { id },
+      include: { items: true },
     });
 
     if (!order) {
@@ -803,6 +818,18 @@ export class OrdersService {
           processedById: userId,
         },
       });
+
+      // Only increase usable stock after inspection and acceptance (restockApproved = true)
+      if (dto.restockApproved && order.items.length > 0) {
+        await this.inventoryService.restockOrderReturn(
+          tx,
+          id,
+          ret.id,
+          returnNumber,
+          order.items.map((item) => ({ variantId: item.variantId, quantity: item.quantity })),
+          userId,
+        );
+      }
 
       // Update Order Status & Refund figures
       await tx.order.update({

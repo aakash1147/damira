@@ -4,10 +4,12 @@ import { OrdersService } from '../src/orders/orders.service';
 import { AuditLogsService } from '../src/audit-logs/audit-logs.service';
 import { CustomersService } from '../src/customers/customers.service';
 import { ProductsService } from '../src/products/products.service';
+import { InventoryService } from '../src/inventory/inventory.service';
 
 const prisma = new PrismaClient();
 const auditLogsService = new AuditLogsService(prisma as any);
-const ordersService = new OrdersService(prisma as any, auditLogsService);
+const inventoryService = new InventoryService(prisma as any, auditLogsService);
+const ordersService = new OrdersService(prisma as any, auditLogsService, inventoryService);
 const customersService = new CustomersService(prisma as any, auditLogsService);
 const productsService = new ProductsService(prisma as any, auditLogsService);
 

@@ -2,7 +2,7 @@
   <!-- HEADER & PRIMARY ACTIONS -->
   <div class="orders-header">
     <div class="header-left">
-      <div class="badge-tag">DAMIRA Central Business Operations â€¢ OMS</div>
+      <div class="badge-tag">DAMIRA Central Business Operations • OMS</div>
       <h1 class="header-title">Order Management & Multi-Channel Sales</h1>
       <p class="header-subtitle">
         Unified order processing across Website, Marketplaces (Amazon, Flipkart), WhatsApp, and B2B Consignments.
@@ -90,7 +90,7 @@
       </div>
       <div class="kpi-content">
         <span class="kpi-label">Total Revenue</span>
-        <span class="kpi-value">â‚¹{{ sum.totalOrderValue.toLocaleString('en-IN') }}</span>
+        <span class="kpi-value">₹{{ sum.totalOrderValue.toLocaleString('en-IN') }}</span>
         <span class="kpi-sub">Net billing amount</span>
       </div>
     </div>
@@ -101,7 +101,7 @@
       </div>
       <div class="kpi-content">
         <span class="kpi-label">Outstanding Balance</span>
-        <span class="kpi-value">â‚¹{{ sum.outstandingPayments.toLocaleString('en-IN') }}</span>
+        <span class="kpi-value">₹{{ sum.outstandingPayments.toLocaleString('en-IN') }}</span>
         <span class="kpi-sub">Pending collection</span>
       </div>
     </div>
@@ -240,8 +240,8 @@
         <ng-container matColumnDef="netAmount">
           <th mat-header-cell *matHeaderCellDef>Total Amount</th>
           <td mat-cell *matCellDef="let row" class="amount-cell">
-            <span class="net-amount">â‚¹{{ row.netAmount.toLocaleString('en-IN') }}</span>
-            <span class="balance-due" *ngIf="row.balanceDue > 0">Due: â‚¹{{ row.balanceDue.toLocaleString('en-IN') }}</span>
+            <span class="net-amount">₹{{ row.netAmount.toLocaleString('en-IN') }}</span>
+            <span class="balance-due" *ngIf="row.balanceDue > 0">Due: ₹{{ row.balanceDue.toLocaleString('en-IN') }}</span>
           </td>
         </ng-container>
 

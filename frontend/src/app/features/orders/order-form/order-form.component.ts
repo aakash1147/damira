@@ -30,6 +30,9 @@ interface OrderCatalogVariant {
   name: string;
   sku: string;
   sellingPrice: number;
+  wholesalePrice: number;
+  taxRate: number;
+  taxInclusive: boolean;
   stock: number | null;
 }
 
@@ -151,6 +154,19 @@ export class OrderFormComponent implements OnInit {
     this.orderForm.valueChanges.subscribe(() => {
       this.recalculateTotals();
     });
+
+    this.orderForm.get('orderType')?.valueChanges.subscribe((orderType) => {
+      const isWholesale = orderType === 'WHOLESALE_BULK';
+      for (const row of this.items.controls) {
+        const vId = row.get('variantId')?.value;
+        const v = this.availableVariants().find((item) => item.id === vId);
+        if (v) {
+          const price = isWholesale && v.wholesalePrice > 0 ? v.wholesalePrice : v.sellingPrice;
+          row.patchValue({ unitPrice: price }, { emitEvent: false });
+        }
+      }
+      this.recalculateTotals();
+    });
   }
 
   get items(): FormArray {
@@ -168,7 +184,9 @@ export class OrderFormComponent implements OnInit {
     itemGroup.get('variantId')?.valueChanges.subscribe((vId) => {
       const v = this.availableVariants().find((item) => item.id === vId);
       if (v) {
-        itemGroup.patchValue({ unitPrice: v.sellingPrice }, { emitEvent: false });
+        const isWholesale = this.orderForm.get('orderType')?.value === 'WHOLESALE_BULK';
+        const price = isWholesale && v.wholesalePrice > 0 ? v.wholesalePrice : v.sellingPrice;
+        itemGroup.patchValue({ unitPrice: price }, { emitEvent: false });
         this.recalculateTotals();
       }
     });
@@ -188,27 +206,48 @@ export class OrderFormComponent implements OnInit {
 
   recalculateTotals(): void {
     let sub = 0;
+    let taxSum = 0;
+    let exclusiveTaxToAdd = 0;
     const rows = this.items.controls;
+    const variantsById = new Map(this.availableVariants().map((v) => [v.id, v]));
 
     for (const row of rows) {
-      const qty = row.get('quantity')?.value || 0;
-      const price = row.get('unitPrice')?.value || 0;
-      const disc = row.get('discount')?.value || 0;
-      sub += Math.max(0, qty * price - disc);
+      const variantId = row.get('variantId')?.value;
+      const variant = variantId ? variantsById.get(variantId) : undefined;
+      const qty = Number(row.get('quantity')?.value || 0);
+      const price = Number(row.get('unitPrice')?.value || 0);
+      const disc = Number(row.get('discount')?.value || 0);
+      const lineBase = Math.max(0, qty * price - disc);
+      const taxRate = variant?.taxRate ?? 0;
+      const taxInclusive = variant?.taxInclusive ?? false;
+
+      const lineTax =
+        taxRate <= 0
+          ? 0
+          : taxInclusive
+            ? (lineBase * taxRate) / (100 + taxRate)
+            : (lineBase * taxRate) / 100;
+
+      taxSum += lineTax;
+      if (!taxInclusive) {
+        exclusiveTaxToAdd += lineTax;
+      }
+      sub += taxInclusive ? lineBase : lineBase + lineTax;
     }
 
-    const orderDisc = this.orderForm.get('orderDiscount')?.value || 0;
-    const shipping = this.orderForm.get('shippingCost')?.value || 0;
-    const advance = this.orderForm.get('advancePaid')?.value || 0;
+    const orderDisc = Number(this.orderForm.get('orderDiscount')?.value || 0);
+    const shipping = Number(this.orderForm.get('shippingCost')?.value || 0);
+    const advance = Number(this.orderForm.get('advancePaid')?.value || 0);
 
     const net = Math.max(0, sub - orderDisc + shipping);
-    const tax = Math.round((net * 0.18 / 1.18) * 100) / 100;
+    const tax = Math.round(taxSum * 100) / 100;
     const due = Math.max(0, net - advance);
 
-    this.subtotal.set(sub);
+    this.subtotal.set(Math.round(sub * 100) / 100);
     this.totalTax.set(tax);
-    this.grandTotal.set(net);
-    this.balanceDue.set(due);
+    this.grandTotal.set(Math.round(net * 100) / 100);
+    this.balanceDue.set(Math.round(due * 100) / 100);
+    void exclusiveTaxToAdd;
   }
 
   searchCustomers(event: Event): void {
@@ -255,11 +294,15 @@ export class OrderFormComponent implements OnInit {
               name: `${p.name} - ${v.name} (${v.sku})`,
               sku: v.sku,
               sellingPrice: v.sellingPrice,
+              wholesalePrice: v.wholesalePrice ?? 0,
+              taxRate: v.taxRate ?? 0,
+              taxInclusive: v.taxInclusive ?? false,
               stock: v.stockTrackingEnabled ? v.availableStock : null,
             });
           }
         }
         this.availableVariants.set(variantsList);
+        this.recalculateTotals();
         this.isLoadingProducts.set(false);
       },
       error: () => {

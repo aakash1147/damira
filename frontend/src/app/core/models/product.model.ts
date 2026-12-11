@@ -32,6 +32,9 @@ export interface ProductVariantSummary {
   name: string;
   sku: string;
   sellingPrice: number;
+  wholesalePrice?: number;
+  taxRate?: number | null;
+  taxInclusive?: boolean;
   availableStock: number | null;
   stockTrackingEnabled: boolean;
 }

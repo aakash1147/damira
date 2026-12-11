@@ -5,7 +5,7 @@
     </button>
     <div>
       <h1 class="page-title">Create New Order</h1>
-      <p class="page-subtitle">Central Order Management System â€¢ Retail, Bulk & Marketplace Sales</p>
+      <p class="page-subtitle">Central Order Management System • Retail, Bulk & Marketplace Sales</p>
     </div>
   </div>
 
@@ -133,9 +133,9 @@
             <div class="items-table-header">
               <span class="col-product">Product & SKU Variant</span>
               <span class="col-qty">Quantity</span>
-              <span class="col-price">Unit Price (â‚¹)</span>
-              <span class="col-disc">Discount (â‚¹)</span>
-              <span class="col-total">Line Total (â‚¹)</span>
+              <span class="col-price">Unit Price (₹)</span>
+              <span class="col-disc">Discount (₹)</span>
+              <span class="col-total">Line Total (₹)</span>
               <span class="col-action"></span>
             </div>
 
@@ -159,7 +159,7 @@
                         No active product SKU variants available
                       </mat-option>
                       <mat-option *ngFor="let v of availableVariants()" [value]="v.id">
-                        {{ v.name }} - â‚¹{{ v.sellingPrice }}
+                        {{ v.name }} - ₹{{ v.sellingPrice }}
                         ({{ v.stock === null ? 'Stock not tracked' : 'Stock: ' + v.stock }})
                       </mat-option>
                     </mat-select>
@@ -190,7 +190,7 @@
                 <!-- Computed Line Total -->
                 <div class="col-total">
                   <span class="line-sum">
-                    â‚¹{{
+                    ₹{{
                       (
                         (itemGroup.get('quantity')?.value || 0) * (itemGroup.get('unitPrice')?.value || 0) -
                         (itemGroup.get('discount')?.value || 0)
@@ -279,17 +279,17 @@
           <h3>Order Cost & Adjustments</h3>
 
           <mat-form-field appearance="outline" class="w-100">
-            <mat-label>Order-Level Discount (â‚¹)</mat-label>
+            <mat-label>Order-Level Discount (₹)</mat-label>
             <input matInput type="number" min="0" formControlName="orderDiscount" />
           </mat-form-field>
 
           <mat-form-field appearance="outline" class="w-100">
-            <mat-label>Shipping Charge (â‚¹)</mat-label>
+            <mat-label>Shipping Charge (₹)</mat-label>
             <input matInput type="number" min="0" formControlName="shippingCost" />
           </mat-form-field>
 
           <mat-form-field appearance="outline" class="w-100">
-            <mat-label>Advance Payment Collected (â‚¹)</mat-label>
+            <mat-label>Advance Payment Collected (₹)</mat-label>
             <input matInput type="number" min="0" formControlName="advancePaid" />
           </mat-form-field>
 
@@ -299,19 +299,19 @@
           <div class="summary-breakdown">
             <div class="breakdown-row">
               <span>Items Subtotal:</span>
-              <span>â‚¹{{ subtotal().toLocaleString('en-IN') }}</span>
+              <span>₹{{ subtotal().toLocaleString('en-IN') }}</span>
             </div>
             <div class="breakdown-row">
-              <span>GST Included (est):</span>
-              <span>â‚¹{{ totalTax().toLocaleString('en-IN') }}</span>
+              <span>GST (Per SKU Rate):</span>
+              <span>₹{{ totalTax().toLocaleString('en-IN') }}</span>
             </div>
             <div class="breakdown-row total-row">
               <span>Grand Total:</span>
-              <span class="total-amount">â‚¹{{ grandTotal().toLocaleString('en-IN') }}</span>
+              <span class="total-amount">₹{{ grandTotal().toLocaleString('en-IN') }}</span>
             </div>
             <div class="breakdown-row balance-row" *ngIf="balanceDue() > 0">
               <span>Balance Due on Delivery:</span>
-              <span class="due-amount">â‚¹{{ balanceDue().toLocaleString('en-IN') }}</span>
+              <span class="due-amount">₹{{ balanceDue().toLocaleString('en-IN') }}</span>
             </div>
           </div>
 
