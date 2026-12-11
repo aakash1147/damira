@@ -1,0 +1,71 @@
+<section class="inv-page">
+  <header class="inv-header">
+    <div>
+      <a routerLink="/inventory" class="inv-breadcrumb">Stock Management / Stock Reports</a>
+      <h1>Stock Reports & Valuation</h1>
+      <p class="inv-subtitle">Real-time operational, valuation, expiry, variance, and movement reports.</p>
+    </div>
+    <div class="inv-actions" *ngIf="canExport()">
+      <button class="inv-btn" (click)="exportReport('csv')">Export CSV</button>
+      <button class="inv-btn primary" (click)="exportReport('excel')">Export Excel (.xlsx)</button>
+    </div>
+  </header>
+
+  <div class="filter-pills">
+    <button
+      *ngFor="let tab of reportTabs"
+      class="pill-btn"
+      [class.active]="reportType === tab.key"
+      (click)="selectReport(tab.key)"
+    >{{ tab.label }}</button>
+  </div>
+
+  <div class="inv-card filter-bar">
+    <input class="inv-input" style="flex:1; min-width:200px;" [(ngModel)]="search" (keyup.enter)="loadReport()" placeholder="Search SKU or product..." />
+    <select class="inv-select" [(ngModel)]="categoryId" (change)="loadReport()">
+      <option value="">All Categories</option>
+      <option *ngFor="let c of categories()" [value]="c.id">{{ c.name }}</option>
+    </select>
+    <select class="inv-select" [(ngModel)]="warehouseId" (change)="loadReport()">
+      <option value="">All Warehouses</option>
+      <option *ngFor="let w of warehouses()" [value]="w.id">{{ w.name }}</option>
+    </select>
+    <input *ngIf="reportType === 'MOVEMENT'" type="date" class="inv-input" [(ngModel)]="startDate" (change)="loadReport()" />
+    <input *ngIf="reportType === 'MOVEMENT'" type="date" class="inv-input" [(ngModel)]="endDate" (change)="loadReport()" />
+    <button class="inv-btn primary" (click)="loadReport()">Run Report</button>
+  </div>
+
+  <div class="alert-banner error" *ngIf="error()">{{ error() }}</div>
+
+  <ng-container *ngIf="report() as r">
+    <div class="alert-banner info" *ngIf="r.valuationBasis">
+      Valuation Basis: <strong>{{ r.valuationBasis }}</strong>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card" *ngFor="let s of summaryEntries(r.summary)">
+        <span class="kpi-label">{{ s.key }}</span>
+        <strong class="kpi-value">{{ s.value }}</strong>
+      </div>
+    </div>
+
+    <div class="inv-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th *ngFor="let col of r.columns">{{ col.label }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="loading()"><td [attr.colspan]="r.columns.length" class="empty-cell">Generating report...</td></tr>
+          <tr *ngFor="let row of r.rows">
+            <td *ngFor="let col of r.columns">{{ row[col.key] }}</td>
+          </tr>
+          <tr *ngIf="!loading() && !r.rows.length">
+            <td [attr.colspan]="r.columns.length" class="empty-cell">No records found for this report.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+</section>

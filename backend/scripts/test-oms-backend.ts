@@ -1,10 +1,12 @@
 import { PrismaClient, OrderStatus, OrderType, PaymentMethod, PaymentStatus } from '@prisma/client';
 import { OrdersService } from '../src/orders/orders.service';
 import { AuditLogsService } from '../src/audit-logs/audit-logs.service';
+import { InventoryService } from '../src/inventory/inventory.service';
 
 const prisma = new PrismaClient();
 const auditLogsService = new AuditLogsService(prisma as any);
-const ordersService = new OrdersService(prisma as any, auditLogsService);
+const inventoryService = new InventoryService(prisma as any, auditLogsService);
+const ordersService = new OrdersService(prisma as any, auditLogsService, inventoryService);
 
 async function runTests() {
   console.log('=== STARTING DAMIRA OMS END-TO-END VERIFICATION ===\n');

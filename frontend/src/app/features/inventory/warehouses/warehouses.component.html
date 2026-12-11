@@ -1,0 +1,88 @@
+<section class="inv-page">
+  <header class="inv-header">
+    <div>
+      <a routerLink="/inventory" class="inv-breadcrumb">Stock Management / Warehouses & Transfers</a>
+      <h1>Warehouses & Stock Transfers</h1>
+      <p class="inv-subtitle">Manage storage locations and execute paired inter-warehouse stock transfers.</p>
+    </div>
+  </header>
+
+  <div class="alert-banner error" *ngIf="error()">{{ error() }}</div>
+  <div class="alert-banner success" *ngIf="success()">{{ success() }}</div>
+
+  <div class="inv-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Warehouse Name</th>
+          <th>City / State</th>
+          <th>Default</th>
+          <th>Tracked SKUs</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let w of warehouses()">
+          <td><strong>{{ w.code }}</strong></td>
+          <td>{{ w.name }}</td>
+          <td>{{ w.city || '—' }} {{ w.state ? ', ' + w.state : '' }}</td>
+          <td>{{ w.isDefault ? 'Yes (Default)' : 'No' }}</td>
+          <td>{{ w._count?.balances || 0 }}</td>
+          <td><span class="badge" [ngClass]="w.isActive ? 'active' : 'cancelled'">{{ w.isActive ? 'ACTIVE' : 'INACTIVE' }}</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Add Warehouse -->
+  <div class="inv-card">
+    <h3 style="margin: 0 0 0.75rem;">Add New Warehouse</h3>
+    <div class="form-grid">
+      <div class="field"><span>Code *</span><input class="inv-input" [(ngModel)]="newWh.code" placeholder="e.g. MUM-01" /></div>
+      <div class="field"><span>Name *</span><input class="inv-input" [(ngModel)]="newWh.name" placeholder="e.g. Mumbai Fulfillment Hub" /></div>
+      <div class="field"><span>City</span><input class="inv-input" [(ngModel)]="newWh.city" /></div>
+      <div class="field"><span>State</span><input class="inv-input" [(ngModel)]="newWh.state" /></div>
+      <div class="field" style="justify-content: flex-end;">
+        <button class="inv-btn primary" [disabled]="saving()" (click)="createWarehouse()">Create Warehouse</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inter-Warehouse Transfer -->
+  <div class="inv-card" *ngIf="warehouses().length >= 2">
+    <h3 style="margin: 0 0 0.75rem;">Transfer Stock Between Warehouses</h3>
+    <div class="form-grid" style="margin-bottom: 0.75rem;">
+      <div class="field">
+        <span>From Warehouse *</span>
+        <select class="inv-select" [(ngModel)]="fromWarehouseId">
+          <option *ngFor="let w of warehouses()" [value]="w.id">{{ w.name }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <span>To Warehouse *</span>
+        <select class="inv-select" [(ngModel)]="toWarehouseId">
+          <option *ngFor="let w of warehouses()" [value]="w.id">{{ w.name }}</option>
+        </select>
+      </div>
+      <div class="field">
+        <span>Notes</span>
+        <input class="inv-input" [(ngModel)]="transferNotes" placeholder="Reason for transfer" />
+      </div>
+    </div>
+
+    <div *ngFor="let item of transferItems; let i = index" style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem; flex-wrap: wrap;">
+      <select class="inv-select" style="flex: 2; min-width: 240px;" [(ngModel)]="item.variantId">
+        <option value="">Select SKU</option>
+        <option *ngFor="let s of skus()" [value]="s.variantId">{{ s.sku }} — {{ s.productName }} ({{ s.variantName }})</option>
+      </select>
+      <input type="number" min="1" class="inv-input" style="width: 120px;" [(ngModel)]="item.quantity" />
+      <button class="inv-btn compact" (click)="removeTransferRow(i)" [disabled]="transferItems.length === 1">Remove</button>
+    </div>
+
+    <div class="inv-actions" style="margin-top: 0.75rem;">
+      <button class="inv-btn" (click)="addTransferRow()">+ Add SKU Line</button>
+      <button class="inv-btn primary" [disabled]="saving()" (click)="submitTransfer()">Execute Stock Transfer</button>
+    </div>
+  </div>
+</section>

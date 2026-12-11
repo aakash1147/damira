@@ -1,7 +1,7 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -28,6 +28,7 @@ import { HasPermissionDirective } from '../../../core/directives/has-permission.
 })
 export class EmployeeListComponent implements OnInit {
   private employeeService = inject(EmployeeService);
+  private router = inject(Router);
   Math = Math;
 
   employees = signal<EmployeeListItem[]>([]);
@@ -82,11 +83,11 @@ export class EmployeeListComponent implements OnInit {
   }
 
   viewDetails(id: string): void {
-    // Navigate to employee view
+    this.router.navigate(['/company/employees', id, 'edit']);
   }
 
   editEmployee(id: string): void {
-    // Navigate to employee edit
+    this.router.navigate(['/company/employees', id, 'edit']);
   }
 
   toggleStatus(emp: EmployeeListItem): void {

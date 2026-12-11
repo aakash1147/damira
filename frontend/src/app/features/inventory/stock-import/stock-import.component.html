@@ -1,0 +1,133 @@
+<section class="inv-page">
+  <header class="inv-header">
+    <div>
+      <a routerLink="/inventory" class="inv-breadcrumb">Stock Management / Excel & CSV Import</a>
+      <h1>Stock Import (Excel / CSV)</h1>
+      <p class="inv-subtitle">Bulk import SKU stock quantities using validated spreadsheets with preview & error reporting.</p>
+    </div>
+    <div class="inv-actions">
+      <button class="inv-btn" (click)="downloadTemplate('xlsx')">Download Excel Template (.xlsx)</button>
+      <button class="inv-btn" (click)="downloadTemplate('csv')">Download CSV Template (.csv)</button>
+    </div>
+  </header>
+
+  <div class="alert-banner error" *ngIf="error()">
+    {{ error() }}
+    <button
+      *ngIf="failedImportId() as errId"
+      class="inv-btn compact"
+      style="margin-left: 0.75rem;"
+      (click)="downloadErrorReport(errId)"
+    >Download Error Report (.xlsx)</button>
+  </div>
+  <div class="alert-banner success" *ngIf="success()">{{ success() }}</div>
+
+  <div class="inv-card form-grid">
+    <div class="field">
+      <span>Target Warehouse *</span>
+      <select class="inv-select" [(ngModel)]="warehouseId">
+        <option *ngFor="let w of warehouses()" [value]="w.id">{{ w.name }}</option>
+      </select>
+    </div>
+    <div class="field">
+      <span>Select Spreadsheet (.xlsx or .csv) *</span>
+      <input type="file" accept=".xlsx,.csv" class="inv-input" (change)="onFileSelected($event)" />
+    </div>
+    <div class="field" style="justify-content: flex-end;">
+      <button class="inv-btn primary" [disabled]="!selectedFile || uploading()" (click)="uploadAndPreview()">
+        {{ uploading() ? 'Validating...' : 'Upload & Preview' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Preview Table -->
+  <ng-container *ngIf="preview() as p">
+    <div class="kpi-grid">
+      <div class="kpi-card"><span class="kpi-label">File</span><strong style="font-size: 1rem;">{{ p.fileName }}</strong></div>
+      <div class="kpi-card"><span class="kpi-label">Total Rows</span><strong class="kpi-value">{{ p.totalRows }}</strong></div>
+      <div class="kpi-card kpi-success"><span class="kpi-label">Valid Rows</span><strong class="kpi-value">{{ p.validRows }}</strong></div>
+      <div class="kpi-card kpi-danger"><span class="kpi-label">Invalid Rows</span><strong class="kpi-value">{{ p.invalidRows }}</strong></div>
+    </div>
+
+    <div class="inv-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Row</th>
+            <th>SKU</th>
+            <th>Product / Variant</th>
+            <th class="num">Current</th>
+            <th class="num">Import Qty</th>
+            <th>Entry Type</th>
+            <th>Validation</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of p.rows">
+            <td>{{ r.rowNumber }}</td>
+            <td><strong>{{ r.sku || '—' }}</strong></td>
+            <td>{{ r.productName || '—' }} {{ r.variantName ? '— ' + r.variantName : '' }}</td>
+            <td class="num">{{ r.currentStock ?? '—' }}</td>
+            <td class="num"><strong>{{ r.quantity }}</strong></td>
+            <td>{{ r.entryType }}</td>
+            <td>
+              <span *ngIf="r.isValid" class="badge completed">Valid</span>
+              <div *ngIf="!r.isValid" style="color: var(--damira-danger); font-size: 0.8rem;">
+                {{ r.errors.join(' ') }}
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="inv-card" style="display: flex; justify-content: space-between; align-items: center;">
+      <span style="color: var(--damira-text-muted); font-size: 0.88rem;">
+        {{ p.invalidRows > 0 ? 'Fix invalid rows or log the error report. Invalid rows are never posted.' : 'All rows validated cleanly and ready for atomic posting.' }}
+      </span>
+      <button class="inv-btn primary" [disabled]="posting()" (click)="confirmImport()">
+        {{ posting() ? 'Processing...' : (p.invalidRows > 0 ? 'Log Failed Import & Generate Error Report' : 'Confirm & Post Stock') }}
+      </button>
+    </div>
+  </ng-container>
+
+  <!-- Import History -->
+  <div class="inv-card">
+    <h3 style="margin: 0 0 0.75rem;">Import History</h3>
+    <div class="inv-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>File</th>
+            <th>Warehouse</th>
+            <th class="num">Total</th>
+            <th class="num">Success</th>
+            <th class="num">Failed</th>
+            <th>Status</th>
+            <th>User</th>
+            <th>Report</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let h of history()">
+            <td>{{ h.createdAt | date:'short' }}</td>
+            <td>{{ h.fileName }}</td>
+            <td>{{ h.warehouse?.name || '—' }}</td>
+            <td class="num">{{ h.totalRecords }}</td>
+            <td class="num">{{ h.successRecords }}</td>
+            <td class="num">{{ h.failedRecords }}</td>
+            <td><span class="badge" [ngClass]="h.status.toLowerCase()">{{ h.status }}</span></td>
+            <td>{{ h.uploadedBy?.username || '—' }}</td>
+            <td>
+              <button *ngIf="h.failedRecords > 0" class="inv-btn compact" (click)="downloadErrorReport(h.id)">Errors (.xlsx)</button>
+            </td>
+          </tr>
+          <tr *ngIf="!history().length">
+            <td colspan="9" class="empty-cell">No stock imports uploaded yet.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>

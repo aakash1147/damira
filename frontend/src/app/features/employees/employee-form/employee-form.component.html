@@ -6,9 +6,9 @@
           <span class="separator">/</span>
           <a routerLink="/company/employees">Employees</a>
           <span class="separator">/</span>
-          <span class="current">Onboard Employee</span>
+          <span class="current">{{ isEditMode ? 'Edit Employee' : 'Onboard Employee' }}</span>
         </div>
-        <h1 class="page-title">Onboard New Employee</h1>
+        <h1 class="page-title">{{ isEditMode ? 'Edit Employee' : 'Onboard New Employee' }}</h1>
         <p class="page-sub">Enter employee personal and organizational profile data. Optionally provision a linked internal user account.</p>
       </div>
 
@@ -139,7 +139,7 @@
         </div>
 
         <!-- Section 3: Linked Login Account -->
-        <div class="form-section-card account-card">
+        <div class="form-section-card account-card" *ngIf="!isEditMode">
           <div class="account-header">
             <div>
               <h2 class="section-title">
@@ -176,7 +176,7 @@
           <a routerLink="/company/employees" class="btn-cancel">Cancel</a>
           <button type="submit" [disabled]="isLoading() || employeeForm.invalid" class="btn-save">
             <mat-spinner diameter="18" *ngIf="isLoading()"></mat-spinner>
-            <span *ngIf="!isLoading()">Onboard Employee</span>
+            <span *ngIf="!isLoading()">{{ isEditMode ? 'Save Changes' : 'Onboard Employee' }}</span>
           </button>
         </div>
       </form>

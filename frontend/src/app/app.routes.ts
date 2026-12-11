@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/guards/auth.guard';
 import { permissionGuard } from './core/guards/permission.guard';
+import { unsavedChangesGuard } from './core/guards/unsaved-changes.guard';
 import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
 
 export const routes: Routes = [
@@ -108,9 +109,101 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'inventory',
+        canActivate: [permissionGuard],
+        data: { module: 'INVENTORY', action: 'VIEW' },
+        loadComponent: () =>
+          import('./features/inventory/stock-overview/stock-overview.component').then(
+            (m) => m.StockOverviewComponent,
+          ),
+      },
+      {
+        path: 'inventory/stock-entry',
+        canActivate: [permissionGuard],
+        canDeactivate: [unsavedChangesGuard],
+        data: { module: 'INVENTORY', action: 'CREATE_ENTRY' },
+        loadComponent: () =>
+          import('./features/inventory/bulk-stock-entry/bulk-stock-entry.component').then(
+            (m) => m.BulkStockEntryComponent,
+          ),
+      },
+      {
+        path: 'inventory/adjustment',
+        canActivate: [permissionGuard],
+        data: { module: 'INVENTORY', action: 'ADJUST' },
+        loadComponent: () =>
+          import('./features/inventory/stock-adjustment/stock-adjustment.component').then(
+            (m) => m.StockAdjustmentComponent,
+          ),
+      },
+      {
+        path: 'inventory/stock-count',
+        canActivate: [permissionGuard],
+        canDeactivate: [unsavedChangesGuard],
+        data: { module: 'INVENTORY', action: 'STOCK_COUNT' },
+        loadComponent: () =>
+          import('./features/inventory/physical-stock-count/physical-stock-count.component').then(
+            (m) => m.PhysicalStockCountComponent,
+          ),
+      },
+      {
+        path: 'inventory/import',
+        canActivate: [permissionGuard],
+        data: { module: 'INVENTORY', action: 'IMPORT' },
+        loadComponent: () =>
+          import('./features/inventory/stock-import/stock-import.component').then(
+            (m) => m.StockImportComponent,
+          ),
+      },
+      {
+        path: 'inventory/movements',
+        canActivate: [permissionGuard],
+        data: { module: 'INVENTORY', action: 'VIEW_MOVEMENTS' },
+        loadComponent: () =>
+          import('./features/inventory/stock-movements/stock-movements.component').then(
+            (m) => m.StockMovementHistoryComponent,
+          ),
+      },
+      {
+        path: 'inventory/batches',
+        canActivate: [permissionGuard],
+        data: { module: 'INVENTORY', action: 'VIEW' },
+        loadComponent: () =>
+          import('./features/inventory/batch-expiry/batch-expiry.component').then(
+            (m) => m.BatchExpiryComponent,
+          ),
+      },
+      {
+        path: 'inventory/reports',
+        canActivate: [permissionGuard],
+        data: { module: 'INVENTORY', action: 'VIEW' },
+        loadComponent: () =>
+          import('./features/inventory/stock-reports/stock-reports.component').then(
+            (m) => m.StockReportsComponent,
+          ),
+      },
+      {
+        path: 'inventory/warehouses',
+        canActivate: [permissionGuard],
+        data: { module: 'INVENTORY', action: 'MANAGE_WAREHOUSES' },
+        loadComponent: () =>
+          import('./features/inventory/warehouses/warehouses.component').then(
+            (m) => m.WarehousesComponent,
+          ),
+      },
+      {
         path: 'crm/customers/new',
         canActivate: [permissionGuard],
         data: { module: 'CUSTOMERS', action: 'CREATE' },
+        loadComponent: () =>
+          import('./features/customers/customer-form/customer-form.component').then(
+            (m) => m.CustomerFormComponent,
+          ),
+      },
+      {
+        path: 'crm/customers/:id/edit',
+        canActivate: [permissionGuard],
+        data: { module: 'CUSTOMERS', action: 'EDIT' },
         loadComponent: () =>
           import('./features/customers/customer-form/customer-form.component').then(
             (m) => m.CustomerFormComponent,
@@ -147,6 +240,15 @@ export const routes: Routes = [
         path: 'company/employees/new',
         canActivate: [permissionGuard],
         data: { module: 'EMPLOYEES', action: 'CREATE' },
+        loadComponent: () =>
+          import('./features/employees/employee-form/employee-form.component').then(
+            (m) => m.EmployeeFormComponent,
+          ),
+      },
+      {
+        path: 'company/employees/:id/edit',
+        canActivate: [permissionGuard],
+        data: { module: 'EMPLOYEES', action: 'EDIT' },
         loadComponent: () =>
           import('./features/employees/employee-form/employee-form.component').then(
             (m) => m.EmployeeFormComponent,

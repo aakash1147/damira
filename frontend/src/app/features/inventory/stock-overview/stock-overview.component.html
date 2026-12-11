@@ -1,0 +1,167 @@
+<section class="inv-page">
+  <header class="inv-header">
+    <div>
+      <a routerLink="/dashboard" class="inv-breadcrumb">Dashboard / Stock Management</a>
+      <h1>Stock Overview</h1>
+      <p class="inv-subtitle">Central SKU-wise inventory ledger across all DAMIRA products and pack sizes.</p>
+    </div>
+    <div class="inv-actions">
+      <button *ngIf="can('EXPORT')" class="inv-btn" (click)="exportStock('csv')">Export CSV</button>
+      <button *ngIf="can('EXPORT')" class="inv-btn" (click)="exportStock('excel')">Export Excel</button>
+      <a *ngIf="can('IMPORT')" class="inv-btn" routerLink="/inventory/import">Import Excel/CSV</a>
+      <a *ngIf="can('STOCK_COUNT')" class="inv-btn" routerLink="/inventory/stock-count">Physical Count</a>
+      <a *ngIf="can('CREATE_ENTRY')" class="inv-btn primary" routerLink="/inventory/stock-entry">+ Bulk Stock Entry</a>
+    </div>
+  </header>
+
+  <div class="alert-banner error" *ngIf="error()">{{ error() }}</div>
+
+  <!-- Executive KPI Cards -->
+  <div class="kpi-grid" *ngIf="overview() as stats">
+    <div class="kpi-card">
+      <span class="kpi-label">Total Products</span>
+      <strong class="kpi-value">{{ stats.totalProducts }}</strong>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Active SKUs</span>
+      <strong class="kpi-value">{{ stats.totalActiveSkus }}</strong>
+    </div>
+    <div class="kpi-card kpi-primary">
+      <span class="kpi-label">Total On-Hand Units</span>
+      <strong class="kpi-value">{{ stats.totalOnHandUnits | number }}</strong>
+    </div>
+    <div class="kpi-card kpi-success">
+      <span class="kpi-label">Available Stock</span>
+      <strong class="kpi-value">{{ stats.availableStock | number }}</strong>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Reserved Stock</span>
+      <strong class="kpi-value">{{ stats.reservedStock | number }}</strong>
+    </div>
+    <div class="kpi-card kpi-warning">
+      <span class="kpi-label">Low Stock SKUs</span>
+      <strong class="kpi-value">{{ stats.lowStockSkus }}</strong>
+    </div>
+    <div class="kpi-card kpi-danger">
+      <span class="kpi-label">Out of Stock SKUs</span>
+      <strong class="kpi-value">{{ stats.outOfStockSkus }}</strong>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Damaged / Expired</span>
+      <strong class="kpi-value">{{ stats.damagedStock }} / {{ stats.expiredStock }}</strong>
+      <span class="kpi-note" *ngIf="stats.expiring30DaysBatchesCount > 0">
+        {{ stats.expiring30DaysBatchesCount }} batch(es) expiring in 30d
+      </span>
+    </div>
+    <div class="kpi-card kpi-primary">
+      <span class="kpi-label">Inventory Value</span>
+      <strong class="kpi-value">{{ stats.totalInventoryValue | currency:'INR':'symbol':'1.0-2' }}</strong>
+      <span class="kpi-note" [title]="stats.valuationBasis">Direct cost basis</span>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="inv-card filter-bar">
+    <input
+      class="inv-input"
+      style="flex: 1; min-width: 220px;"
+      [(ngModel)]="search"
+      (keyup.enter)="page.set(1); loadStock()"
+      placeholder="Search by product name, SKU or barcode..."
+    />
+    <select class="inv-select" [(ngModel)]="categoryId" (change)="page.set(1); loadStock()">
+      <option value="">All Categories</option>
+      <option *ngFor="let c of categories()" [value]="c.id">{{ c.name }}</option>
+    </select>
+    <select class="inv-select" [(ngModel)]="warehouseId" (change)="onWarehouseChange()">
+      <option value="">All Warehouses (Combined)</option>
+      <option *ngFor="let w of warehouses()" [value]="w.id">{{ w.name }}</option>
+    </select>
+    <select class="inv-select" [(ngModel)]="stockStatus" (change)="page.set(1); loadStock()">
+      <option value="ALL">All Statuses</option>
+      <option value="IN_STOCK">In Stock</option>
+      <option value="LOW_STOCK">Low Stock</option>
+      <option value="OUT_OF_STOCK">Out of Stock</option>
+      <option value="ZERO_STOCK">Zero On-Hand</option>
+    </select>
+    <button class="inv-btn primary" (click)="page.set(1); loadStock()">Filter</button>
+    <button class="inv-btn" (click)="refreshAll()">Refresh</button>
+  </div>
+
+  <!-- Stock Table -->
+  <div class="inv-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="cursor:pointer" (click)="toggleSort('productName')">Product</th>
+          <th>Variant</th>
+          <th style="cursor:pointer" (click)="toggleSort('sku')">SKU</th>
+          <th class="num" style="cursor:pointer" (click)="toggleSort('onHandStock')">On Hand</th>
+          <th class="num">Reserved</th>
+          <th class="num" style="cursor:pointer" (click)="toggleSort('availableStock')">Available</th>
+          <th class="num" style="cursor:pointer" (click)="toggleSort('reorderLevel')">Reorder Level</th>
+          <th class="num">Stock Value</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngIf="loading()">
+          <td colspan="10" class="empty-cell">Loading inventory balances...</td>
+        </tr>
+        <tr *ngFor="let row of rows()">
+          <td>
+            <a [routerLink]="['/products', row.productId]" style="color: var(--damira-primary); font-weight: 600; text-decoration: none;">
+              {{ row.productName }}
+            </a>
+            <div style="font-size: 0.76rem; color: var(--damira-text-muted);">{{ row.category.name }}</div>
+          </td>
+          <td>{{ row.variantName }}</td>
+          <td><strong>{{ row.sku }}</strong></td>
+          <td class="num"><strong>{{ row.onHandStock }}</strong></td>
+          <td class="num">{{ row.reservedStock }}</td>
+          <td class="num"><strong>{{ row.availableStock }}</strong></td>
+          <td class="num">{{ row.reorderLevel }}</td>
+          <td class="num">
+            <strong>{{ row.stockValue | currency:'INR':'symbol':'1.0-2' }}</strong>
+            <div style="font-size: 0.74rem; color: var(--damira-text-muted);">
+              {{ row.onHandStock }} × {{ row.unitCost | currency:'INR':'symbol':'1.0-2' }}/unit
+            </div>
+          </td>
+          <td>
+            <span class="badge" [ngClass]="row.stockStatus.toLowerCase()">
+              {{ row.stockStatus.replace('_', ' ') }}
+            </span>
+          </td>
+          <td>
+            <div class="inv-actions">
+              <a
+                *ngIf="can('ADJUST')"
+                class="inv-btn compact"
+                [routerLink]="['/inventory/adjustment']"
+                [queryParams]="{ variantId: row.variantId }"
+              >Adjust</a>
+              <a
+                *ngIf="can('VIEW_MOVEMENTS')"
+                class="inv-btn compact"
+                [routerLink]="['/inventory/movements']"
+                [queryParams]="{ sku: row.sku }"
+              >Ledger</a>
+            </div>
+          </td>
+        </tr>
+        <tr *ngIf="!loading() && !rows().length">
+          <td colspan="10" class="empty-cell">No SKUs match the current filters.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="inv-pagination">
+    <span>{{ total() }} SKU(s) · Page {{ page() }} of {{ totalPages() }}</span>
+    <div class="inv-actions">
+      <button class="inv-btn compact" [disabled]="page() <= 1" (click)="changePage(page() - 1)">Previous</button>
+      <button class="inv-btn compact" [disabled]="page() >= totalPages()" (click)="changePage(page() + 1)">Next</button>
+    </div>
+  </footer>
+</section>

@@ -14,6 +14,8 @@ describe('ProductsService', () => {
     },
     product: {
       findUnique: jest.fn(),
+      findMany: jest.fn(),
+      count: jest.fn(),
     },
     productAttribute: {
       findMany: jest.fn(),
@@ -21,6 +23,7 @@ describe('ProductsService', () => {
     productVariant: {
       findUnique: jest.fn(),
     },
+    $transaction: jest.fn(),
     productVariantPrice: {
       findMany: jest.fn(),
     },
@@ -41,6 +44,57 @@ describe('ProductsService', () => {
       service.updateCategory('category-a', { parentId: 'category-b' }, 'user-1'),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.productCategory.update).not.toHaveBeenCalled();
+  });
+
+  it('returns active SKU details in product-list results for order selection', async () => {
+    prisma.product.findMany.mockResolvedValue([
+      {
+        id: 'product-1',
+        name: 'Fruit Powder',
+        sku: 'FRUIT-POWDER',
+        productCode: 'FRUIT-POWDER',
+        category: { id: 'category-a', name: 'Powders' },
+        _count: { variants: 1 },
+        variants: [
+          {
+            id: 'variant-1',
+            name: '100g Pack',
+            sku: 'FRUIT-POWDER-100G',
+            sellingPrice: 499,
+            wholesalePrice: 350,
+            taxRate: 5,
+            taxInclusive: true,
+            reorderLevel: 5,
+            inventory: {
+              availableStock: 12,
+              reservedStock: 0,
+              damagedStock: 0,
+              reorderLevel: 5,
+              stockTrackingEnabled: true,
+              warehouseLocation: null,
+            },
+            prices: [],
+          },
+        ],
+      },
+    ] as never);
+    prisma.product.count.mockResolvedValue(1);
+
+    const result = await service.findAll({ page: 1, limit: 10 });
+
+    expect(result.data[0].variants).toEqual([
+      {
+        id: 'variant-1',
+        name: '100g Pack',
+        sku: 'FRUIT-POWDER-100G',
+        sellingPrice: 499,
+        wholesalePrice: 350,
+        taxRate: 5,
+        taxInclusive: true,
+        availableStock: 12,
+        stockTrackingEnabled: true,
+      },
+    ]);
   });
 
   it('rejects a category as its own parent', async () => {
@@ -112,5 +166,24 @@ describe('ProductsService', () => {
         priceType: ProductPriceType.STANDARD,
       }),
     ).resolves.toMatchObject({ id: 'customer', unitPrice: 80, source: 'configured' });
+  });
+
+  it('does not pass a null purchase cost to Prisma when updating a SKU', async () => {
+    prisma.productVariant.findUnique.mockResolvedValue({
+      id: 'variant-1',
+      productId: 'product-1',
+    });
+    const update = jest.fn().mockResolvedValue({ id: 'variant-1' });
+    prisma.$transaction.mockImplementation((callback: (tx: unknown) => Promise<unknown>) =>
+      callback({ productVariant: { update } }),
+    );
+
+    await service.updateVariant('variant-1', { purchaseCost: null }, 'user-1');
+
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ costPrice: undefined }),
+      }),
+    );
   });
 });

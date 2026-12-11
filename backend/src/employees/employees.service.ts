@@ -101,11 +101,16 @@ export class EmployeesService {
         });
 
         // Assign role if specified
-        if (dto.roleId) {
+        let roleId = dto.roleId;
+        if (!roleId && dto.roleSlug) {
+          const role = await tx.role.findUnique({ where: { slug: dto.roleSlug } });
+          roleId = role?.id;
+        }
+        if (roleId) {
           await tx.userRole.create({
             data: {
               userId: newUser.id,
-              roleId: dto.roleId,
+              roleId,
               assignedBy: adminId || null,
             },
           });

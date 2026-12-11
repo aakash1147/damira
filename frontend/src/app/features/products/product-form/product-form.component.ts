@@ -161,7 +161,8 @@ export class ProductFormComponent implements OnInit {
       this.showSaveError(null);
       return;
     }
-    this.productsService.updateProduct(this.productId, this.productForm).subscribe({
+    const { isActive: _isActive, variants: _variants, ...productPayload } = this.productForm;
+    this.productsService.updateProduct(this.productId, productPayload).subscribe({
       next: (product) => this.saveVariants(product),
       error: (error: HttpErrorResponse) => this.showSaveError(error),
     });
@@ -171,6 +172,10 @@ export class ProductFormComponent implements OnInit {
     const requests = this.productForm.variants.map((variant) => {
       const payload = { ...variant };
       delete payload.id;
+      if (variant.id) {
+        delete payload.openingStock;
+        delete payload.purchaseCost;
+      }
       return variant.id
         ? this.productsService.updateVariant(variant.id, payload)
         : this.productsService.createVariant(product.id, payload);
