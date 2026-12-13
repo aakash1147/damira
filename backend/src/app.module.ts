@@ -24,6 +24,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { ProductsModule } from './products/products.module';
 import { OrdersModule } from './orders/orders.module';
 import { OrderImportModule } from './order-import/order-import.module';
+import { ExpensesModule } from './expenses/expenses.module';
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { OrderImportModule } from './order-import/order-import.module';
     ProductsModule,
     OrdersModule,
     OrderImportModule,
+    ExpensesModule,
   ],
   providers: [
     {

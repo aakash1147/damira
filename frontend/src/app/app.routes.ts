@@ -31,6 +31,15 @@ export const routes: Routes = [
           import('./features/dashboard/dashboard/dashboard.component').then((m) => m.DashboardComponent),
       },
       {
+        path: 'expenses',
+        canActivate: [permissionGuard],
+        data: { module: 'EXPENSES', action: 'VIEW' },
+        loadComponent: () =>
+          import('./features/expenses/expenses-page/expenses-page.component').then(
+            (m) => m.ExpensesPageComponent,
+          ),
+      },
+      {
         path: 'orders',
         canActivate: [permissionGuard],
         data: { module: 'ORDERS', action: 'VIEW' },

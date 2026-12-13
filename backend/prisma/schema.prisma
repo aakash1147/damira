@@ -120,22 +120,25 @@ model User {
   createdAt            DateTime   @default(now()) @map("created_at")
   updatedAt            DateTime   @updatedAt @map("updated_at")
 
-  employee           Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  userRoles          UserRole[]
-  refreshTokens      RefreshToken[]
-  auditLogs          AuditLog[]
-  customerImports    CustomerImport[]
-  createdCustomers   Customer[]            @relation("CustomerCreatedBy")
-  updatedCustomers   Customer[]            @relation("CustomerUpdatedBy")
-  productPrices      ProductVariantPrice[] @relation("ProductPriceCreatedBy")
-  productMedia       ProductMedia[]        @relation("ProductMediaUploadedBy")
-  createdOrders      Order[]               @relation("OrderCreatedBy")
-  recordedPayments   OrderPayment[]        @relation("PaymentRecordedBy")
-  recordedRefunds    OrderRefund[]         @relation("RefundRecordedBy")
-  generatedInvoices  OrderInvoice[]        @relation("InvoiceGeneratedBy")
-  statusChanges      OrderStatusHistory[]  @relation("StatusChangedBy")
-  processedReturns   OrderReturn[]         @relation("ReturnProcessedBy")
-  orderImports       OrderImport[]         @relation("OrderImportUploadedBy")
+  employee          Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  userRoles         UserRole[]
+  refreshTokens     RefreshToken[]
+  auditLogs         AuditLog[]
+  customerImports   CustomerImport[]
+  createdCustomers  Customer[]            @relation("CustomerCreatedBy")
+  updatedCustomers  Customer[]            @relation("CustomerUpdatedBy")
+  productPrices     ProductVariantPrice[] @relation("ProductPriceCreatedBy")
+  productMedia      ProductMedia[]        @relation("ProductMediaUploadedBy")
+  createdOrders     Order[]               @relation("OrderCreatedBy")
+  recordedPayments  OrderPayment[]        @relation("PaymentRecordedBy")
+  recordedRefunds   OrderRefund[]         @relation("RefundRecordedBy")
+  generatedInvoices OrderInvoice[]        @relation("InvoiceGeneratedBy")
+  statusChanges     OrderStatusHistory[]  @relation("StatusChangedBy")
+  processedReturns  OrderReturn[]         @relation("ReturnProcessedBy")
+  orderImports      OrderImport[]         @relation("OrderImportUploadedBy")
+  createdExpenses   Expense[]             @relation("ExpenseCreatedBy")
+  confirmedExpenses Expense[]             @relation("ExpenseConfirmedBy")
+  recurringExpenses RecurringExpense[]    @relation("RecurringExpenseCreatedBy")
 
   @@index([status])
   @@index([isDeleted])
@@ -495,36 +498,36 @@ model ProductCategory {
 }
 
 model Product {
-  id                        String   @id @default(uuid())
-  categoryId                String   @map("category_id")
-  name                      String
-  sku                       String   @unique
-  slug                      String?  @unique
-  productCode               String?  @unique @map("product_code")
-  shortDescription          String?  @map("short_description")
-  brand                     String?
-  productType               String?  @map("product_type")
-  hsnCode                   String?  @map("hsn_code")
-  description               String?
-  imageUrl                  String?  @map("image_url")
-  ingredients               String?
-  foodType                  String?  @map("food_type")
-  storageInstructions       String?  @map("storage_instructions")
-  shelfLifeDays             Int?     @map("shelf_life_days")
-  countryOfOrigin           String?  @map("country_of_origin")
-  manufacturer              String?
-  fssaiLicenseRef        String? @map("fssai_license_ref")
-  packerName             String? @map("packer_name")
-  packerAddress          String? @map("packer_address")
-  bestBeforeInformation  String? @map("best_before_information")
-  allergenInformation    String? @map("allergen_information")
-  nutritionalInformation String? @map("nutritional_information")
-  dietaryInformation     String? @map("dietary_information")
-  internalNotes          String? @map("internal_notes")
-  basePrice              Float   @default(0) @map("base_price")
-  costPrice              Float   @default(0) @map("cost_price")
-  isActive               Boolean @default(true) @map("is_active")
-  isArchived             Boolean @default(false) @map("is_archived")
+  id                     String   @id @default(uuid())
+  categoryId             String   @map("category_id")
+  name                   String
+  sku                    String   @unique
+  slug                   String?  @unique
+  productCode            String?  @unique @map("product_code")
+  shortDescription       String?  @map("short_description")
+  brand                  String?
+  productType            String?  @map("product_type")
+  hsnCode                String?  @map("hsn_code")
+  description            String?
+  imageUrl               String?  @map("image_url")
+  ingredients            String?
+  foodType               String?  @map("food_type")
+  storageInstructions    String?  @map("storage_instructions")
+  shelfLifeDays          Int?     @map("shelf_life_days")
+  countryOfOrigin        String?  @map("country_of_origin")
+  manufacturer           String?
+  fssaiLicenseRef        String?  @map("fssai_license_ref")
+  packerName             String?  @map("packer_name")
+  packerAddress          String?  @map("packer_address")
+  bestBeforeInformation  String?  @map("best_before_information")
+  allergenInformation    String?  @map("allergen_information")
+  nutritionalInformation String?  @map("nutritional_information")
+  dietaryInformation     String?  @map("dietary_information")
+  internalNotes          String?  @map("internal_notes")
+  basePrice              Float    @default(0) @map("base_price")
+  costPrice              Float    @default(0) @map("cost_price")
+  isActive               Boolean  @default(true) @map("is_active")
+  isArchived             Boolean  @default(false) @map("is_archived")
   createdAt              DateTime @default(now()) @map("created_at")
   updatedAt              DateTime @updatedAt @map("updated_at")
 
@@ -543,24 +546,24 @@ model Product {
 }
 
 model ProductVariant {
-  id                   String   @id @default(uuid())
-  productId            String   @map("product_id")
-  name                 String
-  sku                  String   @unique
-  barcode              String?  @unique
-  netQuantity          Float?   @map("net_quantity")
-  quantityUnit         String   @default("g") @map("quantity_unit")
-  weightGrams          Int?     @map("weight_grams")
-  weightUnit           String   @default("g") @map("weight_unit")
-  taxRate              Float?   @map("tax_rate")
-  taxInclusive         Boolean  @default(false) @map("tax_inclusive")
-  mrp                  Float    @default(0)
-  sellingPrice         Float    @default(0) @map("selling_price")
-  wholesalePrice       Float    @default(0) @map("wholesale_price")
-  minimumBulkQuantity  Int      @default(1) @map("minimum_bulk_quantity")
-  costPrice            Float    @default(0) @map("cost_price")
-  manufacturingCost    Float    @default(0) @map("manufacturing_cost")
-  packagingCost        Float    @default(0) @map("packaging_cost")
+  id                  String   @id @default(uuid())
+  productId           String   @map("product_id")
+  name                String
+  sku                 String   @unique
+  barcode             String?  @unique
+  netQuantity         Float?   @map("net_quantity")
+  quantityUnit        String   @default("g") @map("quantity_unit")
+  weightGrams         Int?     @map("weight_grams")
+  weightUnit          String   @default("g") @map("weight_unit")
+  taxRate             Float?   @map("tax_rate")
+  taxInclusive        Boolean  @default(false) @map("tax_inclusive")
+  mrp                 Float    @default(0)
+  sellingPrice        Float    @default(0) @map("selling_price")
+  wholesalePrice      Float    @default(0) @map("wholesale_price")
+  minimumBulkQuantity Int      @default(1) @map("minimum_bulk_quantity")
+  costPrice           Float    @default(0) @map("cost_price")
+  manufacturingCost   Float    @default(0) @map("manufacturing_cost")
+  packagingCost       Float    @default(0) @map("packaging_cost")
   labelCost           Float    @default(0) @map("label_cost")
   otherCosts          Float    @default(0) @map("other_costs")
   discount            Float    @default(0)
@@ -761,20 +764,20 @@ enum PaymentMethod {
 }
 
 model Order {
-  id                      String        @id @default(uuid())
-  orderNumber             String        @unique @map("order_number")
-  externalOrderId         String?       @map("external_order_id")
-  customerId              String        @map("customer_id")
-  deliveryAddressId       String?       @map("delivery_address_id")
-  billingAddressId        String?       @map("billing_address_id")
-  channelId               String        @map("channel_id")
-  salesEmployeeId         String?       @map("sales_employee_id")
-  orderType               OrderType     @default(RETAIL) @map("order_type")
-  status                  OrderStatus   @default(CONFIRMED)
-  paymentStatus           PaymentStatus @default(UNPAID) @map("payment_status")
-  paymentMethod           PaymentMethod @default(COD) @map("payment_method")
-  orderDate               DateTime      @default(now()) @map("order_date")
-  dueDate                 DateTime?     @map("due_date")
+  id                String        @id @default(uuid())
+  orderNumber       String        @unique @map("order_number")
+  externalOrderId   String?       @map("external_order_id")
+  customerId        String        @map("customer_id")
+  deliveryAddressId String?       @map("delivery_address_id")
+  billingAddressId  String?       @map("billing_address_id")
+  channelId         String        @map("channel_id")
+  salesEmployeeId   String?       @map("sales_employee_id")
+  orderType         OrderType     @default(RETAIL) @map("order_type")
+  status            OrderStatus   @default(CONFIRMED)
+  paymentStatus     PaymentStatus @default(UNPAID) @map("payment_status")
+  paymentMethod     PaymentMethod @default(COD) @map("payment_method")
+  orderDate         DateTime      @default(now()) @map("order_date")
+  dueDate           DateTime?     @map("due_date")
 
   // Historical Geography & Address Snapshots (Immutable for Analytics & Invoices)
   billingAddressSnapshot  Json?   @map("billing_address_snapshot")
@@ -962,25 +965,25 @@ model OrderRefund {
 }
 
 model OrderInvoice {
-  id                     String   @id @default(uuid())
-  invoiceNumber          String   @unique @map("invoice_number")
-  orderId                String   @unique @map("order_id")
-  invoiceDate            DateTime @default(now()) @map("invoice_date")
-  customerNameSnapshot   String   @map("customer_name_snapshot")
-  customerEmailSnapshot  String?  @map("customer_email_snapshot")
-  customerMobileSnapshot String?  @map("customer_mobile_snapshot")
-  billingAddressSnapshot Json?    @map("billing_address_snapshot")
-  shippingAddressSnapshot Json?   @map("shipping_address_snapshot")
-  itemsSnapshot          Json     @map("items_snapshot")
-  subtotal               Float    @default(0)
-  discountAmount         Float    @default(0) @map("discount_amount")
-  taxAmount              Float    @default(0) @map("tax_amount")
-  shippingCost           Float    @default(0) @map("shipping_cost")
-  grandTotal             Float    @default(0) @map("grand_total")
-  notes                  String?
-  generatedById          String?  @map("generated_by_id")
-  createdAt              DateTime @default(now()) @map("created_at")
-  updatedAt              DateTime @updatedAt @map("updated_at")
+  id                      String   @id @default(uuid())
+  invoiceNumber           String   @unique @map("invoice_number")
+  orderId                 String   @unique @map("order_id")
+  invoiceDate             DateTime @default(now()) @map("invoice_date")
+  customerNameSnapshot    String   @map("customer_name_snapshot")
+  customerEmailSnapshot   String?  @map("customer_email_snapshot")
+  customerMobileSnapshot  String?  @map("customer_mobile_snapshot")
+  billingAddressSnapshot  Json?    @map("billing_address_snapshot")
+  shippingAddressSnapshot Json?    @map("shipping_address_snapshot")
+  itemsSnapshot           Json     @map("items_snapshot")
+  subtotal                Float    @default(0)
+  discountAmount          Float    @default(0) @map("discount_amount")
+  taxAmount               Float    @default(0) @map("tax_amount")
+  shippingCost            Float    @default(0) @map("shipping_cost")
+  grandTotal              Float    @default(0) @map("grand_total")
+  notes                   String?
+  generatedById           String?  @map("generated_by_id")
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
 
   order       Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
   generatedBy User? @relation("InvoiceGeneratedBy", fields: [generatedById], references: [id], onDelete: SetNull)
@@ -1024,4 +1027,95 @@ model OrderImportError {
 
   @@index([importId])
   @@map("order_import_errors")
+}
+
+// -------------------------------------------------------------
+// 12. EXPENSE MANAGEMENT
+// -------------------------------------------------------------
+
+enum RecurringExpenseFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+model ExpenseCategory {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  code        String   @unique
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  expenses          Expense[]
+  recurringExpenses RecurringExpense[]
+
+  @@index([isActive])
+  @@map("expense_categories")
+}
+
+model Expense {
+  id                 String        @id @default(uuid())
+  expenseNumber      String        @unique @map("expense_number")
+  title              String
+  categoryId         String        @map("category_id")
+  amount             Decimal       @db.Decimal(18, 2)
+  expenseDate        DateTime      @map("expense_date")
+  paymentMethod      PaymentMethod @map("payment_method")
+  notes              String?
+  attachmentPath     String?       @map("attachment_path")
+  attachmentName     String?       @map("attachment_name")
+  attachmentMimeType String?       @map("attachment_mime_type")
+  attachmentSize     Int?          @map("attachment_size")
+  recurringExpenseId String?       @map("recurring_expense_id")
+  isConfirmed        Boolean       @default(true) @map("is_confirmed")
+  confirmedAt        DateTime?     @map("confirmed_at")
+  confirmedById      String?       @map("confirmed_by_id")
+  createdById        String        @map("created_by_id")
+  deletedAt          DateTime?     @map("deleted_at")
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
+
+  category         ExpenseCategory   @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  recurringExpense RecurringExpense? @relation(fields: [recurringExpenseId], references: [id], onDelete: SetNull)
+  createdBy        User              @relation("ExpenseCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  confirmedBy      User?             @relation("ExpenseConfirmedBy", fields: [confirmedById], references: [id], onDelete: SetNull)
+
+  @@index([categoryId])
+  @@index([expenseDate])
+  @@index([paymentMethod])
+  @@index([recurringExpenseId])
+  @@index([createdById])
+  @@index([deletedAt])
+  @@map("expenses")
+}
+
+model RecurringExpense {
+  id            String                    @id @default(uuid())
+  title         String
+  categoryId    String                    @map("category_id")
+  amount        Decimal                   @db.Decimal(18, 2)
+  paymentMethod PaymentMethod             @map("payment_method")
+  frequency     RecurringExpenseFrequency
+  startDate     DateTime                  @map("start_date")
+  nextDueDate   DateTime                  @map("next_due_date")
+  endDate       DateTime?                 @map("end_date")
+  notes         String?
+  isActive      Boolean                   @default(true) @map("is_active")
+  createdById   String                    @map("created_by_id")
+  createdAt     DateTime                  @default(now()) @map("created_at")
+  updatedAt     DateTime                  @updatedAt @map("updated_at")
+
+  category  ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy User            @relation("RecurringExpenseCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  expenses  Expense[]
+
+  @@index([categoryId])
+  @@index([nextDueDate])
+  @@index([isActive])
+  @@index([createdById])
+  @@map("recurring_expenses")
 }

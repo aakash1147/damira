@@ -1,0 +1,103 @@
+<section class="expense-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Business operations</p>
+      <h1>Expense Manager</h1>
+    </div>
+    <button class="button primary" (click)="setTab('expenses')">
+      <mat-icon>add</mat-icon> Add Expense
+    </button>
+  </header>
+
+  <nav class="tabs" aria-label="Expense sections">
+    <button [class.active]="tab() === 'overview'" (click)="setTab('overview')">Overview</button>
+    <button [class.active]="tab() === 'expenses'" (click)="setTab('expenses')">All Expenses</button>
+    <button [class.active]="tab() === 'recurring'" (click)="setTab('recurring')">Recurring</button>
+    <button [class.active]="tab() === 'categories'" (click)="setTab('categories')">Categories</button>
+    <button [class.active]="tab() === 'reports'" (click)="setTab('reports')">Reports</button>
+  </nav>
+
+  <div class="alert error" *ngIf="error()">{{ error() }}</div>
+  <div class="alert success" *ngIf="message()">{{ message() }}</div>
+
+  <div class="entry-panel" *ngIf="tab() !== 'overview' || true" id="expense-entry">
+    <details [open]="tab() === 'expenses'">
+      <summary>{{ editingExpenseId ? 'Edit Expense' : 'Quick Add Expense' }}</summary>
+      <form class="expense-form" (ngSubmit)="saveExpense()">
+        <label>Expense title *<input [(ngModel)]="expenseForm.title" name="title" maxlength="200" placeholder="Instagram advertisement"></label>
+        <label>Category *<select [(ngModel)]="expenseForm.categoryId" name="categoryId"><option value="">Select category</option><option *ngFor="let category of categories()" [value]="category.id" [disabled]="!category.isActive">{{ category.name }}</option></select></label>
+        <label>Amount (INR) *<input type="number" min="0.01" step="0.01" [(ngModel)]="expenseForm.amount" name="amount"></label>
+        <label>Expense date *<input type="date" [(ngModel)]="expenseForm.expenseDate" name="expenseDate"></label>
+        <label>Payment method *<select [(ngModel)]="expenseForm.paymentMethod" name="paymentMethod"><option *ngFor="let method of paymentMethods" [value]="method">{{ method.replace('_', ' ') }}</option></select></label>
+        <label class="wide">Notes<textarea rows="2" [(ngModel)]="expenseForm.notes" name="notes" maxlength="2000"></textarea></label>
+        <label class="wide">Receipt / bill (JPG, PNG, WebP or PDF)<input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" (change)="onReceipt($event)"></label>
+        <div class="actions wide">
+          <button class="button primary" type="submit" [disabled]="saving()">{{ saving() ? 'Saving…' : (editingExpenseId ? 'Save Changes' : 'Save Expense') }}</button>
+          <button class="button secondary" type="button" *ngIf="editingExpenseId" (click)="resetExpenseForm()">Cancel</button>
+        </div>
+      </form>
+    </details>
+  </div>
+
+  <ng-container *ngIf="tab() === 'overview'">
+    <div class="state" *ngIf="loading()">Loading expense summary…</div>
+    <ng-container *ngIf="summary() as data">
+      <div class="cards">
+        <article><span>This Month</span><strong>{{ rupees(data.totalMonth) }}</strong></article>
+        <article><span>This Year</span><strong>{{ rupees(data.totalYear) }}</strong></article>
+        <article><span>Today's Expenses</span><strong>{{ rupees(data.today) }}</strong></article>
+        <article><span>Entries This Year</span><strong>{{ data.entryCount }}</strong></article>
+        <article><span>Highest Category</span><strong>{{ data.highestCategory?.name || '—' }}</strong></article>
+        <article><span>Average / Month</span><strong>{{ rupees(data.averageMonthly) }}</strong></article>
+      </div>
+      <div class="charts">
+        <section class="panel">
+          <div class="panel-title"><h2>Monthly Expenses</h2><select [(ngModel)]="selectedYear" (change)="loadOverview()"><option [value]="selectedYear - 1">{{ selectedYear - 1 }}</option><option [value]="selectedYear">{{ selectedYear }}</option></select></div>
+          <div class="bars"><div class="bar" *ngFor="let item of data.monthly"><div class="fill" [style.height.%]="barHeight(item.total, data.monthly)"></div><span>{{ item.month }}</span></div></div>
+        </section>
+        <section class="panel">
+          <h2>Category Breakdown</h2>
+          <div class="category-list"><div *ngFor="let item of data.categoryBreakdown"><span>{{ item.name }}</span><strong>{{ rupees(item.total) }}</strong></div><p *ngIf="!data.categoryBreakdown.length">No confirmed expenses yet.</p></div>
+        </section>
+      </div>
+      <section class="panel">
+        <h2>Recent Expenses</h2>
+        <div class="table-wrap"><table><thead><tr><th>Title</th><th>Category</th><th>Date</th><th>Amount</th><th>Payment</th></tr></thead><tbody><tr *ngFor="let expense of data.recent"><td>{{ expense.title }}</td><td>{{ expense.category?.name || '—' }}</td><td>{{ expense.expenseDate | date:'mediumDate' }}</td><td>{{ rupees(expense.amount) }}</td><td>{{ expense.paymentMethod.replace('_', ' ') }}</td></tr><tr *ngIf="!data.recent.length"><td colspan="5" class="empty">No expenses found.</td></tr></tbody></table></div>
+      </section>
+    </ng-container>
+  </ng-container>
+
+  <ng-container *ngIf="tab() === 'expenses'">
+    <section class="panel filters">
+      <input [(ngModel)]="search" (ngModelChange)="page = 1" placeholder="Search expense title">
+      <select [(ngModel)]="categoryFilter"><option value="">All categories</option><option *ngFor="let category of categories()" [value]="category.id">{{ category.name }}</option></select>
+      <select [(ngModel)]="methodFilter"><option value="">All payment methods</option><option *ngFor="let method of paymentMethods" [value]="method">{{ method.replace('_', ' ') }}</option></select>
+      <input type="number" [(ngModel)]="yearFilter" placeholder="Year">
+      <input type="number" min="1" max="12" [(ngModel)]="monthFilter" placeholder="Month">
+      <button class="button secondary" (click)="loadExpenses()">Apply</button>
+    </section>
+    <div class="state" *ngIf="loading()">Loading expenses…</div>
+    <div class="table-wrap" *ngIf="!loading()"><table><thead><tr><th>Date</th><th>Title</th><th>Category</th><th>Amount</th><th>Payment</th><th>Status</th><th>Receipt</th><th>Created By</th><th>Actions</th></tr></thead><tbody>
+      <tr *ngFor="let expense of expenses()"><td>{{ expense.expenseDate | date:'mediumDate' }}</td><td>{{ expense.title }}</td><td>{{ expense.category?.name || '—' }}</td><td>{{ rupees(expense.amount) }}</td><td>{{ expense.paymentMethod.replace('_', ' ') }}</td><td><span class="status" [class.pending]="!expense.isConfirmed">{{ expense.isConfirmed ? 'Confirmed' : 'Pending' }}</span></td><td><button class="button secondary" *ngIf="expense.attachmentPath" (click)="viewAttachment(expense)">View</button><span *ngIf="!expense.attachmentPath">—</span></td><td>{{ creator(expense) }}</td><td class="actions"><button class="button secondary" (click)="editExpense(expense)">Edit</button><button class="button secondary" *ngIf="!expense.isConfirmed" (click)="confirmExpense(expense)">Confirm Paid</button><button class="button danger" (click)="deleteExpense(expense)">Delete</button></td></tr>
+      <tr *ngIf="!expenses().length"><td colspan="9" class="empty">No expenses found.</td></tr>
+    </tbody></table></div>
+  </ng-container>
+
+  <ng-container *ngIf="tab() === 'categories'">
+    <section class="panel category-form"><h2>{{ editingCategoryId ? 'Edit Category' : 'Add Category' }}</h2><div class="form-row"><input [(ngModel)]="categoryForm.name" placeholder="Category name"><input [(ngModel)]="categoryForm.description" placeholder="Description"><button class="button primary" (click)="saveCategory()" [disabled]="saving()">Save</button><button *ngIf="editingCategoryId" class="button secondary" (click)="editingCategoryId = null; categoryForm = {name: '', description: ''}">Cancel</button></div></section>
+    <div class="table-wrap"><table><thead><tr><th>Name</th><th>Description</th><th>Expenses</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let category of categories()"><td>{{ category.name }}</td><td>{{ category.description || '—' }}</td><td>{{ category._count?.expenses || 0 }}</td><td><span class="status" [class.pending]="!category.isActive">{{ category.isActive ? 'Active' : 'Inactive' }}</span></td><td class="actions"><button class="button secondary" (click)="editCategory(category)">Edit</button><button class="button secondary" (click)="toggleCategory(category)">{{ category.isActive ? 'Deactivate' : 'Activate' }}</button></td></tr></tbody></table></div>
+  </ng-container>
+
+  <ng-container *ngIf="tab() === 'recurring'">
+    <section class="panel recurring-form"><h2>{{ editingRecurringId ? 'Edit Recurring Expense' : 'Add Recurring Expense' }}</h2><div class="form-grid">
+      <label>Title<input [(ngModel)]="recurringForm.title"></label><label>Category<select [(ngModel)]="recurringForm.categoryId"><option value="">Select category</option><option *ngFor="let category of categories()" [value]="category.id">{{ category.name }}</option></select></label><label>Amount<input type="number" min="0.01" [(ngModel)]="recurringForm.amount"></label><label>Payment<select [(ngModel)]="recurringForm.paymentMethod"><option *ngFor="let method of paymentMethods" [value]="method">{{ method.replace('_', ' ') }}</option></select></label><label>Frequency<select [(ngModel)]="recurringForm.frequency"><option *ngFor="let frequency of frequencies" [value]="frequency">{{ frequency }}</option></select></label><label>Start date<input type="date" [(ngModel)]="recurringForm.startDate"></label><label>Next due date<input type="date" [(ngModel)]="recurringForm.nextDueDate"></label><label>End date<input type="date" [(ngModel)]="recurringForm.endDate"></label><label class="wide">Notes<textarea [(ngModel)]="recurringForm.notes"></textarea></label><label class="wide checkbox"><input type="checkbox" [(ngModel)]="recurringForm.isActive"> Active</label>
+    </div><div class="actions"><button class="button primary" (click)="saveRecurring()" [disabled]="saving()">Save</button></div></section>
+    <div class="table-wrap"><table><thead><tr><th>Title</th><th>Category</th><th>Amount</th><th>Frequency</th><th>Next Due</th><th>Status</th><th>Actions</th></tr></thead><tbody><tr *ngFor="let item of recurring()"><td>{{ item.title }}</td><td>{{ item.category?.name || '—' }}</td><td>{{ rupees(item.amount) }}</td><td>{{ item.frequency }}</td><td>{{ item.nextDueDate | date:'mediumDate' }}</td><td><span class="status" [class.pending]="!item.isActive">{{ item.isActive ? 'Active' : 'Inactive' }}</span></td><td class="actions"><button class="button secondary" (click)="editRecurring(item)">Edit</button><button class="button secondary" (click)="toggleRecurring(item)">{{ item.isActive ? 'Pause' : 'Activate' }}</button><button class="button secondary" (click)="confirmRecurring(item)">Confirm Due</button></td></tr><tr *ngIf="!recurring().length"><td colspan="7" class="empty">No recurring expenses.</td></tr></tbody></table></div>
+  </ng-container>
+
+  <ng-container *ngIf="tab() === 'reports'">
+    <section class="panel report-filters"><label>Year<input type="number" [(ngModel)]="selectedYear"></label><label>Month<input type="number" min="1" max="12" [(ngModel)]="selectedMonth"></label><button class="button secondary" (click)="loadReports()">Refresh Reports</button><button class="button primary" (click)="downloadReport('excel')">Download Excel</button><button class="button secondary" (click)="downloadReport('csv')">Download CSV</button></section>
+    <div class="cards" *ngIf="monthlyReport() as monthly"><article><span>Monthly Total</span><strong>{{ rupees(monthly.total) }}</strong></article><article><span>Entries</span><strong>{{ monthly.entryCount }}</strong></article><article><span>Average Entry</span><strong>{{ rupees(monthly.averageExpense) }}</strong></article><article><span>Previous Month</span><strong>{{ rupees(monthly.previousMonthTotal) }}</strong></article></div>
+    <div class="charts" *ngIf="yearlyReport() as yearly"><section class="panel"><h2>Monthly Trend</h2><div class="bars"><div class="bar" *ngFor="let item of yearly.monthBreakdown"><div class="fill" [style.height.%]="barHeight(item.total, yearly.monthBreakdown)"></div><span>{{ item.month }}</span></div></div></section><section class="panel"><h2>Yearly Category Breakdown</h2><div class="category-list"><div *ngFor="let item of yearly.categoryBreakdown"><span>{{ item.name }}</span><strong>{{ rupees(item.total) }}</strong></div></div></section></div>
+  </ng-container>
+</section>

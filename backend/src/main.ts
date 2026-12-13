@@ -72,6 +72,7 @@ async function bootstrap() {
     .addTag('Products and SKUs', 'Simplified commercial product catalogue, variants, and pricing')
     .addTag('Order Management System (OMS)', 'Commercial orders, payments, refunds, invoices, and lifecycle')
     .addTag('Order Bulk Import', 'Bulk CSV/Excel order import with duplicate & SKU validation')
+    .addTag('Expense Manager', 'Business expense records, recurring expenses, categories, and reports')
     .addTag('Market Intelligence', 'Geographical sales analytics across states, cities, and pincodes')
     .addTag('Master Data', 'Geographical and system master classifications')
     .addTag('Audit Logs', 'System activity and data modification audit trail')

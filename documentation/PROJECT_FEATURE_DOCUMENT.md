@@ -195,6 +195,7 @@ Seeded modules and actions:
 | `ANALYTICS` | `VIEW_GEO`, `VIEW_FINANCIAL`, `VIEW_CUSTOMERS`, `VIEW_PRODUCTS`, `EXPORT` |
 | `PRODUCTS` | `VIEW`, `CREATE`, `EDIT`, `DELETE`, `MANAGE_CATEGORIES`, `VIEW_PRICING`, `MANAGE_PRICING`, `EXPORT` |
 | `ORDERS` | `VIEW`, `CREATE`, `EDIT`, `UPDATE_STATUS`, `CANCEL`, `PROCESS_RETURN`, `RECORD_PAYMENT`, `EXPORT` |
+| `EXPENSES` | `VIEW`, `CREATE`, `EDIT`, `DELETE`, `MANAGE_CATEGORIES`, `MANAGE_RECURRING`, `EXPORT` |
 | `REPORTS` | `VIEW` |
 | `SETTINGS` | `MANAGE` |
 
@@ -203,6 +204,7 @@ Seeded modules and actions:
 - `/auth/login`
 - `/dashboard`
 - `/analytics/market-intelligence`
+- `/expenses`
 - `/crm/customers`
 - `/crm/customers/new`
 - `/crm/customers/:id`
@@ -502,6 +504,26 @@ KPI rules:
 - Profit is reported only when the order has a reliable configured cost
 - Customer geography in reports uses the order snapshot, not the customer's current address
 
+### 8.14 Expense Manager
+
+The Expense Manager records operational business expenses independently from order revenue and inventory:
+
+- Compact expense entry for title, category, amount, date, payment method, notes, and optional receipt
+- Past and future dates
+- JPG, PNG, WebP, and PDF receipt uploads
+- Paginated expense history with title/category/payment/date/month/year filters
+- Soft deletion with confirmation and audit history
+- Pending/confirmed state for recurring entries
+- Confirm as paid with an actual date and payment method
+- Category creation, editing, activation, and deactivation
+- Default categories seeded for rent, marketing, software/AI, equipment, packaging, materials, transportation, salaries, office, professional services, maintenance, and miscellaneous expenses
+- Recurring daily, weekly, monthly, quarterly, and yearly templates
+- Due and overdue recurring entry generation with duplicate protection
+- Monthly and yearly reports, category breakdowns, month-on-month and year-on-year comparisons
+- Excel and CSV exports
+
+Recurring entries are never automatically marked paid. They are created as pending expenses and require explicit confirmation.
+
 ## 9. Core Database Entities
 
 ### Identity and RBAC
@@ -555,6 +577,12 @@ KPI rules:
 ### Audit
 
 - `AuditLog`
+
+### Expense Management
+
+- `ExpenseCategory`
+- `Expense`
+- `RecurringExpense`
 
 Database conventions:
 
@@ -699,6 +727,28 @@ All routes use `/api/v1`.
 ### Market Intelligence
 
 The `/analytics` and `/analytics/geography/*` route families provide overview, KPI, map, state, city, PIN code, customer/order, revenue/profit, product-demand, sales-channel, trend, opportunity, filter metadata, Excel, and CSV operations.
+
+### Expense Manager
+
+- `GET /expenses`
+- `GET /expenses/summary`
+- `GET /expenses/:id`
+- `POST /expenses`
+- `PUT /expenses/:id`
+- `POST /expenses/:id/confirm`
+- `DELETE /expenses/:id`
+- `GET /expenses/:id/attachment`
+- `GET /expenses/reports/monthly`
+- `GET /expenses/reports/yearly`
+- `GET /expenses/export/excel`
+- `GET /expenses/export/csv`
+- `GET/POST /expense-categories`
+- `PUT /expense-categories/:id`
+- `PATCH /expense-categories/:id/status`
+- `GET/POST /recurring-expenses`
+- `PUT /recurring-expenses/:id`
+- `PATCH /recurring-expenses/:id/status`
+- `POST /recurring-expenses/:id/confirm`
 
 ## 11. Configuration
 

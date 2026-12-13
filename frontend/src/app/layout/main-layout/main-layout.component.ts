@@ -91,6 +91,13 @@ export class MainLayoutComponent {
       action: 'VIEW',
     },
     {
+      label: 'Expense Manager',
+      icon: 'receipt_long',
+      route: '/expenses',
+      module: 'EXPENSES',
+      action: 'VIEW',
+    },
+    {
       label: 'Product Catalogue',
       icon: 'inventory_2',
       children: [

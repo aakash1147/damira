@@ -68,6 +68,15 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
     { module: 'ORDERS', action: 'RECORD_PAYMENT', slug: 'ORDERS:RECORD_PAYMENT', description: 'Record payments and reconcile COD' },
     { module: 'ORDERS', action: 'EXPORT', slug: 'ORDERS:EXPORT', description: 'Export orders and dispatch reports' },
 
+    // Expense Management
+    { module: 'EXPENSES', action: 'VIEW', slug: 'EXPENSES:VIEW', description: 'View expense records, summaries, and reports' },
+    { module: 'EXPENSES', action: 'CREATE', slug: 'EXPENSES:CREATE', description: 'Create expense entries and upload receipts' },
+    { module: 'EXPENSES', action: 'EDIT', slug: 'EXPENSES:EDIT', description: 'Edit and confirm expense entries' },
+    { module: 'EXPENSES', action: 'DELETE', slug: 'EXPENSES:DELETE', description: 'Delete expense entries' },
+    { module: 'EXPENSES', action: 'MANAGE_CATEGORIES', slug: 'EXPENSES:MANAGE_CATEGORIES', description: 'Create, edit, and deactivate expense categories' },
+    { module: 'EXPENSES', action: 'MANAGE_RECURRING', slug: 'EXPENSES:MANAGE_RECURRING', description: 'Create and manage recurring expense templates' },
+    { module: 'EXPENSES', action: 'EXPORT', slug: 'EXPENSES:EXPORT', description: 'Export expense data and reports' },
+
     // Reports & Settings
     { module: 'REPORTS', action: 'VIEW', slug: 'REPORTS:VIEW', description: 'View business analytics and dashboard summaries' },
     { module: 'SETTINGS', action: 'MANAGE', slug: 'SETTINGS:MANAGE', description: 'Configure global system settings' },
@@ -131,7 +140,8 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
     'EMPLOYEES:VIEW', 'REPORTS:VIEW', 'MASTER_DATA:VIEW',
     'ANALYTICS:VIEW_GEO', 'ANALYTICS:VIEW_FINANCIAL', 'ANALYTICS:VIEW_CUSTOMERS', 'ANALYTICS:VIEW_PRODUCTS', 'ANALYTICS:EXPORT',
     'PRODUCTS:VIEW', 'PRODUCTS:CREATE', 'PRODUCTS:EDIT', 'PRODUCTS:VIEW_PRICING', 'PRODUCTS:EXPORT',
-    'ORDERS:VIEW', 'ORDERS:CREATE', 'ORDERS:EDIT', 'ORDERS:UPDATE_STATUS', 'ORDERS:CANCEL', 'ORDERS:PROCESS_RETURN', 'ORDERS:RECORD_PAYMENT', 'ORDERS:EXPORT'
+    'ORDERS:VIEW', 'ORDERS:CREATE', 'ORDERS:EDIT', 'ORDERS:UPDATE_STATUS', 'ORDERS:CANCEL', 'ORDERS:PROCESS_RETURN', 'ORDERS:RECORD_PAYMENT', 'ORDERS:EXPORT',
+    'EXPENSES:VIEW', 'EXPENSES:CREATE', 'EXPENSES:EDIT', 'EXPENSES:MANAGE_CATEGORIES', 'EXPENSES:MANAGE_RECURRING', 'EXPENSES:EXPORT'
   ];
   for (const p of allPermissions.filter((perm) => managerSlugs.includes(perm.slug))) {
     await prisma.rolePermission.upsert({
@@ -144,7 +154,8 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
   // Employee permissions
   const employeeSlugs = [
     'CUSTOMERS:VIEW', 'CUSTOMERS:CREATE', 'PRODUCTS:VIEW',
-    'ORDERS:VIEW', 'ORDERS:CREATE', 'ORDERS:UPDATE_STATUS', 'ORDERS:RECORD_PAYMENT'
+    'ORDERS:VIEW', 'ORDERS:CREATE', 'ORDERS:UPDATE_STATUS', 'ORDERS:RECORD_PAYMENT',
+    'EXPENSES:VIEW', 'EXPENSES:CREATE', 'EXPENSES:EDIT'
   ];
   for (const p of allPermissions.filter((perm) => employeeSlugs.includes(perm.slug))) {
     await prisma.rolePermission.upsert({
@@ -222,6 +233,30 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
       where: { code: at.code },
       update: { name: at.name, description: at.description },
       create: at,
+    });
+  }
+
+  // 5B. DEFAULT EXPENSE CATEGORIES
+  console.log('5B. Seeding Default Expense Categories...');
+  const expenseCategoriesData = [
+    { name: 'Rent & Utilities', code: 'RENT_UTILITIES', description: 'Shop rent, electricity, internet and water' },
+    { name: 'Marketing & Advertising', code: 'MARKETING_ADVERTISING', description: 'Meta Ads, Google Ads and influencer marketing' },
+    { name: 'Software & AI', code: 'SOFTWARE_AI', description: 'AI tools, hosting and software subscriptions' },
+    { name: 'Equipment & Machinery', code: 'EQUIPMENT_MACHINERY', description: 'Machine purchases, repairs and equipment' },
+    { name: 'Packaging', code: 'PACKAGING', description: 'Pouches, labels, boxes and outer packaging' },
+    { name: 'Raw Materials', code: 'RAW_MATERIALS', description: 'Ingredients, powders and raw material purchases' },
+    { name: 'Transportation', code: 'TRANSPORTATION', description: 'Courier, fuel and delivery' },
+    { name: 'Salaries & Labour', code: 'SALARIES_LABOUR', description: 'Staff salary, helpers and labour' },
+    { name: 'Office Expenses', code: 'OFFICE_EXPENSES', description: 'Stationery, printing and office supplies' },
+    { name: 'Professional Services', code: 'PROFESSIONAL_SERVICES', description: 'CA, legal and consultancy' },
+    { name: 'Maintenance & Repairs', code: 'MAINTENANCE_REPAIRS', description: 'Equipment and office maintenance' },
+    { name: 'Miscellaneous', code: 'MISCELLANEOUS', description: 'Other business expenses' },
+  ];
+  for (const category of expenseCategoriesData) {
+    await prisma.expenseCategory.upsert({
+      where: { code: category.code },
+      update: { name: category.name, description: category.description, isActive: true },
+      create: category,
     });
   }
 
