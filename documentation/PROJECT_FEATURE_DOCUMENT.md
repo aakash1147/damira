@@ -196,6 +196,7 @@ Seeded modules and actions:
 | `PRODUCTS` | `VIEW`, `CREATE`, `EDIT`, `DELETE`, `MANAGE_CATEGORIES`, `VIEW_PRICING`, `MANAGE_PRICING`, `EXPORT` |
 | `ORDERS` | `VIEW`, `CREATE`, `EDIT`, `UPDATE_STATUS`, `CANCEL`, `PROCESS_RETURN`, `RECORD_PAYMENT`, `EXPORT` |
 | `EXPENSES` | `VIEW`, `CREATE`, `EDIT`, `DELETE`, `MANAGE_CATEGORIES`, `MANAGE_RECURRING`, `EXPORT` |
+| `REPORTS` | `VIEW`, `MANAGE_TARGETS` |
 | `REPORTS` | `VIEW` |
 | `SETTINGS` | `MANAGE` |
 
@@ -233,14 +234,25 @@ Seeded modules and actions:
 
 The dashboard provides database-backed summaries:
 
-- Executive KPIs
-- Total customers and customer-type distribution
-- Recent customer registrations
-- Total employees and employee-status distribution
-- New hires
-- Recent employee audit activity
-- Revenue, order, customer, average-order-value, repeat-customer, channel, and monthly growth data
-- Top products, states, and cities
+- Date-range presets and custom date ranges
+- Dashboard personalization and saved section visibility/date preset
+- Payment collection, COD remittance, overdue, and method breakdown
+- Smart order, payment, expense, recurring, and category-spending alerts
+- Customer retention, repeat purchase, inactive, high-value, and top-customer insights
+- Monthly revenue, order, and new-customer targets
+- Sales growth, business health, PDF summary export, and Excel summary export
+- Revenue, order, confirmed expense, estimated reliable profit, customer growth, and average-order-value KPIs
+- Previous-equivalent-period comparison indicators
+- Monthly revenue-versus-expense chart
+- Order status counts and recent orders
+- Confirmed expense totals and latest expense records
+- Customer totals, new customers, types, and recent registrations
+- Active product, SKU, and top-selling variant summaries
+- Employee status totals and recent employee audit events
+- Recent cross-module business activity
+- Permission-aware quick actions for orders, customers, products, and expenses
+
+The dashboard does not duplicate stock or Market Intelligence features. Profit is marked as partial or estimated unless all selected qualifying orders have reliable configured cost data.
 
 Each dashboard section loads independently and has loading, permission, and error states.
 
@@ -584,6 +596,11 @@ Recurring entries are never automatically marked paid. They are created as pendi
 - `Expense`
 - `RecurringExpense`
 
+### Dashboard Planning
+
+- `BusinessTarget`
+- `DashboardPreference`
+
 Database conventions:
 
 - UUID primary keys
@@ -613,6 +630,21 @@ All routes use `/api/v1`.
 - `GET /dashboard/customers`
 - `GET /dashboard/employees`
 - `GET /dashboard/employee-activities`
+- `GET /dashboard/orders`
+- `GET /dashboard/expenses`
+- `GET /dashboard/products`
+- `GET /dashboard/activities`
+- `GET /dashboard/payments`
+- `GET /dashboard/alerts`
+- `GET /dashboard/customer-retention`
+- `GET /dashboard/targets`
+- `POST /dashboard/targets`
+- `GET /dashboard/preferences`
+- `PUT /dashboard/preferences`
+- `GET /dashboard/sales-growth`
+- `GET /dashboard/business-health`
+- `GET /dashboard/export/excel`
+- `GET /dashboard/export/pdf`
 
 ### Employees
 

@@ -79,6 +79,7 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
 
     // Reports & Settings
     { module: 'REPORTS', action: 'VIEW', slug: 'REPORTS:VIEW', description: 'View business analytics and dashboard summaries' },
+    { module: 'REPORTS', action: 'MANAGE_TARGETS', slug: 'REPORTS:MANAGE_TARGETS', description: 'Set and edit monthly business targets' },
     { module: 'SETTINGS', action: 'MANAGE', slug: 'SETTINGS:MANAGE', description: 'Configure global system settings' },
   ];
 
@@ -137,7 +138,7 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
   // Manager permissions
   const managerSlugs = [
     'CUSTOMERS:VIEW', 'CUSTOMERS:CREATE', 'CUSTOMERS:EDIT', 'CUSTOMERS:IMPORT', 'CUSTOMERS:EXPORT',
-    'EMPLOYEES:VIEW', 'REPORTS:VIEW', 'MASTER_DATA:VIEW',
+    'EMPLOYEES:VIEW', 'REPORTS:VIEW', 'REPORTS:MANAGE_TARGETS', 'MASTER_DATA:VIEW',
     'ANALYTICS:VIEW_GEO', 'ANALYTICS:VIEW_FINANCIAL', 'ANALYTICS:VIEW_CUSTOMERS', 'ANALYTICS:VIEW_PRODUCTS', 'ANALYTICS:EXPORT',
     'PRODUCTS:VIEW', 'PRODUCTS:CREATE', 'PRODUCTS:EDIT', 'PRODUCTS:VIEW_PRICING', 'PRODUCTS:EXPORT',
     'ORDERS:VIEW', 'ORDERS:CREATE', 'ORDERS:EDIT', 'ORDERS:UPDATE_STATUS', 'ORDERS:CANCEL', 'ORDERS:PROCESS_RETURN', 'ORDERS:RECORD_PAYMENT', 'ORDERS:EXPORT',

@@ -120,25 +120,27 @@ model User {
   createdAt            DateTime   @default(now()) @map("created_at")
   updatedAt            DateTime   @updatedAt @map("updated_at")
 
-  employee          Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  userRoles         UserRole[]
-  refreshTokens     RefreshToken[]
-  auditLogs         AuditLog[]
-  customerImports   CustomerImport[]
-  createdCustomers  Customer[]            @relation("CustomerCreatedBy")
-  updatedCustomers  Customer[]            @relation("CustomerUpdatedBy")
-  productPrices     ProductVariantPrice[] @relation("ProductPriceCreatedBy")
-  productMedia      ProductMedia[]        @relation("ProductMediaUploadedBy")
-  createdOrders     Order[]               @relation("OrderCreatedBy")
-  recordedPayments  OrderPayment[]        @relation("PaymentRecordedBy")
-  recordedRefunds   OrderRefund[]         @relation("RefundRecordedBy")
-  generatedInvoices OrderInvoice[]        @relation("InvoiceGeneratedBy")
-  statusChanges     OrderStatusHistory[]  @relation("StatusChangedBy")
-  processedReturns  OrderReturn[]         @relation("ReturnProcessedBy")
-  orderImports      OrderImport[]         @relation("OrderImportUploadedBy")
-  createdExpenses   Expense[]             @relation("ExpenseCreatedBy")
-  confirmedExpenses Expense[]             @relation("ExpenseConfirmedBy")
-  recurringExpenses RecurringExpense[]    @relation("RecurringExpenseCreatedBy")
+  employee            Employee              @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  userRoles           UserRole[]
+  refreshTokens       RefreshToken[]
+  auditLogs           AuditLog[]
+  customerImports     CustomerImport[]
+  createdCustomers    Customer[]            @relation("CustomerCreatedBy")
+  updatedCustomers    Customer[]            @relation("CustomerUpdatedBy")
+  productPrices       ProductVariantPrice[] @relation("ProductPriceCreatedBy")
+  productMedia        ProductMedia[]        @relation("ProductMediaUploadedBy")
+  createdOrders       Order[]               @relation("OrderCreatedBy")
+  recordedPayments    OrderPayment[]        @relation("PaymentRecordedBy")
+  recordedRefunds     OrderRefund[]         @relation("RefundRecordedBy")
+  generatedInvoices   OrderInvoice[]        @relation("InvoiceGeneratedBy")
+  statusChanges       OrderStatusHistory[]  @relation("StatusChangedBy")
+  processedReturns    OrderReturn[]         @relation("ReturnProcessedBy")
+  orderImports        OrderImport[]         @relation("OrderImportUploadedBy")
+  createdExpenses     Expense[]             @relation("ExpenseCreatedBy")
+  confirmedExpenses   Expense[]             @relation("ExpenseConfirmedBy")
+  recurringExpenses   RecurringExpense[]    @relation("RecurringExpenseCreatedBy")
+  businessTargets     BusinessTarget[]      @relation("BusinessTargetCreatedBy")
+  dashboardPreference DashboardPreference?
 
   @@index([status])
   @@index([isDeleted])
@@ -1118,4 +1120,36 @@ model RecurringExpense {
   @@index([isActive])
   @@index([createdById])
   @@map("recurring_expenses")
+}
+
+model BusinessTarget {
+  id                 String   @id @default(uuid())
+  year               Int
+  month              Int
+  revenueTarget      Decimal  @default(0) @map("revenue_target") @db.Decimal(18, 2)
+  ordersTarget       Int      @default(0) @map("orders_target")
+  newCustomersTarget Int      @default(0) @map("new_customers_target")
+  createdById        String   @map("created_by_id")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  createdBy User @relation("BusinessTargetCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([year, month])
+  @@index([createdById])
+  @@map("business_targets")
+}
+
+model DashboardPreference {
+  id             String   @id @default(uuid())
+  userId         String   @unique @map("user_id")
+  datePreset     String   @default("THIS_MONTH") @map("date_preset")
+  hiddenSections Json?    @map("hidden_sections")
+  sectionOrder   Json?    @map("section_order")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("dashboard_preferences")
 }

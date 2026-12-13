@@ -1,261 +1,189 @@
-<div class="dashboard-page">
-  <div class="welcome-header">
+<section class="business-dashboard">
+  <header class="dashboard-header">
     <div>
-      <h1 class="page-title">Executive Dashboard</h1>
-      <p class="page-sub">
-        Welcome back, <strong>{{ currentUser()?.fullName || currentUser()?.username }}</strong>.
-        Here is the operational summary for <strong>DAMIRA by Gupta</strong>.
-      </p>
+      <p class="eyebrow">{{ startDate | date:'mediumDate' }} – {{ endDate | date:'mediumDate' }}</p>
+      <h1>Business Overview</h1>
+      <p>Welcome back, <strong>{{ currentUser()?.fullName || currentUser()?.username }}</strong></p>
     </div>
-    <div class="header-actions">
-      <button mat-stroked-button type="button" (click)="loadData()">
-        <mat-icon>refresh</mat-icon>
-        Refresh
-      </button>
-      <a
-        *hasPermission="['CUSTOMERS', 'CREATE']"
-        routerLink="/crm/customers/new"
-        class="action-btn primary"
-      >
-        <span class="material-icons-round">person_add</span>
-        <span>New Customer</span>
-      </a>
-      <a
-        *hasPermission="['CUSTOMERS', 'IMPORT']"
-        routerLink="/crm/import"
-        class="action-btn secondary"
-      >
-        <span class="material-icons-round">upload_file</span>
-        <span>Bulk Import</span>
-      </a>
-    </div>
-  </div>
-
-  <div class="kpi-grid">
-    <div class="kpi-card">
-      <div class="kpi-icon-wrap purple"><span class="material-icons-round">people_alt</span></div>
-      <div class="kpi-content">
-        <span class="kpi-label">Total / Active Customers</span>
-        <span class="kpi-value">
-          <ng-container *ngIf="!customersLoading(); else customerCountLoading">
-            {{ customersError() ? '—' : ((customerSummary()?.totalCustomers || 0) + ' / ' + (customerSummary()?.activeCustomers || 0)) }}
-          </ng-container>
-        </span>
-      </div>
-    </div>
-
-    <div class="kpi-card">
-      <div class="kpi-icon-wrap blue"><span class="material-icons-round">category</span></div>
-      <div class="kpi-content">
-        <span class="kpi-label">Total / Active Products</span>
-        <span class="kpi-value">
-          <ng-container *ngIf="!executiveLoading(); else customerCountLoading">
-            {{ executiveError() ? '—' : ((executiveSummary()?.kpis?.totalProducts || 0) + ' / ' + (executiveSummary()?.kpis?.activeProducts || 0)) }}
-          </ng-container>
-        </span>
-      </div>
-    </div>
-
-    <div class="kpi-card">
-      <div class="kpi-icon-wrap emerald"><span class="material-icons-round">receipt_long</span></div>
-      <div class="kpi-content">
-        <span class="kpi-label">Total Orders (Today / Month)</span>
-        <span class="kpi-value">
-          <ng-container *ngIf="!executiveLoading(); else customerCountLoading">
-            {{ executiveError() ? '—' : (executiveSummary()?.kpis?.totalOrders | number) }}
-          </ng-container>
-        </span>
-        <small *ngIf="executiveSummary()?.kpis as k">Today: {{ k.todaysOrders }} &bull; Month: {{ k.monthlyOrders }}</small>
-      </div>
-    </div>
-
-    <div class="kpi-card">
-      <div class="kpi-icon-wrap purple"><span class="material-icons-round">payments</span></div>
-      <div class="kpi-content">
-        <span class="kpi-label">Total / Monthly Revenue</span>
-        <span class="kpi-value">
-          <ng-container *ngIf="!executiveLoading(); else customerCountLoading">
-            {{ executiveError() ? '—' : ('₹' + (executiveSummary()?.kpis?.totalRevenue | number)) }}
-          </ng-container>
-        </span>
-        <small *ngIf="executiveSummary()?.kpis as k">This Month: ₹{{ k.monthlyRevenue | number }}</small>
-      </div>
-    </div>
-
-    <div class="kpi-card">
-      <div class="kpi-icon-wrap amber"><span class="material-icons-round">analytics</span></div>
-      <div class="kpi-content">
-        <span class="kpi-label">AOV &amp; Repeat Customers</span>
-        <span class="kpi-value">
-          <ng-container *ngIf="!executiveLoading(); else customerCountLoading">
-            {{ executiveError() ? '—' : ('₹' + (executiveSummary()?.kpis?.averageOrderValue | number)) }}
-          </ng-container>
-        </span>
-        <small *ngIf="executiveSummary()?.kpis as k">Repeat Customers: {{ k.repeatCustomers | number }}</small>
-      </div>
-    </div>
-  </div>
-
-  <!-- DATABASE-CONNECTED REVENUE, CHANNEL, PRODUCT & GEO CHARTS -->
-  <div class="panels-grid" *ngIf="!executiveLoading() && !executiveError() && executiveSummary() as exec">
-    <div class="dashboard-panel">
-      <div class="panel-header">
-        <div>
-          <h2 class="panel-title">Monthly Revenue, Orders &amp; Customer Growth</h2>
-          <span class="panel-sub">Last 6 months MySQL aggregation</span>
-        </div>
-        <a routerLink="/orders" class="panel-link">Orders &rarr;</a>
-      </div>
-      <div class="distribution-list" *ngIf="exec.monthlySeries.length">
-        <div class="dist-row" *ngFor="let m of exec.monthlySeries">
-          <span class="dist-name">{{ m.period }}</span>
-          <div class="dist-bar-wrap">
-            <div class="dist-bar purple" [style.width.%]="monthlyRevenuePct(m.revenue)"></div>
-          </div>
-          <span class="dist-val">₹{{ m.revenue | number }} ({{ m.orders }} ord / +{{ m.newCustomers }} cust)</span>
-        </div>
-      </div>
-
-      <h3 class="recent-title">Sales Channel Performance</h3>
-      <div class="distribution-list" *ngIf="exec.channelPerformance.length; else noChannelData">
-        <div class="dist-row" *ngFor="let ch of exec.channelPerformance; let i = index">
-          <span class="dist-name">{{ ch.channelName }}</span>
-          <div class="dist-bar-wrap">
-            <div class="dist-bar" [ngClass]="['emerald', 'blue', 'violet', 'purple'][i % 4]" [style.width.%]="channelSharePct(ch.revenue)"></div>
-          </div>
-          <span class="dist-val">₹{{ ch.revenue | number }} ({{ ch.orders }})</span>
-        </div>
-      </div>
-      <ng-template #noChannelData>
-        <div class="empty-state">No sales channel orders recorded yet.</div>
-      </ng-template>
-    </div>
-
-    <div class="dashboard-panel">
-      <div class="panel-header">
-        <div>
-          <h2 class="panel-title">Top-Selling Products &amp; Regions</h2>
-          <span class="panel-sub">Ranked by recognized revenue from database</span>
-        </div>
-        <a routerLink="/analytics/market-intelligence" class="panel-link">Geo Analytics &rarr;</a>
-      </div>
-
-      <h3 class="recent-title" style="margin-top: 0;">Top-Selling Products</h3>
-      <div class="mini-table" *ngIf="exec.topProducts.length; else noTopProducts">
-        <div class="mini-row" *ngFor="let p of exec.topProducts">
-          <span>{{ p.name }} <small>({{ p.sku }})</small></span>
-          <strong>{{ p.units }} units &bull; ₹{{ p.revenue | number }}</strong>
-        </div>
-      </div>
-      <ng-template #noTopProducts><div class="empty-state">No product sales recorded yet.</div></ng-template>
-
-      <h3 class="recent-title">Top States</h3>
-      <div class="mini-table" *ngIf="exec.topStates.length; else noTopStates">
-        <div class="mini-row" *ngFor="let s of exec.topStates">
-          <span>{{ s.stateName }}</span>
-          <strong>{{ s.orders }} orders &bull; ₹{{ s.revenue | number }}</strong>
-        </div>
-      </div>
-      <ng-template #noTopStates><div class="empty-state">No state sales data yet.</div></ng-template>
-
-      <h3 class="recent-title">Top Cities</h3>
-      <div class="mini-table" *ngIf="exec.topCities.length; else noTopCities">
-        <div class="mini-row" *ngFor="let c of exec.topCities">
-          <span>{{ c.cityName }} <small>({{ c.stateName }})</small></span>
-          <strong>{{ c.orders }} orders &bull; ₹{{ c.revenue | number }}</strong>
-        </div>
-      </div>
-      <ng-template #noTopCities><div class="empty-state">No city sales data yet.</div></ng-template>
-    </div>
-  </div>
-
-  <div class="panels-grid">
-    <div class="dashboard-panel">
-      <div class="panel-header">
-        <div>
-          <h2 class="panel-title">Customer Distribution by Type</h2>
-          <span class="panel-sub">Active customer records grouped by database customer type</span>
-        </div>
-        <a routerLink="/crm/customers" class="panel-link">View Directory &rarr;</a>
-      </div>
-
-      <div class="panel-state" *ngIf="customersLoading()">Loading customer data…</div>
-      <div class="error-state" *ngIf="!customersLoading() && customersError()">{{ customersError() }}</div>
-      <ng-container *ngIf="!customersLoading() && !customersError() && customerSummary() as summary">
-        <div class="distribution-list" *ngIf="summary.customerTypeDistribution.length; else noCustomerTypes">
-          <div class="dist-row" *ngFor="let type of summary.customerTypeDistribution; let i = index">
-            <span class="dist-name">{{ type.name }}</span>
-            <div class="dist-bar-wrap">
-              <div
-                class="dist-bar"
-                [ngClass]="['purple', 'violet', 'blue', 'emerald'][i % 4]"
-                [style.width.%]="type.percentage"
-              ></div>
-            </div>
-            <span class="dist-val">{{ type.count }} ({{ type.percentage }}%)</span>
-          </div>
-        </div>
-        <ng-template #noCustomerTypes>
-          <div class="empty-state">No customer types are configured.</div>
-        </ng-template>
-
-        <h3 class="recent-title">Recent Customer Registrations</h3>
-        <div class="activity-timeline" *ngIf="summary.recentRegistrations.length; else noRecentCustomers">
-          <div class="timeline-item" *ngFor="let customer of summary.recentRegistrations">
-            <div class="timeline-bullet login"></div>
-            <div class="timeline-body">
-              <span class="timeline-text"><strong>{{ customer.fullName }}</strong> registered as {{ customer.customerType }}</span>
-              <span class="timeline-time">{{ customer.createdAt | date:'medium' }}</span>
-            </div>
-          </div>
-        </div>
-        <ng-template #noRecentCustomers>
-          <div class="empty-state">No customer registrations are available.</div>
-        </ng-template>
+    <div class="header-controls">
+      <select [(ngModel)]="selectedPreset" (ngModelChange)="applyPreset($event)" aria-label="Date range">
+        <option value="TODAY">Today</option>
+        <option value="YESTERDAY">Yesterday</option>
+        <option value="LAST_7">Last 7 Days</option>
+        <option value="LAST_30">Last 30 Days</option>
+        <option value="THIS_MONTH">This Month</option>
+        <option value="LAST_MONTH">Last Month</option>
+        <option value="THIS_YEAR">This Year</option>
+        <option value="LAST_YEAR">Last Year</option>
+        <option value="CUSTOM">Custom Date Range</option>
+      </select>
+      <ng-container *ngIf="selectedPreset === 'CUSTOM'">
+        <input type="date" [(ngModel)]="customStart">
+        <input type="date" [(ngModel)]="customEnd">
+        <button mat-stroked-button (click)="applyPreset('CUSTOM')">Apply</button>
       </ng-container>
+      <button mat-stroked-button (click)="loadData()"><mat-icon>refresh</mat-icon></button>
+      <button mat-stroked-button (click)="downloadDashboard('excel')">Excel</button>
+      <button mat-stroked-button (click)="downloadDashboard('pdf')">PDF</button>
+      <details class="personalize"><summary>Personalize</summary><div class="personalize-options"><label><input type="checkbox" [checked]="sectionVisible('alerts')" (change)="toggleSection('alerts')"> Business Alerts</label><label><input type="checkbox" [checked]="sectionVisible('payments')" (change)="toggleSection('payments')"> Payments</label><label><input type="checkbox" [checked]="sectionVisible('retention')" (change)="toggleSection('retention')"> Customer Retention</label><label><input type="checkbox" [checked]="sectionVisible('targets')" (change)="toggleSection('targets')"> Targets</label><label><input type="checkbox" [checked]="sectionVisible('growth')" (change)="toggleSection('growth')"> Sales Growth</label><label><input type="checkbox" [checked]="sectionVisible('health')" (change)="toggleSection('health')"> Business Health</label></div></details>
     </div>
+  </header>
 
-    <div class="dashboard-panel">
-      <div class="panel-header">
-        <div>
-          <h2 class="panel-title">Recent Employee Activities</h2>
-          <span class="panel-sub">Recent employee changes recorded in the audit log</span>
-        </div>
-        <a routerLink="/system/audit-logs" class="panel-link">Full Audit &rarr;</a>
+  <nav class="quick-actions" aria-label="Quick actions">
+    <a *hasPermission="['ORDERS','CREATE']" routerLink="/orders/new"><mat-icon>shopping_cart</mat-icon>Create Order</a>
+    <a *hasPermission="['CUSTOMERS','CREATE']" routerLink="/crm/customers/new"><mat-icon>person_add</mat-icon>Add Customer</a>
+    <a *hasPermission="['PRODUCTS','CREATE']" routerLink="/products"><mat-icon>inventory_2</mat-icon>Add Product</a>
+    <a *hasPermission="['EXPENSES','CREATE']" routerLink="/expenses"><mat-icon>receipt_long</mat-icon>Add Expense</a>
+  </nav>
+
+  <div class="loading" *ngIf="executiveLoading()">Loading business KPIs…</div>
+  <div class="error" *ngIf="executiveError()">{{ executiveError() }}</div>
+  <section class="kpi-grid" *ngIf="executive() as summary">
+    <article class="kpi-card"><span>Revenue</span><strong>{{ rupees(summary.kpis.totalRevenue) }}</strong><small [class]="changeClass(summary.kpis.revenueChange)">{{ change(summary.kpis.revenueChange) }}</small></article>
+    <article class="kpi-card"><span>Total Orders</span><strong>{{ summary.kpis.totalOrders | number }}</strong><small [class]="changeClass(summary.kpis.orderChange)">{{ change(summary.kpis.orderChange) }}</small></article>
+    <article class="kpi-card"><span>Confirmed Expenses</span><strong>{{ rupees(summary.kpis.totalExpenses) }}</strong><small [class]="changeClass(summary.kpis.expenseChange)">{{ change(summary.kpis.expenseChange) }}</small></article>
+    <article class="kpi-card"><span>{{ summary.kpis.profitReliable ? 'Estimated Profit' : 'Partial Estimated Profit' }}</span><strong>{{ rupees(summary.kpis.estimatedProfit) }}</strong><small>{{ summary.kpis.profitExplanation }}</small></article>
+    <article class="kpi-card"><span>Customers</span><strong>{{ summary.kpis.activeCustomers | number }}</strong><small>{{ summary.kpis.newCustomers | number }} new in range</small></article>
+    <article class="kpi-card"><span>Average Order Value</span><strong>{{ rupees(summary.kpis.averageOrderValue) }}</strong><small [class]="changeClass(summary.kpis.averageOrderValueChange)">{{ change(summary.kpis.averageOrderValueChange) }}</small></article>
+  </section>
+
+  <div class="dashboard-grid priority-grid" *ngIf="sectionVisible('alerts') || sectionVisible('payments')">
+    <section class="panel" *ngIf="sectionVisible('alerts')">
+      <div class="panel-header"><div><h2>Business Alerts</h2><p>Issues requiring attention</p></div></div>
+      <div class="loading" *ngIf="alertsLoading()">Loading alerts…</div>
+      <div class="alert-list" *ngIf="alerts().length">
+        <a *ngFor="let alert of alerts().slice(0, 8)" [routerLink]="alert.link" class="alert-item" [class.high]="alert.priority === 'High'" [class.medium]="alert.priority === 'Medium'">
+          <span class="priority">{{ alert.priority }}</span><strong>{{ alert.title }}</strong><span>{{ alert.description }}</span><b>{{ alert.count }} affected</b>
+        </a>
       </div>
+      <div class="empty" *ngIf="!alertsLoading() && !alerts().length">No current business alerts.</div>
+    </section>
 
-      <div class="panel-state" *ngIf="employeesLoading() || activitiesLoading()">Loading employee data…</div>
-      <div class="error-state" *ngIf="!employeesLoading() && employeesError()">{{ employeesError() }}</div>
-      <div class="error-state" *ngIf="!activitiesLoading() && activitiesError()">{{ activitiesError() }}</div>
-      <ng-container *ngIf="!employeesLoading() && !employeesError() && employeeSummary()">
-        <p class="employee-summary">
-          {{ employeeSummary()?.activeEmployees | number }} active of
-          {{ employeeSummary()?.totalEmployees | number }} employees
-        </p>
+    <section class="panel" *ngIf="sectionVisible('payments')">
+      <div class="panel-header"><div><h2>Payment &amp; Collection</h2><p>Actual recorded collections</p></div><a routerLink="/orders">View orders</a></div>
+      <div class="loading" *ngIf="paymentsLoading()">Loading collection data…</div><div class="error" *ngIf="paymentsError()">{{ paymentsError() }}</div>
+      <ng-container *ngIf="payments() as data">
+        <div class="collection-summary"><span>Order amount<strong>{{ rupees(data.totalOrderAmount) }}</strong></span><span>Collected<strong>{{ rupees(data.collected) }}</strong></span><span>Outstanding<strong>{{ rupees(data.outstanding) }}</strong></span></div>
+        <div class="progress"><div [style.width.%]="data.collectionProgress"></div></div>
+        <p class="progress-label">{{ data.collectionProgress }}% collected</p>
+        <div class="metric-row"><span>Fully paid <strong>{{ data.fullyPaid }}</strong></span><span>Partial <strong>{{ data.partiallyPaid }}</strong></span><span>Unpaid <strong>{{ data.unpaid }}</strong></span><span>Overdue <strong>{{ data.overduePayments }}</strong></span><span>COD pending <strong>{{ rupees(data.codAwaitingRemittance) }}</strong></span></div>
+        <div class="method-list" *ngIf="data.paymentMethodBreakdown.length"><span *ngFor="let method of data.paymentMethodBreakdown">{{ method.method.replace('_',' ') }} <strong>{{ rupees(method.amount) }}</strong></span></div>
       </ng-container>
-      <div
-        class="activity-timeline"
-        *ngIf="!activitiesLoading() && !activitiesError() && employeeActivities().length"
-      >
-        <div class="timeline-item" *ngFor="let activity of employeeActivities()">
-          <div class="timeline-bullet system"></div>
-          <div class="timeline-body">
-            <span class="timeline-text">
-              <strong>{{ activity.actorName }}</strong> {{ activity.action | lowercase }} an employee record
-            </span>
-            <span class="timeline-time">{{ activity.createdAt | date:'medium' }}</span>
-          </div>
-        </div>
-      </div>
-      <div
-        class="empty-state"
-        *ngIf="!activitiesLoading() && !activitiesError() && !employeeActivities().length"
-      >
-        No employee activity has been recorded.
+    </section>
+  </div>
+
+  <section class="panel revenue-panel">
+    <div class="panel-header"><div><h2>Revenue &amp; Expense Overview</h2><p>Monthly totals for the selected period</p></div></div>
+    <div class="chart" *ngIf="executive()?.revenueAndExpenses?.length; else noChart">
+      <div class="chart-column" *ngFor="let item of executive()?.revenueAndExpenses">
+        <div class="bars"><div class="bar revenue" [style.height.%]="barHeight(item.revenue)" title="Revenue: {{ rupees(item.revenue) }}"></div><div class="bar expense" [style.height.%]="barHeight(item.expenses)" title="Expenses: {{ rupees(item.expenses) }}"></div></div>
+        <span>{{ item.period }}</span>
       </div>
     </div>
-  </div>
-</div>
+    <ng-template #noChart><div class="empty">No revenue or expense data in this period.</div></ng-template>
+  </section>
 
-<ng-template #customerCountLoading>Loading…</ng-template>
-<ng-template #employeeCountLoading>Loading…</ng-template>
+  <div class="dashboard-grid" *ngIf="sectionVisible('growth') || sectionVisible('health')">
+    <section class="panel" *ngIf="sectionVisible('growth')">
+      <div class="panel-header"><div><h2>Sales Growth</h2><p>Revenue and order trend</p></div><div class="segment"><button [class.active]="growthGranularity === 'DAILY'" (click)="setGrowthGranularity('DAILY')">Daily</button><button [class.active]="growthGranularity === 'WEEKLY'" (click)="setGrowthGranularity('WEEKLY')">Weekly</button><button [class.active]="growthGranularity === 'MONTHLY'" (click)="setGrowthGranularity('MONTHLY')">Monthly</button></div></div>
+      <div class="loading" *ngIf="growthLoading()">Loading sales growth…</div><div class="error" *ngIf="growthError()">{{ growthError() }}</div>
+      <ng-container *ngIf="salesGrowth() as growth">
+        <div class="metric-row"><span>Revenue Growth <strong [class]="changeClass(growth.revenueChange)">{{ change(growth.revenueChange) }}</strong></span><span>Order Growth <strong [class]="changeClass(growth.orderChange)">{{ change(growth.orderChange) }}</strong></span><span>AOV Growth <strong [class]="changeClass(growth.averageOrderValueChange)">{{ change(growth.averageOrderValueChange) }}</strong></span></div>
+        <div class="simple-trend" *ngIf="growth.series.length"><div *ngFor="let item of growth.series"><span>{{ item.period }}</span><strong>{{ rupees(item.revenue) }}</strong><small>{{ item.orders }} orders</small></div></div>
+        <div class="empty" *ngIf="!growth.series.length">No sales trend data for this period.</div>
+        <p *ngIf="growth.bestSalesDay" class="progress-label">Best period: {{ growth.bestSalesDay.period }} at {{ rupees(growth.bestSalesDay.revenue) }}</p>
+      </ng-container>
+    </section>
+
+    <section class="panel" *ngIf="sectionVisible('health')">
+      <div class="panel-header"><div><h2>Business Health</h2><p>Explainable database-backed statuses</p></div></div>
+      <div class="loading" *ngIf="healthLoading()">Loading business health…</div><div class="error" *ngIf="healthError()">{{ healthError() }}</div>
+      <div class="health-list" *ngIf="businessHealth().length"><div *ngFor="let item of businessHealth()"><span>{{ item.area }}</span><strong [class.track]="item.status === 'On Track'" [class.attention]="item.status === 'Needs Attention'" [class.nodata]="item.status === 'No Data'">{{ item.status }}</strong><p>{{ item.reason }}</p></div></div>
+    </section>
+  </div>
+
+  <div class="dashboard-grid">
+    <section class="panel">
+      <div class="panel-header"><div><h2>Orders</h2><p>Selected date range</p></div><a routerLink="/orders">View all</a></div>
+      <div class="loading" *ngIf="ordersLoading()">Loading orders…</div><div class="error" *ngIf="ordersError()">{{ ordersError() }}</div>
+      <ng-container *ngIf="orders() as data">
+        <div class="metric-row"><span>Pending <strong>{{ data.pendingOrders }}</strong></span><span>Processing <strong>{{ data.processingOrders }}</strong></span><span>Shipped <strong>{{ data.shippedOrders }}</strong></span><span>Delivered <strong>{{ data.deliveredOrders }}</strong></span><span>Cancelled <strong>{{ data.cancelledOrders }}</strong></span></div>
+        <div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Amount</th><th>Payment</th><th>Status</th></tr></thead><tbody><tr *ngFor="let order of data.recentOrders"><td><a [routerLink]="['/orders', order.id]">{{ order.orderNumber }}</a></td><td>{{ order.customerName }}</td><td>{{ order.orderDate | date:'mediumDate' }}</td><td>{{ rupees(order.amount) }}</td><td>{{ order.paymentStatus }}</td><td>{{ order.status }}</td></tr><tr *ngIf="!data.recentOrders.length"><td colspan="6" class="empty">No recent orders.</td></tr></tbody></table></div>
+      </ng-container>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header"><div><h2>Expenses</h2><p>Confirmed, non-deleted records</p></div><a routerLink="/expenses">View all</a></div>
+      <div class="loading" *ngIf="expensesLoading()">Loading expenses…</div><div class="error" *ngIf="expensesError()">{{ expensesError() }}</div>
+      <ng-container *ngIf="expenses() as data">
+        <div class="expense-totals"><span>Today <strong>{{ rupees(data.today) }}</strong></span><span>This Month <strong>{{ rupees(data.month) }}</strong></span><span>This Year <strong>{{ rupees(data.year) }}</strong></span><span>Highest <strong>{{ data.highestCategory?.name || '—' }}</strong></span></div>
+        <div class="table-wrap"><table><thead><tr><th>Expense</th><th>Category</th><th>Date</th><th>Amount</th><th>Payment</th></tr></thead><tbody><tr *ngFor="let expense of data.recent"><td>{{ expense.title }}</td><td>{{ expense.category }}</td><td>{{ expense.expenseDate | date:'mediumDate' }}</td><td>{{ rupees(expense.amount) }}</td><td>{{ expense.paymentMethod }}</td></tr><tr *ngIf="!data.recent.length"><td colspan="5" class="empty">No confirmed expenses.</td></tr></tbody></table></div>
+      </ng-container>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header"><div><h2>Customers</h2><p>Current active and selected-period growth</p></div><a routerLink="/crm/customers">View CRM</a></div>
+      <div class="loading" *ngIf="customersLoading()">Loading customers…</div><div class="error" *ngIf="customersError()">{{ customersError() }}</div>
+      <ng-container *ngIf="customers() as data">
+        <div class="customer-summary"><strong>{{ data.activeCustomers }}</strong><span>active customers</span><strong>{{ data.newCustomersMonth }}</strong><span>new in range</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Type</th><th>Registered</th></tr></thead><tbody><tr *ngFor="let customer of data.recentRegistrations"><td>{{ customer.fullName }}</td><td>{{ customer.customerType }}</td><td>{{ customer.createdAt | date:'mediumDate' }}</td></tr><tr *ngIf="!data.recentRegistrations.length"><td colspan="3" class="empty">No recent customers.</td></tr></tbody></table></div>
+      </ng-container>
+    </section>
+
+    <section class="panel" *ngIf="sectionVisible('retention')">
+      <div class="panel-header"><div><h2>Customer Retention</h2><p>Inactive rule: 90 days without an order</p></div><a routerLink="/crm/customers">Filter CRM</a></div>
+      <div class="loading" *ngIf="retentionLoading()">Loading retention…</div><div class="error" *ngIf="retentionError()">{{ retentionError() }}</div>
+      <ng-container *ngIf="retention() as data">
+        <div class="metric-row"><span>Repeat <strong>{{ data.repeatCustomers }}</strong></span><span>First-time <strong>{{ data.firstTimeBuyers }}</strong></span><span>High-value <strong>{{ data.highValueCustomers }}</strong></span><span>Inactive <strong>{{ data.inactiveCustomers }}</strong></span></div>
+        <p class="progress-label">Repeat purchase rate: {{ data.repeatPurchasePercentage }}%</p>
+        <div class="table-wrap"><table><thead><tr><th>Top Customer</th><th>Orders</th><th>Revenue</th></tr></thead><tbody><tr *ngFor="let customer of data.topCustomers"><td><a [routerLink]="['/crm/customers', customer.id]">{{ customer.name }}</a></td><td>{{ customer.orderCount }}</td><td>{{ rupees(customer.revenue) }}</td></tr><tr *ngIf="!data.topCustomers.length"><td colspan="3" class="empty">No customer purchase history.</td></tr></tbody></table></div>
+      </ng-container>
+    </section>
+
+    <section class="panel" *ngIf="sectionVisible('targets')">
+      <div class="panel-header"><div><h2>Monthly Business Targets</h2><p>Current month achievement</p></div></div>
+      <div class="loading" *ngIf="targetsLoading()">Loading targets…</div><div class="error" *ngIf="targetsError()">{{ targetsError() }}</div>
+      <ng-container *ngIf="targets() as data">
+        <div class="target-grid" *ngIf="data.currentAchievement as achievement">
+          <article><span>Revenue</span><strong>{{ rupees(achievement.revenue.actual) }} / {{ rupees(achievement.revenue.target) }}</strong><div class="progress"><div [style.width.%]="achievement.revenue.percentage || 0"></div></div><small>{{ achievement.revenue.remaining > 0 ? rupees(achievement.revenue.remaining) + ' remaining' : 'Target achieved' }}</small></article>
+          <article><span>Orders</span><strong>{{ achievement.orders.actual }} / {{ achievement.orders.target }}</strong><div class="progress"><div [style.width.%]="achievement.orders.percentage || 0"></div></div><small>{{ achievement.orders.remaining }} remaining</small></article>
+          <article><span>New Customers</span><strong>{{ achievement.newCustomers.actual }} / {{ achievement.newCustomers.target }}</strong><div class="progress"><div [style.width.%]="achievement.newCustomers.percentage || 0"></div></div><small>{{ achievement.newCustomers.remaining }} remaining</small></article>
+        </div>
+        <div class="target-form" *hasPermission="['REPORTS','MANAGE_TARGETS']">
+          <label>Year<input type="number" [(ngModel)]="targetForm.year"></label>
+          <label>Month<input type="number" min="1" max="12" [(ngModel)]="targetForm.month"></label>
+          <label>Revenue Target<input type="number" min="0" [(ngModel)]="targetForm.revenueTarget"></label>
+          <label>Orders Target<input type="number" min="0" [(ngModel)]="targetForm.ordersTarget"></label>
+          <label>New Customers<input type="number" min="0" [(ngModel)]="targetForm.newCustomersTarget"></label>
+          <button mat-stroked-button (click)="saveTarget()">Save Target</button>
+        </div>
+        <div class="empty" *ngIf="!data.currentAchievement">No target has been set for the current month.</div>
+      </ng-container>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header"><div><h2>Product Performance</h2><p>Qualifying order items</p></div><a routerLink="/products">View catalogue</a></div>
+      <div class="loading" *ngIf="productsLoading()">Loading products…</div><div class="error" *ngIf="productsError()">{{ productsError() }}</div>
+      <ng-container *ngIf="products() as data">
+        <div class="expense-totals"><span>Active Products <strong>{{ data.activeProducts }}</strong></span><span>Active SKUs <strong>{{ data.activeVariants }}</strong></span></div>
+        <div class="table-wrap"><table><thead><tr><th>Product</th><th>Variant / SKU</th><th>Units</th><th>Revenue</th></tr></thead><tbody><tr *ngFor="let product of data.bestSelling"><td>{{ product.name }}</td><td>{{ product.variant || '—' }} · {{ product.sku || '—' }}</td><td>{{ product.units }}</td><td>{{ rupees(product.revenue) }}</td></tr><tr *ngIf="!data.bestSelling.length"><td colspan="4" class="empty">No qualifying product sales.</td></tr></tbody></table></div>
+      </ng-container>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header"><div><h2>Employees</h2><p>Current workforce</p></div><a routerLink="/company/employees">Manage</a></div>
+      <div class="loading" *ngIf="employeesLoading()">Loading employees…</div><div class="error" *ngIf="employeesError()">{{ employeesError() }}</div>
+      <ng-container *ngIf="employees() as data">
+        <div class="metric-row"><span>Total <strong>{{ data.totalEmployees }}</strong></span><span>Active <strong>{{ data.activeEmployees }}</strong></span><span>Probation <strong>{{ data.probationEmployees }}</strong></span><span>Notice <strong>{{ data.noticeEmployees }}</strong></span></div>
+        <div class="activity-list" *ngIf="employeeActivities().length"><div *ngFor="let activity of employeeActivities()"><strong>{{ activity.actorName }}</strong> {{ activity.action | lowercase }} employee record <time>{{ activity.createdAt | date:'short' }}</time></div></div>
+      </ng-container>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header"><div><h2>Recent Business Activity</h2><p>Latest audit events</p></div><a routerLink="/system/audit-logs">Full audit</a></div>
+      <div class="loading" *ngIf="activitiesLoading()">Loading activity…</div><div class="error" *ngIf="activitiesError()">{{ activitiesError() }}</div>
+      <div class="activity-list" *ngIf="activities().length"><div *ngFor="let activity of activities()"><strong>{{ activity.actorName }}</strong> {{ activity.action | lowercase }} {{ activity.module | lowercase }} <time>{{ activity.createdAt | date:'short' }}</time></div></div>
+      <div class="empty" *ngIf="!activitiesLoading() && !activities().length">No recent business activity.</div>
+    </section>
+  </div>
+</section>
