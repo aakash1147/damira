@@ -63,25 +63,23 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
     { module: 'ORDERS', action: 'CREATE', slug: 'ORDERS:CREATE', description: 'Create new customer orders' },
     { module: 'ORDERS', action: 'EDIT', slug: 'ORDERS:EDIT', description: 'Update order details and line items' },
     { module: 'ORDERS', action: 'UPDATE_STATUS', slug: 'ORDERS:UPDATE_STATUS', description: 'Transition order workflow status' },
-    { module: 'ORDERS', action: 'CANCEL', slug: 'ORDERS:CANCEL', description: 'Cancel orders and release stock' },
+    { module: 'ORDERS', action: 'CANCEL', slug: 'ORDERS:CANCEL', description: 'Cancel orders' },
     { module: 'ORDERS', action: 'PROCESS_RETURN', slug: 'ORDERS:PROCESS_RETURN', description: 'Process customer returns and refunds' },
     { module: 'ORDERS', action: 'RECORD_PAYMENT', slug: 'ORDERS:RECORD_PAYMENT', description: 'Record payments and reconcile COD' },
     { module: 'ORDERS', action: 'EXPORT', slug: 'ORDERS:EXPORT', description: 'Export orders and dispatch reports' },
 
-    // Stock & Inventory Management
-    { module: 'INVENTORY', action: 'VIEW', slug: 'INVENTORY:VIEW', description: 'View stock overview, SKU balances and reports' },
-    { module: 'INVENTORY', action: 'CREATE_ENTRY', slug: 'INVENTORY:CREATE_ENTRY', description: 'Create draft bulk stock entries' },
-    { module: 'INVENTORY', action: 'POST_ENTRY', slug: 'INVENTORY:POST_ENTRY', description: 'Post bulk stock entries to the inventory ledger' },
-    { module: 'INVENTORY', action: 'ADJUST', slug: 'INVENTORY:ADJUST', description: 'Perform individual and bulk stock adjustments' },
-    { module: 'INVENTORY', action: 'STOCK_COUNT', slug: 'INVENTORY:STOCK_COUNT', description: 'Conduct and approve physical stock counts' },
-    { module: 'INVENTORY', action: 'REVERSE', slug: 'INVENTORY:REVERSE', description: 'Reverse posted stock entries and movements' },
-    { module: 'INVENTORY', action: 'VIEW_MOVEMENTS', slug: 'INVENTORY:VIEW_MOVEMENTS', description: 'View stock movement audit ledger' },
-    { module: 'INVENTORY', action: 'IMPORT', slug: 'INVENTORY:IMPORT', description: 'Import stock quantities via CSV/Excel' },
-    { module: 'INVENTORY', action: 'EXPORT', slug: 'INVENTORY:EXPORT', description: 'Export stock reports and movement logs' },
-    { module: 'INVENTORY', action: 'MANAGE_WAREHOUSES', slug: 'INVENTORY:MANAGE_WAREHOUSES', description: 'Manage warehouses and stock transfers' },
+    // Expense Management
+    { module: 'EXPENSES', action: 'VIEW', slug: 'EXPENSES:VIEW', description: 'View expense records, summaries, and reports' },
+    { module: 'EXPENSES', action: 'CREATE', slug: 'EXPENSES:CREATE', description: 'Create expense entries and upload receipts' },
+    { module: 'EXPENSES', action: 'EDIT', slug: 'EXPENSES:EDIT', description: 'Edit and confirm expense entries' },
+    { module: 'EXPENSES', action: 'DELETE', slug: 'EXPENSES:DELETE', description: 'Delete expense entries' },
+    { module: 'EXPENSES', action: 'MANAGE_CATEGORIES', slug: 'EXPENSES:MANAGE_CATEGORIES', description: 'Create, edit, and deactivate expense categories' },
+    { module: 'EXPENSES', action: 'MANAGE_RECURRING', slug: 'EXPENSES:MANAGE_RECURRING', description: 'Create and manage recurring expense templates' },
+    { module: 'EXPENSES', action: 'EXPORT', slug: 'EXPENSES:EXPORT', description: 'Export expense data and reports' },
 
     // Reports & Settings
     { module: 'REPORTS', action: 'VIEW', slug: 'REPORTS:VIEW', description: 'View business analytics and dashboard summaries' },
+    { module: 'REPORTS', action: 'MANAGE_TARGETS', slug: 'REPORTS:MANAGE_TARGETS', description: 'Set and edit monthly business targets' },
     { module: 'SETTINGS', action: 'MANAGE', slug: 'SETTINGS:MANAGE', description: 'Configure global system settings' },
   ];
 
@@ -99,7 +97,7 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
   const rolesData = [
     { name: 'Super Administrator', slug: 'super-admin', description: 'Full unrestricted system access across all business modules' },
     { name: 'Administrator', slug: 'admin', description: 'Complete administrative access excluding root system destruction' },
-    { name: 'Operations Manager', slug: 'manager', description: 'Manages sales, customer accounts, orders, inventory and reports' },
+    { name: 'Operations Manager', slug: 'manager', description: 'Manages sales, customer accounts, orders and reports' },
     { name: 'Sales / Operations Staff', slug: 'employee', description: 'Basic operational data entry, order fulfillment and customer interaction' },
   ];
 
@@ -140,11 +138,11 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
   // Manager permissions
   const managerSlugs = [
     'CUSTOMERS:VIEW', 'CUSTOMERS:CREATE', 'CUSTOMERS:EDIT', 'CUSTOMERS:IMPORT', 'CUSTOMERS:EXPORT',
-    'EMPLOYEES:VIEW', 'REPORTS:VIEW', 'MASTER_DATA:VIEW',
+    'EMPLOYEES:VIEW', 'REPORTS:VIEW', 'REPORTS:MANAGE_TARGETS', 'MASTER_DATA:VIEW',
     'ANALYTICS:VIEW_GEO', 'ANALYTICS:VIEW_FINANCIAL', 'ANALYTICS:VIEW_CUSTOMERS', 'ANALYTICS:VIEW_PRODUCTS', 'ANALYTICS:EXPORT',
     'PRODUCTS:VIEW', 'PRODUCTS:CREATE', 'PRODUCTS:EDIT', 'PRODUCTS:VIEW_PRICING', 'PRODUCTS:EXPORT',
     'ORDERS:VIEW', 'ORDERS:CREATE', 'ORDERS:EDIT', 'ORDERS:UPDATE_STATUS', 'ORDERS:CANCEL', 'ORDERS:PROCESS_RETURN', 'ORDERS:RECORD_PAYMENT', 'ORDERS:EXPORT',
-    'INVENTORY:VIEW', 'INVENTORY:CREATE_ENTRY', 'INVENTORY:POST_ENTRY', 'INVENTORY:ADJUST', 'INVENTORY:STOCK_COUNT', 'INVENTORY:VIEW_MOVEMENTS', 'INVENTORY:IMPORT', 'INVENTORY:EXPORT'
+    'EXPENSES:VIEW', 'EXPENSES:CREATE', 'EXPENSES:EDIT', 'EXPENSES:MANAGE_CATEGORIES', 'EXPENSES:MANAGE_RECURRING', 'EXPENSES:EXPORT'
   ];
   for (const p of allPermissions.filter((perm) => managerSlugs.includes(perm.slug))) {
     await prisma.rolePermission.upsert({
@@ -158,7 +156,7 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
   const employeeSlugs = [
     'CUSTOMERS:VIEW', 'CUSTOMERS:CREATE', 'PRODUCTS:VIEW',
     'ORDERS:VIEW', 'ORDERS:CREATE', 'ORDERS:UPDATE_STATUS', 'ORDERS:RECORD_PAYMENT',
-    'INVENTORY:VIEW', 'INVENTORY:VIEW_MOVEMENTS'
+    'EXPENSES:VIEW', 'EXPENSES:CREATE', 'EXPENSES:EDIT'
   ];
   for (const p of allPermissions.filter((perm) => employeeSlugs.includes(perm.slug))) {
     await prisma.rolePermission.upsert({
@@ -236,6 +234,30 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
       where: { code: at.code },
       update: { name: at.name, description: at.description },
       create: at,
+    });
+  }
+
+  // 5B. DEFAULT EXPENSE CATEGORIES
+  console.log('5B. Seeding Default Expense Categories...');
+  const expenseCategoriesData = [
+    { name: 'Rent & Utilities', code: 'RENT_UTILITIES', description: 'Shop rent, electricity, internet and water' },
+    { name: 'Marketing & Advertising', code: 'MARKETING_ADVERTISING', description: 'Meta Ads, Google Ads and influencer marketing' },
+    { name: 'Software & AI', code: 'SOFTWARE_AI', description: 'AI tools, hosting and software subscriptions' },
+    { name: 'Equipment & Machinery', code: 'EQUIPMENT_MACHINERY', description: 'Machine purchases, repairs and equipment' },
+    { name: 'Packaging', code: 'PACKAGING', description: 'Pouches, labels, boxes and outer packaging' },
+    { name: 'Raw Materials', code: 'RAW_MATERIALS', description: 'Ingredients, powders and raw material purchases' },
+    { name: 'Transportation', code: 'TRANSPORTATION', description: 'Courier, fuel and delivery' },
+    { name: 'Salaries & Labour', code: 'SALARIES_LABOUR', description: 'Staff salary, helpers and labour' },
+    { name: 'Office Expenses', code: 'OFFICE_EXPENSES', description: 'Stationery, printing and office supplies' },
+    { name: 'Professional Services', code: 'PROFESSIONAL_SERVICES', description: 'CA, legal and consultancy' },
+    { name: 'Maintenance & Repairs', code: 'MAINTENANCE_REPAIRS', description: 'Equipment and office maintenance' },
+    { name: 'Miscellaneous', code: 'MISCELLANEOUS', description: 'Other business expenses' },
+  ];
+  for (const category of expenseCategoriesData) {
+    await prisma.expenseCategory.upsert({
+      where: { code: category.code },
+      update: { name: category.name, description: category.description, isActive: true },
+      create: category,
     });
   }
 
@@ -357,6 +379,8 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
     { name: 'Instagram Direct', code: 'INSTAGRAM', description: 'Social Commerce & Direct Messaging' },
     { name: 'WhatsApp Commerce', code: 'WHATSAPP', description: 'WhatsApp Business Catalog & Conversational Sales' },
     { name: 'Offline / Retail', code: 'OFFLINE', description: 'Physical Boutique & Retail Outlets' },
+    { name: 'Wholesale / Bulk Sales', code: 'BULK', description: 'Wholesale, Distributor & Bulk Trade Orders' },
+    { name: 'Other Channels', code: 'OTHER', description: 'Other Offline, Referral & Partner Channels' },
   ];
 
   for (const sc of salesChannelsData) {
@@ -388,22 +412,6 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
     });
   }
   console.log(`   Synced ${productCategoriesData.length} Product Categories.`);
-
-  // 10. DEFAULT WAREHOUSE
-  console.log('10. Seeding Default Warehouse...');
-  await prisma.warehouse.upsert({
-    where: { code: 'MAIN' },
-    update: { name: 'Main Warehouse (Delhi)', isDefault: true, isActive: true },
-    create: {
-      code: 'MAIN',
-      name: 'Main Warehouse (Delhi)',
-      city: 'New Delhi',
-      state: 'Delhi',
-      isDefault: true,
-      isActive: true,
-    },
-  });
-  console.log('   Synced default MAIN warehouse.');
 
   console.log(`======================================================`);
   console.log(`  Master Fixtures Seeded Successfully for [${dbLabel}]`);

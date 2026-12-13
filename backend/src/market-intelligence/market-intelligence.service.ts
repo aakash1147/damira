@@ -76,30 +76,43 @@ export class MarketIntelligenceService {
       where.customer = { customerTypeId: filter.customerTypeId };
     }
 
-    if (filter.productId) {
+    if (filter.productId || filter.categoryId) {
       where.items = {
         some: {
-          variant: { productId: filter.productId },
+          variant: {
+            ...(filter.productId ? { productId: filter.productId } : {}),
+            ...(filter.categoryId ? { product: { categoryId: filter.categoryId } } : {}),
+          },
         },
       };
     }
 
     const deliveryAddressConditions: any = {};
+    const snapshotGeoConditions: any = {};
     if (filter.countryId) {
       deliveryAddressConditions.countryId = filter.countryId;
+      snapshotGeoConditions.shippingCountryId = filter.countryId;
     }
     if (filter.stateId) {
       deliveryAddressConditions.stateId = filter.stateId;
+      snapshotGeoConditions.shippingStateId = filter.stateId;
     }
     if (filter.cityId) {
       deliveryAddressConditions.cityId = filter.cityId;
+      snapshotGeoConditions.shippingCityId = filter.cityId;
     }
     if (filter.postalCode) {
       deliveryAddressConditions.postalCode = filter.postalCode;
+      snapshotGeoConditions.shippingPostalCode = filter.postalCode;
     }
 
     if (Object.keys(deliveryAddressConditions).length > 0) {
-      where.deliveryAddress = deliveryAddressConditions;
+      where.AND.push({
+        OR: [
+          snapshotGeoConditions,
+          { shippingStateId: null, deliveryAddress: deliveryAddressConditions },
+        ],
+      });
     }
 
     return where;
@@ -121,12 +134,22 @@ export class MarketIntelligenceService {
       : order.refundAmount;
   }
 
+  private hasOrderReliableCost(order: { hasReliableCost?: boolean; productCost?: number }): boolean {
+    if (typeof order.hasReliableCost === 'boolean') return order.hasReliableCost;
+    return (order.productCost ?? 0) > 0;
+  }
+
   private getRecognizedGrossProfit(order: {
     status: string;
     grossProfit: number;
     shippingCost: number;
     packagingCost: number;
+    hasReliableCost?: boolean;
+    productCost?: number;
   }): number {
+    if (!this.hasOrderReliableCost(order) && order.grossProfit >= 0) {
+      return 0;
+    }
     // A full return reverses merchandise margin; dispatch and packaging costs remain incurred.
     return order.status === 'RETURNED'
       ? -(order.shippingCost + order.packagingCost)
@@ -134,7 +157,7 @@ export class MarketIntelligenceService {
   }
 
   private isDispatchedOrder(status: string): boolean {
-    return status === 'SHIPPED' || status === 'DELIVERED';
+    return status === 'DISPATCHED' || status === 'SHIPPED' || status === 'DELIVERED';
   }
 
   private getDispatchedUnits(order: { status: string; totalUnits: number }): number {
@@ -194,8 +217,10 @@ export class MarketIntelligenceService {
         packagingCost: true,
         allocatedCost: true,
         productCost: true,
+        hasReliableCost: true,
         grossProfit: true,
         totalUnits: true,
+        shippingPostalCode: true,
         deliveryAddress: {
           select: { stateId: true, cityId: true, postalCode: true },
         },
@@ -227,6 +252,7 @@ export class MarketIntelligenceService {
     let totalShippingCost = 0;
     let totalAllocatedCost = 0;
     let totalGrossProfit = 0;
+    let hasReliableCostData = false;
 
     const customerOrderCounts = new Map<string, number>();
     const stateIdsWithCust = new Set<string>();
@@ -250,6 +276,9 @@ export class MarketIntelligenceService {
       totalPackagingCost += order.packagingCost;
       totalShippingCost += order.shippingCost;
       totalAllocatedCost += order.allocatedCost;
+      if (this.hasOrderReliableCost(order)) {
+        hasReliableCostData = true;
+      }
       totalGrossProfit += this.getRecognizedGrossProfit(order);
 
       if (this.isDispatchedOrder(order.status)) {
@@ -259,8 +288,9 @@ export class MarketIntelligenceService {
         );
       }
 
-      if (order.deliveryAddress?.postalCode) {
-        activePincodesSet.add(order.deliveryAddress.postalCode);
+      const postalCode = order.shippingPostalCode || order.deliveryAddress?.postalCode;
+      if (postalCode) {
+        activePincodesSet.add(postalCode);
       }
     }
 
@@ -320,6 +350,7 @@ export class MarketIntelligenceService {
         allocatedCost: Math.round(totalAllocatedCost),
         grossProfit: Math.round(totalGrossProfit),
         profitMarginPct,
+        hasReliableCostData,
       },
     };
   }
@@ -352,10 +383,14 @@ export class MarketIntelligenceService {
         orderDate: true,
         customerId: true,
         netAmount: true,
+        productCost: true,
+        hasReliableCost: true,
         grossProfit: true,
         shippingCost: true,
         packagingCost: true,
         totalUnits: true,
+        shippingStateId: true,
+        shippingState: { select: { id: true, name: true, code: true, gstCode: true } },
         deliveryAddress: {
           select: { stateId: true, state: { select: { id: true, name: true, code: true, gstCode: true } } },
         },
@@ -421,14 +456,15 @@ export class MarketIntelligenceService {
     let overallProfit = 0;
 
     for (const ord of orders) {
-      const sId = ord.deliveryAddress?.stateId || 'UNMAPPED';
+      const stateObj = ord.shippingState || ord.deliveryAddress?.state;
+      const sId = ord.shippingStateId || ord.deliveryAddress?.stateId || 'UNMAPPED';
       let agg = stateMap.get(sId);
       if (!agg) {
         agg = {
           stateId: sId,
-          stateName: ord.deliveryAddress?.state?.name || 'Unmapped / Delivery Missing',
-          stateCode: ord.deliveryAddress?.state?.code || 'XX',
-          gstCode: ord.deliveryAddress?.state?.gstCode || null,
+          stateName: stateObj?.name || 'Unmapped / Delivery Missing',
+          stateCode: stateObj?.code || 'XX',
+          gstCode: stateObj?.gstCode || null,
           orders: 0,
           revenue: 0,
           profit: 0,
@@ -599,10 +635,20 @@ export class MarketIntelligenceService {
         status: true,
         orderDate: true,
         netAmount: true,
+        productCost: true,
+        hasReliableCost: true,
         grossProfit: true,
         shippingCost: true,
         packagingCost: true,
         totalUnits: true,
+        shippingCityId: true,
+        shippingCity: {
+          select: {
+            id: true,
+            name: true,
+            state: { select: { id: true, name: true, code: true } },
+          },
+        },
         deliveryAddress: {
           select: {
             cityId: true,
@@ -667,7 +713,7 @@ export class MarketIntelligenceService {
     let overallProfit = 0;
 
     for (const ord of orders) {
-      const cityObj = ord.deliveryAddress?.city;
+      const cityObj = ord.shippingCity || ord.deliveryAddress?.city;
       const cId = cityObj?.id || 'UNMAPPED';
 
       let agg = cityMap.get(cId);
@@ -900,10 +946,14 @@ export class MarketIntelligenceService {
         customerId: true,
         status: true,
         netAmount: true,
+        productCost: true,
+        hasReliableCost: true,
         grossProfit: true,
         shippingCost: true,
         packagingCost: true,
         totalUnits: true,
+        shippingPostalCode: true,
+        shippingCity: { select: { id: true, name: true, state: { select: { name: true } } } },
         deliveryAddress: {
           select: {
             postalCode: true,
@@ -948,13 +998,14 @@ export class MarketIntelligenceService {
     let overallProfit = 0;
 
     for (const ord of orders) {
-      const pin = ord.deliveryAddress?.postalCode || 'UNMAPPED';
+      const pin = ord.shippingPostalCode || ord.deliveryAddress?.postalCode || 'UNMAPPED';
+      const cityObj = ord.shippingCity || ord.deliveryAddress?.city;
       let agg = pinMap.get(pin);
       if (!agg) {
         agg = {
           postalCode: pin,
-          cityName: ord.deliveryAddress?.city?.name || 'Unmapped',
-          stateName: ord.deliveryAddress?.city?.state?.name || 'Unmapped',
+          cityName: cityObj?.name || 'Unmapped',
+          stateName: cityObj?.state?.name || 'Unmapped',
           orders: 0,
           revenue: 0,
           profit: 0,
@@ -1050,7 +1101,7 @@ export class MarketIntelligenceService {
 
       if (c.totalCustomers >= 2 && c.totalOrders >= 4) {
         quadrant = 'HIGH_CUSTOMERS_HIGH_ORDERS';
-        insight = 'High concentration & high purchasing velocity. Priority inventory allocation.';
+        insight = 'High concentration & high purchasing velocity. Priority regional focus and VIP retention.';
       } else if (c.totalCustomers >= 2 && c.totalOrders < 4) {
         quadrant = 'HIGH_CUSTOMERS_LOW_ORDERS';
         insight = 'High customer registration but low order frequency. Prime candidate for first-purchase promotions.';
@@ -1249,7 +1300,14 @@ export class MarketIntelligenceService {
         packagingCost: true,
         shippingCost: true,
         allocatedCost: true,
+        hasReliableCost: true,
         grossProfit: true,
+        shippingCity: {
+          select: {
+            name: true,
+            state: { select: { name: true } },
+          },
+        },
         deliveryAddress: {
           select: {
             city: {
@@ -1278,8 +1336,14 @@ export class MarketIntelligenceService {
     }>();
 
     for (const order of ledgerOrders) {
-      const stateName = order.deliveryAddress?.city?.state?.name || 'Unmapped';
-      const cityName = order.deliveryAddress?.city?.name || 'Unmapped / Delivery Missing';
+      const stateName =
+        order.shippingCity?.state?.name ||
+        order.deliveryAddress?.city?.state?.name ||
+        'Unmapped';
+      const cityName =
+        order.shippingCity?.name ||
+        order.deliveryAddress?.city?.name ||
+        'Unmapped / Delivery Missing';
       const key = `${stateName}\u0000${cityName}`;
       const row = ledgerByLocation.get(key) || {
         stateName,
@@ -1365,6 +1429,7 @@ export class MarketIntelligenceService {
         order: {
           select: {
             status: true,
+            shippingState: { select: { name: true, code: true } },
             deliveryAddress: {
               select: {
                 state: { select: { name: true, code: true } },
@@ -1422,9 +1487,12 @@ export class MarketIntelligenceService {
       agg.grossRevenue += item.totalPrice;
       agg.netRevenue += item.netPrice;
       agg.productCost += item.totalCost;
-      agg.grossProfit += item.netPrice - item.totalCost;
+      agg.grossProfit += item.totalCost > 0 ? item.netPrice - item.totalCost : 0;
 
-      const stateName = item.order.deliveryAddress?.state?.name || 'Unknown State';
+      const stateName =
+        item.order.shippingState?.name ||
+        item.order.deliveryAddress?.state?.name ||
+        'Unknown State';
       agg.stateCounts.set(stateName, (agg.stateCounts.get(stateName) || 0) + item.quantity);
     }
 
@@ -1472,6 +1540,7 @@ export class MarketIntelligenceService {
         orders: {
           where: orderWhere,
           include: {
+            shippingState: { select: { name: true } },
             deliveryAddress: {
               select: { state: { select: { name: true } } },
             },
@@ -1493,7 +1562,10 @@ export class MarketIntelligenceService {
         units += this.getDispatchedUnits(ord);
         profit += this.getRecognizedGrossProfit(ord);
 
-        const sName = ord.deliveryAddress?.state?.name || 'Unknown State';
+        const sName =
+          ord.shippingState?.name ||
+          ord.deliveryAddress?.state?.name ||
+          'Unknown State';
         stateCounts.set(sName, (stateCounts.get(sName) || 0) + 1);
       }
 
@@ -1537,6 +1609,8 @@ export class MarketIntelligenceService {
         orderDate: true,
         status: true,
         netAmount: true,
+        productCost: true,
+        hasReliableCost: true,
         grossProfit: true,
         shippingCost: true,
         packagingCost: true,
@@ -1630,10 +1704,10 @@ export class MarketIntelligenceService {
             revenue: s.totalRevenue,
             repeatRate: s.repeatPurchaseRate,
           },
-          actionTitle: 'Prioritize Inventory & Expedited Fulfillment',
+          actionTitle: 'Prioritize Regional Expansion & Expedited Dispatch',
           rationale: `${s.stateName} is generating significant commercial volume (₹${s.totalRevenue.toLocaleString(
             'en-IN',
-          )} from ${s.totalOrders} orders). Maintain zero-stockout policy and regional 24hr fulfillment.`,
+          )} from ${s.totalOrders} orders). Sustain rapid dispatch SLAs and targeted regional promotions.`,
         });
       } else if (s.totalCustomers >= 3 && s.totalOrders <= 1) {
         opportunities.push({
@@ -1734,8 +1808,14 @@ export class MarketIntelligenceService {
     });
 
     const products = await this.prisma.product.findMany({
+      where: { isActive: true, isArchived: false },
+      select: { id: true, name: true, sku: true, categoryId: true },
+      orderBy: { name: 'asc' },
+    });
+
+    const categories = await this.prisma.productCategory.findMany({
       where: { isActive: true },
-      select: { id: true, name: true, sku: true },
+      select: { id: true, name: true, code: true },
       orderBy: { name: 'asc' },
     });
 
@@ -1748,8 +1828,11 @@ export class MarketIntelligenceService {
     const orderStatuses = [
       'CONFIRMED',
       'PROCESSING',
+      'PACKED',
+      'DISPATCHED',
       'SHIPPED',
       'DELIVERED',
+      'PARTIALLY_RETURNED',
       'RETURNED',
       'REFUNDED',
       'CANCELLED',
@@ -1761,6 +1844,7 @@ export class MarketIntelligenceService {
       cities,
       customerTypes,
       products,
+      categories,
       salesChannels,
       orderStatuses,
     };

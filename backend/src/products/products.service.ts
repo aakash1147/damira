@@ -39,20 +39,13 @@ export class ProductsService {
 
   async getSummary() {
     const now = new Date();
-    const [totalProducts, activeProducts, inactiveProducts, archivedProducts, totalSkus, lowStockProducts, outOfStockProducts, products] =
+    const [totalProducts, activeProducts, inactiveProducts, archivedProducts, totalSkus, products] =
       await Promise.all([
         this.prisma.product.count({ where: { isArchived: false } }),
         this.prisma.product.count({ where: { isArchived: false, isActive: true } }),
         this.prisma.product.count({ where: { isArchived: false, isActive: false } }),
         this.prisma.product.count({ where: { isArchived: true } }),
         this.prisma.productVariant.count(),
-        this.prisma.productVariantInventory.findMany({
-          where: { stockTrackingEnabled: true },
-          select: { availableStock: true, reorderLevel: true },
-        }),
-        this.prisma.productVariantInventory.count({
-          where: { stockTrackingEnabled: true, availableStock: { lte: 0 } },
-        }),
         this.prisma.product.findMany({
           select: {
             variants: {
@@ -75,10 +68,6 @@ export class ProductsService {
         }),
       ]);
 
-    const lowStockCount = lowStockProducts.filter(
-      (inventory) => inventory.availableStock > 0 && inventory.availableStock <= inventory.reorderLevel,
-    ).length;
-
     const productsWithoutPricing = products.filter(
       (product) =>
         !product.variants.some(
@@ -96,9 +85,6 @@ export class ProductsService {
       archivedProducts,
       totalSkus,
       productsWithoutPricing,
-      lowStockProducts: lowStockCount,
-      outOfStockProducts,
-      inventoryTracked: true,
     };
   }
 
@@ -206,17 +192,6 @@ export class ProductsService {
       where.isArchived = false;
       if (query.status) where.isActive = query.status === 'ACTIVE';
     }
-    if (query.stock === 'OUT_OF_STOCK') {
-      where.variants = { some: { inventory: { is: { stockTrackingEnabled: true, availableStock: { lte: 0 } } } } };
-    } else if (query.stock === 'LOW_STOCK') {
-      where.variants = {
-        some: {
-          inventory: { is: { stockTrackingEnabled: true, availableStock: { gt: 0 } } },
-        },
-      };
-    } else if (query.stock === 'IN_STOCK') {
-      where.variants = { some: { inventory: { is: { availableStock: { gt: 0 } } } } };
-    }
 
     const search = query.search?.trim();
     if (search) {
@@ -256,17 +231,6 @@ export class ProductsService {
               wholesalePrice: true,
               taxRate: true,
               taxInclusive: true,
-              reorderLevel: true,
-              inventory: {
-                select: {
-                  availableStock: true,
-                  reservedStock: true,
-                  damagedStock: true,
-                  reorderLevel: true,
-                  stockTrackingEnabled: true,
-                  warehouseLocation: true,
-                },
-              },
               prices: {
                 where: {
                   priceType: { in: publicPriceTypes },
@@ -306,33 +270,12 @@ export class ProductsService {
         wholesalePrice: variant.wholesalePrice ?? 0,
         taxRate: variant.taxRate ?? 0,
         taxInclusive: variant.taxInclusive ?? false,
-        availableStock: variant.inventory?.stockTrackingEnabled
-          ? variant.inventory.availableStock
-          : null,
-        stockTrackingEnabled: variant.inventory?.stockTrackingEnabled ?? false,
       }));
-      const availableStock = product.variants.reduce(
-        (sum, variant) => sum + (variant.inventory?.availableStock ?? 0),
-        0,
-      );
-      const stockStatus =
-        availableStock <= 0
-          ? 'OUT_OF_STOCK'
-          : product.variants.some(
-              (variant) =>
-                variant.inventory?.stockTrackingEnabled &&
-                availableStock > 0 &&
-                availableStock <= (variant.inventory.reorderLevel ?? variant.reorderLevel),
-            )
-            ? 'LOW_STOCK'
-            : 'IN_STOCK';
       return {
         ...productRow,
         variants: variantOptions,
         productCode: product.productCode || product.sku,
         totalSkus: product._count.variants,
-        availableStock,
-        stockStatus,
         priceRange:
           prices.length > 0
             ? { min: Math.min(...prices), max: Math.max(...prices) }
@@ -355,8 +298,6 @@ export class ProductsService {
           include: {
             attributeValues: { include: { attribute: true } },
             media: { orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] },
-            inventory: true,
-            movements: { orderBy: [{ createdAt: 'desc' }, { id: 'desc' }] },
             channelListings: true,
           },
         },
@@ -409,16 +350,13 @@ export class ProductsService {
           internalNotes: dto.internalNotes || null,
           packerName: dto.packerName || null,
           packerAddress: dto.packerAddress || null,
-          batchTrackingEnabled: dto.batchTrackingEnabled ?? false,
-          manufacturingDateTracking: dto.manufacturingDateTracking ?? false,
-          expiryDateTracking: dto.expiryDateTracking ?? false,
           bestBeforeInformation: dto.bestBeforeInformation || null,
           isActive: dto.isActive ?? true,
           },
         });
 
         for (const variantDto of dto.variants || []) {
-          const variant = await tx.productVariant.create({
+          await tx.productVariant.create({
             data: {
               productId: created.id,
               name: variantDto.name,
@@ -439,63 +377,9 @@ export class ProductsService {
               discount: variantDto.discount ?? 0,
               taxRate: variantDto.taxRate ?? null,
               taxInclusive: variantDto.taxInclusive ?? false,
-              openingStock: variantDto.openingStock ?? 0,
-              reorderLevel: variantDto.reorderLevel ?? 0,
-              warehouseLocation: variantDto.warehouseLocation || null,
-              stockTrackingEnabled: variantDto.stockTrackingEnabled ?? true,
               isActive: variantDto.isActive ?? true,
             },
           });
-
-          const openingStock = variantDto.openingStock ?? 0;
-          await tx.productVariantInventory.create({
-            data: {
-              variantId: variant.id,
-              onHandStock: openingStock,
-              availableStock: openingStock,
-              reservedStock: 0,
-              damagedStock: 0,
-              expiredStock: 0,
-              reorderLevel: variantDto.reorderLevel ?? 0,
-              warehouseLocation: variantDto.warehouseLocation || null,
-              stockTrackingEnabled: variantDto.stockTrackingEnabled ?? true,
-            },
-          });
-          const defaultWarehouse = tx.warehouse
-            ? await tx.warehouse.findFirst({ where: { isDefault: true, isActive: true } })
-            : null;
-          if (defaultWarehouse && tx.warehouseStockBalance) {
-            await tx.warehouseStockBalance.create({
-              data: {
-                variantId: variant.id,
-                warehouseId: defaultWarehouse.id,
-                onHandQuantity: openingStock,
-                reservedQuantity: 0,
-                availableQuantity: openingStock,
-                damagedQuantity: 0,
-                expiredQuantity: 0,
-                reorderLevel: variantDto.reorderLevel ?? 0,
-              },
-            });
-          }
-          if (openingStock > 0) {
-            await tx.inventoryMovement.create({
-              data: {
-                referenceNumber: `OPEN-${variant.sku}`,
-                variantId: variant.id,
-                warehouseId: defaultWarehouse?.id || null,
-                movementType: 'OPENING_STOCK',
-                quantity: openingStock,
-                previousQuantity: 0,
-                newQuantity: openingStock,
-                balanceAfter: openingStock,
-                referenceType: 'PRODUCT',
-                referenceId: created.id,
-                reason: 'Opening stock created with product',
-                createdById: userId,
-              },
-            });
-          }
         }
         return created;
       });
@@ -541,9 +425,6 @@ export class ProductsService {
       slug: dto.slug?.trim().toLowerCase(),
       packerName: dto.packerName,
       packerAddress: dto.packerAddress,
-      batchTrackingEnabled: dto.batchTrackingEnabled,
-      manufacturingDateTracking: dto.manufacturingDateTracking,
-      expiryDateTracking: dto.expiryDateTracking,
       bestBeforeInformation: dto.bestBeforeInformation,
     };
     if (dto.productCode !== undefined) data.sku = dto.productCode.trim().toUpperCase();
@@ -638,9 +519,6 @@ export class ProductsService {
             internalNotes: source.internalNotes,
             packerName: source.packerName,
             packerAddress: source.packerAddress,
-            batchTrackingEnabled: source.batchTrackingEnabled,
-            manufacturingDateTracking: source.manufacturingDateTracking,
-            expiryDateTracking: source.expiryDateTracking,
             bestBeforeInformation: source.bestBeforeInformation,
             isActive: false,
             isArchived: false,
@@ -648,7 +526,7 @@ export class ProductsService {
         });
 
         for (const variant of source.variants) {
-          const duplicateVariant = await tx.productVariant.create({
+          await tx.productVariant.create({
             data: {
               productId: created.id,
               name: variant.name,
@@ -670,44 +548,9 @@ export class ProductsService {
               labelCost: variant.labelCost,
               otherCosts: variant.otherCosts,
               discount: variant.discount,
-              openingStock: 0,
-              reorderLevel: variant.reorderLevel,
-              warehouseLocation: variant.warehouseLocation,
-              stockTrackingEnabled: variant.stockTrackingEnabled,
               isActive: variant.isActive,
             },
           });
-
-          await tx.productVariantInventory.create({
-            data: {
-              variantId: duplicateVariant.id,
-              onHandStock: 0,
-              availableStock: 0,
-              reservedStock: 0,
-              damagedStock: 0,
-              expiredStock: 0,
-              reorderLevel: variant.reorderLevel,
-              warehouseLocation: variant.warehouseLocation,
-              stockTrackingEnabled: variant.stockTrackingEnabled,
-            },
-          });
-          const defaultWarehouse = tx.warehouse
-            ? await tx.warehouse.findFirst({ where: { isDefault: true, isActive: true } })
-            : null;
-          if (defaultWarehouse && tx.warehouseStockBalance) {
-            await tx.warehouseStockBalance.create({
-              data: {
-                variantId: duplicateVariant.id,
-                warehouseId: defaultWarehouse.id,
-                onHandQuantity: 0,
-                reservedQuantity: 0,
-                availableQuantity: 0,
-                damagedQuantity: 0,
-                expiredQuantity: 0,
-                reorderLevel: variant.reorderLevel,
-              },
-            });
-          }
         }
         return created;
       });
@@ -779,10 +622,6 @@ export class ProductsService {
           labelCost: dto.labelCost ?? 0,
           otherCosts: dto.otherCosts ?? 0,
           discount: dto.discount ?? 0,
-          openingStock: dto.openingStock ?? 0,
-          reorderLevel: dto.reorderLevel ?? 0,
-          warehouseLocation: dto.warehouseLocation || null,
-          stockTrackingEnabled: dto.stockTrackingEnabled ?? true,
           isActive: dto.isActive ?? true,
           ...(dto.attributes?.length
             ? {
@@ -797,55 +636,6 @@ export class ProductsService {
           },
           include: { attributeValues: { include: { attribute: true } } },
         });
-
-        await tx.productVariantInventory.create({
-          data: {
-            variantId: created.id,
-            onHandStock: dto.openingStock ?? 0,
-            availableStock: dto.openingStock ?? 0,
-            reservedStock: 0,
-            damagedStock: 0,
-            expiredStock: 0,
-            reorderLevel: dto.reorderLevel ?? 0,
-            warehouseLocation: dto.warehouseLocation || null,
-            stockTrackingEnabled: dto.stockTrackingEnabled ?? true,
-          },
-        });
-        const defaultWarehouse = tx.warehouse
-          ? await tx.warehouse.findFirst({ where: { isDefault: true, isActive: true } })
-          : null;
-        if (defaultWarehouse && tx.warehouseStockBalance) {
-          await tx.warehouseStockBalance.create({
-            data: {
-              variantId: created.id,
-              warehouseId: defaultWarehouse.id,
-              onHandQuantity: dto.openingStock ?? 0,
-              reservedQuantity: 0,
-              availableQuantity: dto.openingStock ?? 0,
-              damagedQuantity: 0,
-              expiredQuantity: 0,
-              reorderLevel: dto.reorderLevel ?? 0,
-            },
-          });
-        }
-        if ((dto.openingStock ?? 0) > 0) {
-          await tx.inventoryMovement.create({
-            data: {
-              referenceNumber: `OPEN-${created.sku}`,
-              variantId: created.id,
-              warehouseId: defaultWarehouse?.id || null,
-              movementType: 'OPENING_STOCK',
-              quantity: dto.openingStock!,
-              previousQuantity: 0,
-              newQuantity: dto.openingStock!,
-              balanceAfter: dto.openingStock!,
-              referenceType: 'PRODUCT_VARIANT',
-              referenceId: created.id,
-              reason: 'Opening stock',
-              createdById: userId,
-            },
-          });
-        }
         return created;
       });
       await this.auditLogsService.log({
@@ -901,37 +691,10 @@ export class ProductsService {
             labelCost: dto.labelCost,
             otherCosts: dto.otherCosts,
             discount: dto.discount,
-            reorderLevel: dto.reorderLevel,
-            warehouseLocation: dto.warehouseLocation,
-            stockTrackingEnabled: dto.stockTrackingEnabled,
             isActive: dto.isActive,
           },
           include: { attributeValues: { include: { attribute: true } } },
         });
-        if (dto.reorderLevel !== undefined || dto.warehouseLocation !== undefined || dto.stockTrackingEnabled !== undefined) {
-          await tx.productVariantInventory.upsert({
-            where: { variantId: id },
-            create: {
-              variantId: id,
-              onHandStock: 0,
-              availableStock: 0,
-              reorderLevel: dto.reorderLevel ?? 0,
-              warehouseLocation: dto.warehouseLocation ?? null,
-              stockTrackingEnabled: dto.stockTrackingEnabled ?? true,
-            },
-            update: {
-              reorderLevel: dto.reorderLevel,
-              warehouseLocation: dto.warehouseLocation,
-              stockTrackingEnabled: dto.stockTrackingEnabled,
-            },
-          });
-          if (dto.reorderLevel !== undefined && tx.warehouseStockBalance) {
-            await tx.warehouseStockBalance.updateMany({
-              where: { variantId: id },
-              data: { reorderLevel: dto.reorderLevel },
-            });
-          }
-        }
         return updatedVariant;
       });
       await this.auditLogsService.log({

@@ -72,6 +72,27 @@
                 Change Customer
               </button>
             </div>
+
+            <!-- BILLING & SHIPPING ADDRESS SELECTORS -->
+            <div class="form-grid" *ngIf="selectedCustomer() as cust" style="margin-top: 16px;">
+              <mat-form-field appearance="outline">
+                <mat-label>Shipping / Delivery Address</mat-label>
+                <mat-select formControlName="deliveryAddressId">
+                  <mat-option *ngFor="let addr of cust.addresses" [value]="addr.id">
+                    {{ addr.addressLabel }} — {{ addr.addressLine1 }}, {{ addr.city?.name }} ({{ addr.postalCode }})
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Billing Address</mat-label>
+                <mat-select formControlName="billingAddressId">
+                  <mat-option *ngFor="let addr of cust.addresses" [value]="addr.id">
+                    {{ addr.addressLabel }} — {{ addr.addressLine1 }}, {{ addr.city?.name }} ({{ addr.postalCode }})
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
           </div>
 
           <!-- NEW CUSTOMER INLINE FORM -->
@@ -118,7 +139,7 @@
         <!-- 2. PRODUCT ITEMS SELECTION -->
         <mat-card class="section-card">
           <div class="card-header">
-            <mat-icon class="section-icon">inventory_2</mat-icon>
+            <mat-icon class="section-icon">shopping_bag</mat-icon>
             <div class="header-text">
               <h2>Order Items & SKUs</h2>
               <p>Add products, configure quantities and apply line-level discounts</p>
@@ -160,7 +181,7 @@
                       </mat-option>
                       <mat-option *ngFor="let v of availableVariants()" [value]="v.id">
                         {{ v.name }} - ₹{{ v.sellingPrice }}
-                        ({{ v.stock === null ? 'Stock not tracked' : 'Stock: ' + v.stock }})
+                        <ng-container *ngIf="v.taxRate"> (GST {{ v.taxRate }}%)</ng-container>
                       </mat-option>
                     </mat-select>
                   </mat-form-field>
@@ -251,10 +272,25 @@
             <mat-label>Order Type *</mat-label>
             <mat-select formControlName="orderType">
               <mat-option value="RETAIL">Retail</mat-option>
+              <mat-option value="WHOLESALE">Wholesale</mat-option>
               <mat-option value="WHOLESALE_BULK">Wholesale / Bulk</mat-option>
+              <mat-option value="BULK">Bulk</mat-option>
+              <mat-option value="CORPORATE">Corporate</mat-option>
+              <mat-option value="SAMPLE">Sample</mat-option>
+              <mat-option value="REPLACEMENT">Replacement</mat-option>
               <mat-option value="MARKETPLACE">Marketplace</mat-option>
               <mat-option value="WEBSITE">Website</mat-option>
               <mat-option value="MANUAL">Manual</mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="w-100" *ngIf="employeesList().length">
+            <mat-label>Sales Employee (Optional)</mat-label>
+            <mat-select formControlName="salesEmployeeId">
+              <mat-option value="">Unassigned</mat-option>
+              <mat-option *ngFor="let emp of employeesList()" [value]="emp.id">
+                {{ emp.firstName }} {{ emp.lastName }} ({{ emp.employeeCode }})
+              </mat-option>
             </mat-select>
           </mat-form-field>
 
@@ -315,16 +351,28 @@
             </div>
           </div>
 
-          <button
-            mat-flat-button
-            color="primary"
-            type="submit"
-            class="submit-order-btn"
-            [disabled]="isSubmitting()"
-          >
-            <mat-icon>check_circle</mat-icon>
-            Confirm & Create Order
-          </button>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <button
+              mat-stroked-button
+              color="primary"
+              type="button"
+              [disabled]="isSubmitting()"
+              (click)="submitOrder('DRAFT')"
+            >
+              <mat-icon>save</mat-icon>
+              Save as Draft
+            </button>
+            <button
+              mat-flat-button
+              color="primary"
+              type="submit"
+              class="submit-order-btn"
+              [disabled]="isSubmitting()"
+            >
+              <mat-icon>check_circle</mat-icon>
+              Confirm & Create Order
+            </button>
+          </div>
         </mat-card>
       </div>
     </div>

@@ -78,6 +78,9 @@ The DAMIRA Business Management System is architected as a **Modular Monolith** a
   - `USERS` (`VIEW`, `MANAGE`)
   - `ROLES` (`VIEW`, `MANAGE`)
   - `MASTER_DATA` (`VIEW`, `MANAGE`)
+  - `PRODUCTS` (`VIEW`, `CREATE`, `EDIT`, `DELETE`, `MANAGE_CATEGORIES`, `MANAGE_PRICING`, `VIEW_PRICING`, `EXPORT`)
+  - `ORDERS` (`VIEW`, `CREATE`, `EDIT`, `UPDATE_STATUS`, `CANCEL`, `RECORD_PAYMENT`, `PROCESS_RETURN`, `EXPORT`)
+  - `ANALYTICS` (`VIEW_GEO`, `VIEW_FINANCIAL`, `VIEW_CUSTOMERS`, `VIEW_PRODUCTS`, `EXPORT`)
   - `AUDIT_LOGS` (`VIEW`)
   - `REPORTS` (`VIEW`)
   - `SETTINGS` (`MANAGE`)
@@ -121,7 +124,13 @@ The DAMIRA Business Management System is architected as a **Modular Monolith** a
   - **Classifiers**: Customer Types, Address Types, Departments, Designations.
 - Dynamic addition of master data records without code modification.
 
-### 8. System Audit Logging
+### 8. Commercial Product Catalogue, Orders, Invoices & Analytics
+- **Products & SKUs**: Commercial product catalogue with categories, multiple pack sizes/variants per product, SKU/variant pricing, and configurable GST rates (no inventory or stock tracking).
+- **Order Management System (OMS)**: Manual orders independent of stock, billing/shipping address snapshots, order item snapshots, commercial statuses, separate payment and refund ledgers, immutable invoices, and bulk Excel/CSV order import.
+- **Market Intelligence**: Interactive India choropleth map, State/City/Pincode sales analytics, Customer vs Order conversion, and Revenue & Profit breakdowns driven by reliable configured product costs.
+- **Executive Dashboard**: Database-connected KPIs (Customers, Products, Orders, Revenue, AOV, Repeat Customers) and 6-month revenue/order/customer growth, channel performance, top products, top states, and top cities.
+
+### 9. System Audit Logging
 - Immutable change logs recording User, Action, Module, Record ID, IP address, user-agent, and timestamp.
 - Frontend audit viewer with filter by module and action.
 - Interactive modal showing formatted JSON state before and after the modification.
@@ -169,7 +178,8 @@ Navigate to `http://localhost:4200` in your web browser.
 
 ## 6. Dashboard and Geography KPI Definitions
 
-Geographical sales use each order's stored delivery address, not the customer's current address. Orders without a usable delivery location are retained under an unmapped location rather than assigned to a current address.
+Geographical sales use each order's stored historical shipping address snapshot (`shippingAddressSnapshot` / `shippingStateId` / `shippingCityId` / `shippingPostalCode`, falling back to `deliveryAddress` when absent), not the customer's current mutable address. Orders without a usable shipping location are retained under an unmapped location.
+| Units Dispatched | Sum of `totalUnits` for `DISPATCHED`, `SHIPPED`, and `DELIVERED` orders only. |
 
 | KPI | Calculation |
 |---|---|
@@ -182,6 +192,6 @@ Geographical sales use each order's stored delivery address, not the customer's 
 | Repeat Purchase Rate | Repeat Customers divided by unique customers with at least one `SHIPPED` or `DELIVERED` order. |
 | Average Orders per Customer | Count of `SHIPPED` and `DELIVERED` orders divided by unique customers with at least one such order. |
 
-Cancelled orders are excluded from sales and order KPIs. For returned orders, recognized gross profit is the negative shipping and packaging costs still incurred. Other order statuses use persisted `grossProfit`; no percentage-based revenue or cost estimates are substituted.
+Cancelled orders are excluded from sales and order KPIs. Profit is calculated only from orders with reliable configured direct costs (`hasReliableCost`); selling prices are never treated as cost and no percentage-based cost estimates are substituted.
 
 The monthly repeat-purchase chart counts subsequent `SHIPPED`/`DELIVERED` orders per customer within the selected result set; it does not extrapolate a repeat-order count from the overall repeat-purchase rate.

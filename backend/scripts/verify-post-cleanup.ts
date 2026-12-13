@@ -4,12 +4,10 @@ import { OrdersService } from '../src/orders/orders.service';
 import { AuditLogsService } from '../src/audit-logs/audit-logs.service';
 import { CustomersService } from '../src/customers/customers.service';
 import { ProductsService } from '../src/products/products.service';
-import { InventoryService } from '../src/inventory/inventory.service';
 
 const prisma = new PrismaClient();
 const auditLogsService = new AuditLogsService(prisma as any);
-const inventoryService = new InventoryService(prisma as any, auditLogsService);
-const ordersService = new OrdersService(prisma as any, auditLogsService, inventoryService);
+const ordersService = new OrdersService(prisma as any, auditLogsService);
 const customersService = new CustomersService(prisma as any, auditLogsService);
 const productsService = new ProductsService(prisma as any, auditLogsService);
 
@@ -24,7 +22,7 @@ async function runPostCleanVerification() {
     orders: await prisma.order.count(),
     orderItems: await prisma.orderItem.count(),
     payments: await prisma.orderPayment.count(),
-    reservations: await prisma.inventoryReservation.count(),
+    refunds: await prisma.orderRefund.count(),
     returns: await prisma.orderReturn.count(),
     products: await prisma.product.count(),
     variants: await prisma.productVariant.count(),
@@ -144,7 +142,6 @@ async function runPostCleanVerification() {
   console.log(`   ✓ Created Fresh Order: ${freshOrder.orderNumber}`);
   console.log(`     Total Payable : ₹${freshOrder.netAmount}`);
   console.log(`     Payment Status: ${freshOrder.paymentStatus}`);
-  console.log(`     Stock Reserved: ${freshOrder.reservations.length} reservation item`);
 
   // D. Check Order History in Customer CRM
   const history = await ordersService.getCustomerOrderHistory(newCust.id);
@@ -152,7 +149,6 @@ async function runPostCleanVerification() {
 
   // 5. Clean test record so database remains 100% fresh for user
   console.log('5. Clearing temporary verification smoke-test records...');
-  await prisma.inventoryReservation.deleteMany({ where: { orderId: freshOrder.id } });
   await prisma.orderStatusHistory.deleteMany({ where: { orderId: freshOrder.id } });
   await prisma.orderPayment.deleteMany({ where: { orderId: freshOrder.id } });
   await prisma.orderItem.deleteMany({ where: { orderId: freshOrder.id } });

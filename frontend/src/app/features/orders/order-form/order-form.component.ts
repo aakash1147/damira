@@ -21,9 +21,11 @@ import { CustomerService } from '../../../core/services/customer.service';
 import { CustomerListItem, CustomerProfile } from '../../../core/models/customer.model';
 import { ProductsService } from '../../../core/services/products.service';
 import { MasterDataService } from '../../../core/services/master-data.service';
+import { EmployeeService } from '../../../core/services/employee.service';
+import { EmployeeListItem } from '../../../core/models/employee.model';
 import { MasterDataRecord } from '../../../core/models/system.model';
 import { ProductListItem } from '../../../core/models/product.model';
-import { CreateOrderPayload } from '../../../core/models/orders.model';
+import { CreateOrderPayload, OrderStatus } from '../../../core/models/orders.model';
 
 interface OrderCatalogVariant {
   id: string;
@@ -33,7 +35,6 @@ interface OrderCatalogVariant {
   wholesalePrice: number;
   taxRate: number;
   taxInclusive: boolean;
-  stock: number | null;
 }
 
 interface SalesChannelOption {
@@ -69,6 +70,7 @@ export class OrderFormComponent implements OnInit {
   private readonly customerService = inject(CustomerService);
   private readonly productsService = inject(ProductsService);
   private readonly masterDataService = inject(MasterDataService);
+  private readonly employeeService = inject(EmployeeService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder);
@@ -90,12 +92,15 @@ export class OrderFormComponent implements OnInit {
     { code: 'WEBSITE', name: 'Own Website' },
     { code: 'AMAZON', name: 'Amazon India' },
     { code: 'FLIPKART', name: 'Flipkart' },
+    { code: 'MEESHO', name: 'Meesho' },
     { code: 'WHATSAPP', name: 'WhatsApp Commerce' },
     { code: 'INSTAGRAM', name: 'Instagram Direct' },
-    { code: 'BULK', name: 'Bulk / Wholesale' },
+    { code: 'BULK', name: 'Wholesale / Bulk Sales' },
     { code: 'OFFLINE', name: 'Offline / Retail' },
+    { code: 'OTHER', name: 'Other Channels' },
   ]);
 
+  employeesList = signal<EmployeeListItem[]>([]);
   statesList = signal<MasterDataRecord[]>([]);
   citiesList = signal<MasterDataRecord[]>([]);
 
@@ -109,6 +114,7 @@ export class OrderFormComponent implements OnInit {
     this.initForm();
     this.loadCatalogVariants();
     this.loadGeoMasterData();
+    this.loadSalesEmployees();
 
     // Pre-populate if query parameter customerId is present
     this.route.queryParams.subscribe((params) => {
@@ -121,6 +127,9 @@ export class OrderFormComponent implements OnInit {
   initForm(): void {
     this.orderForm = this.fb.group({
       customerId: [''],
+      deliveryAddressId: [''],
+      billingAddressId: [''],
+      salesEmployeeId: [''],
       channelCode: ['WEBSITE', Validators.required],
       orderType: ['RETAIL', Validators.required],
       paymentMethod: ['COD', Validators.required],
@@ -156,7 +165,10 @@ export class OrderFormComponent implements OnInit {
     });
 
     this.orderForm.get('orderType')?.valueChanges.subscribe((orderType) => {
-      const isWholesale = orderType === 'WHOLESALE_BULK';
+      const isWholesale =
+        orderType === 'WHOLESALE' ||
+        orderType === 'WHOLESALE_BULK' ||
+        orderType === 'BULK';
       for (const row of this.items.controls) {
         const vId = row.get('variantId')?.value;
         const v = this.availableVariants().find((item) => item.id === vId);
@@ -184,7 +196,11 @@ export class OrderFormComponent implements OnInit {
     itemGroup.get('variantId')?.valueChanges.subscribe((vId) => {
       const v = this.availableVariants().find((item) => item.id === vId);
       if (v) {
-        const isWholesale = this.orderForm.get('orderType')?.value === 'WHOLESALE_BULK';
+        const orderType = this.orderForm.get('orderType')?.value;
+        const isWholesale =
+          orderType === 'WHOLESALE' ||
+          orderType === 'WHOLESALE_BULK' ||
+          orderType === 'BULK';
         const price = isWholesale && v.wholesalePrice > 0 ? v.wholesalePrice : v.sellingPrice;
         itemGroup.patchValue({ unitPrice: price }, { emitEvent: false });
         this.recalculateTotals();
@@ -269,7 +285,13 @@ export class OrderFormComponent implements OnInit {
     this.customerService.findById(id).subscribe({
       next: (profile) => {
         this.selectedCustomer.set(profile);
-        this.orderForm.patchValue({ customerId: profile.id });
+        const defaultShip = profile.addresses?.find((a) => a.isDefaultShipping) || profile.addresses?.[0];
+        const defaultBill = profile.addresses?.find((a) => a.isDefaultBilling) || defaultShip;
+        this.orderForm.patchValue({
+          customerId: profile.id,
+          deliveryAddressId: defaultShip?.id || '',
+          billingAddressId: defaultBill?.id || '',
+        });
         this.customerSearchResults.set([]);
         this.customerMode.set('EXISTING');
       },
@@ -278,7 +300,11 @@ export class OrderFormComponent implements OnInit {
 
   clearSelectedCustomer(): void {
     this.selectedCustomer.set(null);
-    this.orderForm.patchValue({ customerId: '' });
+    this.orderForm.patchValue({
+      customerId: '',
+      deliveryAddressId: '',
+      billingAddressId: '',
+    });
   }
 
   loadCatalogVariants(): void {
@@ -297,7 +323,6 @@ export class OrderFormComponent implements OnInit {
               wholesalePrice: v.wholesalePrice ?? 0,
               taxRate: v.taxRate ?? 0,
               taxInclusive: v.taxInclusive ?? false,
-              stock: v.stockTrackingEnabled ? v.availableStock : null,
             });
           }
         }
@@ -312,6 +337,13 @@ export class OrderFormComponent implements OnInit {
     });
   }
 
+  loadSalesEmployees(): void {
+    this.employeeService.findAll({ limit: 100, status: 'ACTIVE' }).subscribe({
+      next: (res) => this.employeesList.set(res.data || []),
+      error: () => {}, // Optional if current user does not hold EMPLOYEES:VIEW
+    });
+  }
+
   loadGeoMasterData(): void {
     this.masterDataService.getStates().subscribe({
       next: (res) => this.statesList.set(res || []),
@@ -321,7 +353,7 @@ export class OrderFormComponent implements OnInit {
     });
   }
 
-  submitOrder(): void {
+  submitOrder(initialStatus: OrderStatus = 'CONFIRMED'): void {
     if (this.orderForm.invalid) {
       this.orderForm.markAllAsTouched();
       this.snackBar.open('Please fill all required order details correctly.', 'Dismiss', { duration: 3000 });
@@ -344,8 +376,10 @@ export class OrderFormComponent implements OnInit {
     const payload: CreateOrderPayload = {
       channelCode: formVal.channelCode,
       orderType: formVal.orderType,
+      initialStatus,
       paymentMethod: formVal.paymentMethod,
       externalOrderId: formVal.externalOrderId || undefined,
+      salesEmployeeId: formVal.salesEmployeeId || undefined,
       items: formVal.items,
       orderDiscount: formVal.orderDiscount,
       shippingCost: formVal.shippingCost,
@@ -356,6 +390,8 @@ export class OrderFormComponent implements OnInit {
 
     if (this.customerMode() === 'EXISTING') {
       payload.customerId = this.selectedCustomer()?.id;
+      if (formVal.deliveryAddressId) payload.deliveryAddressId = formVal.deliveryAddressId;
+      if (formVal.billingAddressId) payload.billingAddressId = formVal.billingAddressId;
     } else {
       payload.newCustomer = {
         firstName: formVal.newCustomer.firstName,

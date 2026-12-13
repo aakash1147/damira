@@ -79,7 +79,7 @@ export class ProductsController {
 
   @Get('summary')
   @RequirePermissions('PRODUCTS:VIEW')
-  @ApiOperation({ summary: 'Product, active SKU, pricing-coverage and inventory availability counts' })
+  @ApiOperation({ summary: 'Product, active SKU, and pricing-coverage counts' })
   getSummary() {
     return this.productsService.getSummary();
   }
@@ -246,7 +246,7 @@ export class ProductsController {
 
   @Post(':id/duplicate')
   @RequirePermissions('PRODUCTS:CREATE')
-  @ApiOperation({ summary: 'Duplicate a product and all sellable SKU definitions without copying stock balances' })
+  @ApiOperation({ summary: 'Duplicate a product and all sellable SKU definitions' })
   duplicate(@Param('id') id: string, @CurrentUser('id') userId: string) {
     return this.productsService.duplicate(id, userId);
   }

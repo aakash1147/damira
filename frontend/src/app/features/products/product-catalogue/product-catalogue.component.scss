@@ -21,9 +21,6 @@ th { color: var(--damira-text-muted); font-weight: 600; background: #f8fafc; }
 td a { color: var(--damira-primary); font-weight: 600; }
 .status { display: inline-block; border-radius: 20px; padding: .2rem .55rem; background: #dcfce7; color: #166534; font-size: .78rem; }
 .status.inactive { background: #f1f5f9; color: #475569; }
-.stock-in_stock { color: #166534; }
-.stock-low_stock { color: #a16207; }
-.stock-out_of_stock { color: #991b1b; }
 .empty, .state { text-align: center; color: var(--damira-text-muted); padding: 2rem; }
 .pagination { padding: .25rem .25rem; color: var(--damira-text-muted); }
 .pagination div { display: flex; gap: .5rem; }

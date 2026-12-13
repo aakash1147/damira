@@ -32,7 +32,8 @@ async function inspectAll() {
     { name: 'OrderItem', category: 'BUSINESS_DATA', preserve: false },
     { name: 'OrderPayment', category: 'BUSINESS_DATA', preserve: false },
     { name: 'OrderStatusHistory', category: 'BUSINESS_DATA', preserve: false },
-    { name: 'InventoryReservation', category: 'BUSINESS_DATA', preserve: false },
+    { name: 'OrderRefund', category: 'BUSINESS_DATA', preserve: false },
+    { name: 'OrderInvoice', category: 'BUSINESS_DATA', preserve: false },
     { name: 'OrderReturn', category: 'BUSINESS_DATA', preserve: false },
     // Product Catalog & SKUs (Business Test Data)
     { name: 'Product', category: 'BUSINESS_DATA', preserve: false },

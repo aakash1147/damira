@@ -7,6 +7,7 @@ export interface AnalyticsFilter {
   postalCode?: string;
   customerTypeId?: string;
   productId?: string;
+  categoryId?: string;
   channelCode?: string;
   orderStatus?: string;
 }
@@ -22,6 +23,7 @@ export interface FinancialBreakdown {
   allocatedCost: number;
   grossProfit: number;
   profitMarginPct: number;
+  hasReliableCostData?: boolean;
 }
 
 export interface KpiSummary {
@@ -349,7 +351,8 @@ export interface FilterMetadata {
   states: { id: string; name: string; code: string; countryId: string }[];
   cities: { id: string; name: string; stateId: string }[];
   customerTypes: { id: string; name: string; code: string }[];
-  products: { id: string; name: string; sku: string }[];
+  products: { id: string; name: string; sku: string; categoryId?: string }[];
+  categories?: { id: string; name: string; code: string }[];
   salesChannels: { id: string; name: string; code: string }[];
   orderStatuses: string[];
 }

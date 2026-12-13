@@ -27,8 +27,6 @@
       <div class="summary-card"><span>Archived products</span><strong>{{ stats.archivedProducts }}</strong></div>
       <div class="summary-card"><span>Total SKUs</span><strong>{{ stats.totalSkus }}</strong></div>
       <div class="summary-card"><span>Products without pricing</span><strong>{{ stats.productsWithoutPricing }}</strong></div>
-      <div class="summary-card"><span>Low stock SKUs</span><strong>{{ stats.lowStockProducts ?? 0 }}</strong></div>
-      <div class="summary-card"><span>Out of stock SKUs</span><strong>{{ stats.outOfStockProducts }}</strong></div>
     </div>
     <div class="filters">
       <input [(ngModel)]="search" (keyup.enter)="page.set(1); loadProducts()" placeholder="Search products, codes, brands or SKUs">
@@ -43,18 +41,12 @@
         <option value="ARCHIVED">Archived</option>
       </select>
       <input [(ngModel)]="brand" (keyup.enter)="page.set(1); loadProducts()" placeholder="Filter by brand">
-      <select [(ngModel)]="stock" (change)="page.set(1); loadProducts()">
-        <option value="">All stock levels</option>
-        <option value="IN_STOCK">In stock</option>
-        <option value="LOW_STOCK">Low stock</option>
-        <option value="OUT_OF_STOCK">Out of stock</option>
-      </select>
       <button class="button secondary" (click)="page.set(1); loadProducts()">Search</button>
       <button class="button secondary" (click)="loadProducts()">Refresh</button>
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Product</th><th>Code</th><th>Category</th><th>Brand</th><th>SKUs</th><th>Price range</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Product</th><th>Code</th><th>Category</th><th>Brand</th><th>SKUs</th><th>Price range</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody>
           <tr *ngFor="let item of items()">
             <td><a [routerLink]="['/products', item.id]">{{ item.name }}</a></td>
@@ -63,11 +55,6 @@
             <td>{{ item.brand || '—' }}</td>
             <td>{{ item.totalSkus }}</td>
             <td>{{ item.priceRange ? (item.priceRange.min | currency:'INR':'symbol':'1.0-2') + ' – ' + (item.priceRange.max | currency:'INR':'symbol':'1.0-2') : 'Not configured' }}</td>
-            <td>
-              <span *ngIf="item.availableStock != null">{{ item.availableStock }}</span>
-              <span *ngIf="item.availableStock == null">—</span>
-              <small *ngIf="item.stockStatus" [class]="'stock-' + item.stockStatus.toLowerCase()"> {{ item.stockStatus.replace('_', ' ') }}</small>
-            </td>
             <td><span class="status" [class.inactive]="!item.isActive">{{ item.isArchived ? 'Archived' : item.isActive ? 'Active' : 'Inactive' }}</span></td>
             <td class="actions">
               <a class="button secondary compact" [routerLink]="['/products', item.id]">View</a>
@@ -76,7 +63,7 @@
               <button *ngIf="can('EDIT') && !item.isArchived" type="button" class="button secondary compact" (click)="archiveProduct(item)">Archive</button>
             </td>
           </tr>
-          <tr *ngIf="!items().length"><td colspan="9" class="empty">No products match the selected filters.</td></tr>
+          <tr *ngIf="!items().length"><td colspan="8" class="empty">No products match the selected filters.</td></tr>
         </tbody>
       </table>
     </div>
@@ -111,9 +98,6 @@
     <label>Packer name<input name="packerName" [(ngModel)]="productForm.packerName"></label>
     <label>Packer address<textarea name="packerAddress" rows="2" [(ngModel)]="productForm.packerAddress"></textarea></label>
     <label>Best before information<input name="bestBeforeInformation" [(ngModel)]="productForm.bestBeforeInformation"></label>
-    <label class="check"><input name="batchTrackingEnabled" type="checkbox" [(ngModel)]="productForm.batchTrackingEnabled"> Batch tracking enabled</label>
-    <label class="check"><input name="manufacturingDateTracking" type="checkbox" [(ngModel)]="productForm.manufacturingDateTracking"> Manufacturing date tracking</label>
-    <label class="check"><input name="expiryDateTracking" type="checkbox" [(ngModel)]="productForm.expiryDateTracking"> Expiry date tracking</label>
     <label>Internal notes<textarea name="internalNotes" rows="2" [(ngModel)]="productForm.internalNotes"></textarea></label>
     <section class="wide variant-builder" *ngIf="mode === 'create'">
       <div class="variant-builder-head">
@@ -138,10 +122,6 @@
           <label>Other costs<input [name]="'otherCosts' + i" type="number" min="0" [(ngModel)]="variant.otherCosts"></label>
           <label>GST rate<select [name]="'taxRate' + i" [(ngModel)]="variant.taxRate"><option [ngValue]="null">Select GST</option><option [ngValue]="0">0%</option><option [ngValue]="5">5%</option><option [ngValue]="12">12%</option><option [ngValue]="18">18%</option><option [ngValue]="28">28%</option></select></label>
           <label class="check"><input [name]="'taxInclusive' + i" type="checkbox" [(ngModel)]="variant.taxInclusive"> Tax inclusive</label>
-          <label>Opening stock<input [name]="'openingStock' + i" type="number" min="0" [(ngModel)]="variant.openingStock"></label>
-          <label>Reorder level<input [name]="'reorderLevel' + i" type="number" min="0" [(ngModel)]="variant.reorderLevel"></label>
-          <label>Warehouse / location<input [name]="'warehouseLocation' + i" [(ngModel)]="variant.warehouseLocation"></label>
-          <label class="check"><input [name]="'stockTrackingEnabled' + i" type="checkbox" [(ngModel)]="variant.stockTrackingEnabled"> Stock tracking enabled</label>
         </div>
         <div class="profit-summary">
           <span>Total unit cost <strong>{{ variantTotalCost(i) | currency:'INR':'symbol':'1.2-2' }}</strong></span>

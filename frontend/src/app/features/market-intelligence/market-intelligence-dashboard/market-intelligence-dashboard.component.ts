@@ -89,6 +89,7 @@ export class MarketIntelligenceDashboardComponent implements OnInit {
     customerTypeId: [''],
     channelCode: [''],
     productId: [''],
+    categoryId: [''],
     orderStatus: [''],
   });
 
@@ -197,7 +198,7 @@ export class MarketIntelligenceDashboardComponent implements OnInit {
     const v = this.filterForm.value;
     return Boolean(
       v.startDate || v.endDate || v.countryId || v.stateId || v.cityId ||
-      v.postalCode || v.customerTypeId || v.channelCode || v.productId || v.orderStatus
+      v.postalCode || v.customerTypeId || v.channelCode || v.productId || v.categoryId || v.orderStatus
     );
   }
 

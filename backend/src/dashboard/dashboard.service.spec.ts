@@ -69,18 +69,23 @@ describe('DashboardService', () => {
       expect.objectContaining({
         where: expect.objectContaining({
           isDeleted: false,
-          createdAt: expect.objectContaining({ gte: expect.any(Date), lt: expect.any(Date) }),
+          createdAt: expect.objectContaining({ gte: expect.any(Date), lte: expect.any(Date) }),
         }),
       }),
     );
   });
 
   it('counts non-deleted employees and active employees separately', async () => {
-    prisma.employee.count.mockResolvedValueOnce(5).mockResolvedValueOnce(4);
-
+    prisma.employee.count
+      .mockResolvedValueOnce(5)
+      .mockResolvedValueOnce(4)
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(2);
     await expect(service.getEmployeeSummary()).resolves.toEqual({
       totalEmployees: 5,
       activeEmployees: 4,
+      probationEmployees: 1,
+      noticeEmployees: 2,
     });
     expect(prisma.employee.count).toHaveBeenNthCalledWith(1, { where: { isDeleted: false } });
     expect(prisma.employee.count).toHaveBeenNthCalledWith(2, {

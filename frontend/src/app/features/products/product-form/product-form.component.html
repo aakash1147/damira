@@ -33,9 +33,6 @@
     <label>Packer name<input name="packerName" [(ngModel)]="productForm.packerName"></label>
     <label>Packer address<textarea name="packerAddress" rows="2" [(ngModel)]="productForm.packerAddress"></textarea></label>
     <label>Best before information<input name="bestBeforeInformation" [(ngModel)]="productForm.bestBeforeInformation"></label>
-    <label class="check"><input name="batchTrackingEnabled" type="checkbox" [(ngModel)]="productForm.batchTrackingEnabled"> Batch tracking enabled</label>
-    <label class="check"><input name="manufacturingDateTracking" type="checkbox" [(ngModel)]="productForm.manufacturingDateTracking"> Manufacturing date tracking</label>
-    <label class="check"><input name="expiryDateTracking" type="checkbox" [(ngModel)]="productForm.expiryDateTracking"> Expiry date tracking</label>
     <label class="wide">Internal notes<textarea name="internalNotes" rows="2" [(ngModel)]="productForm.internalNotes"></textarea></label>
 
     <section class="wide variant-builder">
@@ -61,10 +58,6 @@
           <label *ngIf="mode === 'create'">Other costs<input [name]="'otherCosts' + i" type="number" min="0" [(ngModel)]="variant.otherCosts"></label>
           <label>GST rate<select [name]="'taxRate' + i" [(ngModel)]="variant.taxRate"><option [ngValue]="null">Select GST</option><option [ngValue]="0">0%</option><option [ngValue]="5">5%</option><option [ngValue]="12">12%</option><option [ngValue]="18">18%</option><option [ngValue]="28">28%</option></select></label>
           <label class="check"><input [name]="'taxInclusive' + i" type="checkbox" [(ngModel)]="variant.taxInclusive"> Tax inclusive</label>
-          <label *ngIf="mode === 'create'">Opening stock<input [name]="'openingStock' + i" type="number" min="0" [(ngModel)]="variant.openingStock"></label>
-          <label>Reorder level<input [name]="'reorderLevel' + i" type="number" min="0" [(ngModel)]="variant.reorderLevel"></label>
-          <label>Warehouse / location<input [name]="'warehouseLocation' + i" [(ngModel)]="variant.warehouseLocation"></label>
-          <label class="check"><input [name]="'stockTrackingEnabled' + i" type="checkbox" [(ngModel)]="variant.stockTrackingEnabled"> Stock tracking enabled</label>
         </div>
         <div class="profit-summary" *ngIf="mode === 'create'">
           <span>Total unit cost <strong>{{ variantTotalCost(i) | currency:'INR':'symbol':'1.2-2' }}</strong></span>

@@ -90,12 +90,15 @@ export class OrdersListComponent implements OnInit {
 
   statusList: OrderStatus[] = [
     'DRAFT',
+    'PENDING_CONFIRMATION',
     'CONFIRMED',
     'PROCESSING',
     'PACKED',
+    'DISPATCHED',
     'SHIPPED',
     'DELIVERED',
     'CANCELLED',
+    'PARTIALLY_RETURNED',
     'RETURNED',
     'REFUNDED',
   ];
@@ -104,10 +107,12 @@ export class OrdersListComponent implements OnInit {
     { code: 'WEBSITE', name: 'Own Website' },
     { code: 'AMAZON', name: 'Amazon India' },
     { code: 'FLIPKART', name: 'Flipkart' },
+    { code: 'MEESHO', name: 'Meesho' },
     { code: 'WHATSAPP', name: 'WhatsApp Commerce' },
     { code: 'INSTAGRAM', name: 'Instagram Direct' },
-    { code: 'BULK', name: 'Bulk / Wholesale' },
+    { code: 'BULK', name: 'Wholesale / Bulk Sales' },
     { code: 'OFFLINE', name: 'Offline / Retail' },
+    { code: 'OTHER', name: 'Other Channels' },
   ];
 
   ngOnInit(): void {

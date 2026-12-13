@@ -10,9 +10,9 @@ async function main() {
     { module: 'ORDERS', action: 'CREATE', description: 'Create retail, bulk, and manual orders' },
     { module: 'ORDERS', action: 'EDIT', description: 'Edit pending/draft orders and update delivery details' },
     { module: 'ORDERS', action: 'UPDATE_STATUS', description: 'Transition order statuses (pack, ship, deliver)' },
-    { module: 'ORDERS', action: 'CANCEL', description: 'Cancel orders and release reserved stock' },
-    { module: 'ORDERS', action: 'MANAGE_PAYMENTS', description: 'Record payments, partial payments, and mark COD remittance' },
-    { module: 'ORDERS', action: 'PROCESS_RETURNS', description: 'Process customer returns and inspect stock' },
+    { module: 'ORDERS', action: 'CANCEL', description: 'Cancel orders' },
+    { module: 'ORDERS', action: 'RECORD_PAYMENT', description: 'Record payments, refunds, and mark COD remittance' },
+    { module: 'ORDERS', action: 'PROCESS_RETURN', description: 'Process commercial customer returns and refunds' },
     { module: 'ORDERS', action: 'EXPORT', description: 'Export orders and analytics to Excel/CSV' },
   ];
 

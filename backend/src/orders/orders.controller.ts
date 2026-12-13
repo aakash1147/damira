@@ -19,6 +19,8 @@ import {
   UpdateOrderStatusDto,
   RecordOrderPaymentDto,
   CreateOrderReturnDto,
+  RecordOrderRefundDto,
+  GenerateInvoiceDto,
 } from './dto/orders.dto';
 import { RequirePermissions } from '../common/decorators/require-permissions.decorator';
 
@@ -106,7 +108,7 @@ export class OrdersController {
   }
 
   @Post(':id/payments')
-  @RequirePermissions('ORDERS:MANAGE_PAYMENTS')
+  @RequirePermissions('ORDERS:RECORD_PAYMENT')
   @ApiOperation({ summary: 'Record payment entry (advance, partial, COD remittance)' })
   async recordPayment(
     @Param('id') id: string,
@@ -117,9 +119,40 @@ export class OrdersController {
     return this.ordersService.recordPayment(id, dto, userId);
   }
 
+  @Post(':id/refunds')
+  @RequirePermissions('ORDERS:RECORD_PAYMENT')
+  @ApiOperation({ summary: 'Record separate refund entry without mutating payment history' })
+  async recordRefund(
+    @Param('id') id: string,
+    @Body() dto: RecordOrderRefundDto,
+    @Req() req: any,
+  ) {
+    const userId = req.user?.id;
+    return this.ordersService.recordRefund(id, dto, userId);
+  }
+
+  @Post(':id/invoice')
+  @RequirePermissions('ORDERS:VIEW')
+  @ApiOperation({ summary: 'Generate or retrieve immutable commercial invoice for an order' })
+  async generateInvoice(
+    @Param('id') id: string,
+    @Body() dto: GenerateInvoiceDto,
+    @Req() req: any,
+  ) {
+    const userId = req.user?.id;
+    return this.ordersService.generateInvoice(id, dto, userId);
+  }
+
+  @Get(':id/invoice')
+  @RequirePermissions('ORDERS:VIEW')
+  @ApiOperation({ summary: 'Get generated invoice for an order' })
+  async getInvoice(@Param('id') id: string) {
+    return this.ordersService.getInvoice(id);
+  }
+
   @Post(':id/returns')
-  @RequirePermissions('ORDERS:PROCESS_RETURNS')
-  @ApiOperation({ summary: 'Process customer return and inspect stock' })
+  @RequirePermissions('ORDERS:PROCESS_RETURN')
+  @ApiOperation({ summary: 'Record customer commercial return and refund' })
   async createReturn(
     @Param('id') id: string,
     @Body() dto: CreateOrderReturnDto,

@@ -48,16 +48,12 @@ export class ProductCatalogueComponent implements OnInit {
     archivedProducts: number;
     totalSkus: number;
     productsWithoutPricing: number;
-    lowStockProducts: number | null;
-    outOfStockProducts: number;
-    inventoryTracked: boolean;
   } | null>(null);
 
   search = '';
   categoryId = '';
   status: '' | 'ACTIVE' | 'INACTIVE' | 'ARCHIVED' = '';
   brand = '';
-  stock: '' | 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK' = '';
   editing = false;
   editingVariantId: string | null = null;
   variantAttributes: Record<string, string> = {};
@@ -114,7 +110,6 @@ export class ProductCatalogueComponent implements OnInit {
       categoryId: this.categoryId || undefined,
       status: this.status || undefined,
       brand: this.brand.trim() || undefined,
-      stock: this.stock || undefined,
     };
     this.productsService.getProducts(query).subscribe({
       next: (result) => {
@@ -181,7 +176,7 @@ export class ProductCatalogueComponent implements OnInit {
       mrp: null, sellingPrice: null, wholesalePrice: null,
       purchaseCost: null, manufacturingCost: null, packagingCost: null,
       labelCost: null, otherCosts: null, taxRate: null, taxInclusive: false,
-      discount: 0, openingStock: 0, reorderLevel: 0, warehouseLocation: '', stockTrackingEnabled: true,
+      discount: 0,
       isActive: true,
     });
   }
@@ -360,7 +355,6 @@ export class ProductCatalogueComponent implements OnInit {
       categoryId: this.categoryId || undefined,
       status: this.status || undefined,
       brand: this.brand.trim() || undefined,
-      stock: this.stock || undefined,
     };
     this.productsService.exportProducts(format, query).subscribe({
       next: (file) => {
@@ -409,9 +403,6 @@ export class ProductCatalogueComponent implements OnInit {
       internalNotes: '',
       packerName: '',
       packerAddress: '',
-      batchTrackingEnabled: false,
-      manufacturingDateTracking: false,
-      expiryDateTracking: false,
       bestBeforeInformation: '',
       variants: [{
         name: '', sku: '', barcode: '', netQuantity: null as number | null, quantityUnit: 'g',
@@ -419,8 +410,7 @@ export class ProductCatalogueComponent implements OnInit {
         purchaseCost: null as number | null, manufacturingCost: null as number | null,
         packagingCost: null as number | null, labelCost: null as number | null,
         otherCosts: null as number | null, taxRate: null as number | null, taxInclusive: false,
-        discount: 0, openingStock: 0, reorderLevel: 0, warehouseLocation: '',
-        stockTrackingEnabled: true, isActive: true,
+        discount: 0, isActive: true,
       }],
     };
   }
@@ -451,9 +441,6 @@ export class ProductCatalogueComponent implements OnInit {
       internalNotes: product.internalNotes || '',
       packerName: (product as ProductRecord & { packerName?: string }).packerName || '',
       packerAddress: (product as ProductRecord & { packerAddress?: string }).packerAddress || '',
-      batchTrackingEnabled: (product as ProductRecord & { batchTrackingEnabled?: boolean }).batchTrackingEnabled || false,
-      manufacturingDateTracking: (product as ProductRecord & { manufacturingDateTracking?: boolean }).manufacturingDateTracking || false,
-      expiryDateTracking: (product as ProductRecord & { expiryDateTracking?: boolean }).expiryDateTracking || false,
       bestBeforeInformation: (product as ProductRecord & { bestBeforeInformation?: string }).bestBeforeInformation || '',
       variants: product.variants.map((variant) => ({
         name: variant.name,
@@ -472,10 +459,6 @@ export class ProductCatalogueComponent implements OnInit {
         taxRate: variant.taxRate ?? null,
         taxInclusive: variant.taxInclusive ?? false,
         discount: variant.discount ?? 0,
-        openingStock: variant.openingStock ?? 0,
-        reorderLevel: variant.reorderLevel ?? 0,
-        warehouseLocation: variant.warehouseLocation || '',
-        stockTrackingEnabled: variant.stockTrackingEnabled ?? true,
         isActive: variant.isActive,
       })),
     };

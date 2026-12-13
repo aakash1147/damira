@@ -193,18 +193,6 @@ export class CreateProductDto {
   packerAddress?: string;
 
   @IsOptional()
-  @IsBoolean()
-  batchTrackingEnabled?: boolean;
-
-  @IsOptional()
-  @IsBoolean()
-  manufacturingDateTracking?: boolean;
-
-  @IsOptional()
-  @IsBoolean()
-  expiryDateTracking?: boolean;
-
-  @IsOptional()
   @IsString()
   bestBeforeInformation?: string;
 
@@ -324,27 +312,6 @@ export class CreateEmbeddedProductVariantDto {
   taxInclusive?: boolean;
 
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  openingStock?: number;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  reorderLevel?: number;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  warehouseLocation?: string;
-
-  @IsOptional()
-  @IsBoolean()
-  stockTrackingEnabled?: boolean;
-
-  @IsOptional()
   @IsBoolean()
   isActive?: boolean;
 }
@@ -454,18 +421,6 @@ export class UpdateProductDto {
   @IsOptional()
   @IsString()
   packerAddress?: string | null;
-
-  @IsOptional()
-  @IsBoolean()
-  batchTrackingEnabled?: boolean;
-
-  @IsOptional()
-  @IsBoolean()
-  manufacturingDateTracking?: boolean;
-
-  @IsOptional()
-  @IsBoolean()
-  expiryDateTracking?: boolean;
 
   @IsOptional()
   @IsString()
@@ -613,27 +568,6 @@ export class CreateProductVariantDto {
   discount?: number;
 
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  openingStock?: number;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  reorderLevel?: number;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  warehouseLocation?: string;
-
-  @IsOptional()
-  @IsBoolean()
-  stockTrackingEnabled?: boolean;
-
-  @IsOptional()
   @IsBoolean()
   isActive?: boolean;
 
@@ -749,21 +683,6 @@ export class UpdateProductVariantDto {
   discount?: number;
 
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  reorderLevel?: number;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  warehouseLocation?: string | null;
-
-  @IsOptional()
-  @IsBoolean()
-  stockTrackingEnabled?: boolean;
-
-  @IsOptional()
   @IsBoolean()
   isActive?: boolean;
 
@@ -844,10 +763,6 @@ export class ProductQueryDto {
   @IsOptional()
   @IsString()
   brand?: string;
-
-  @IsOptional()
-  @IsString()
-  stock?: 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 
   @IsOptional()
   @IsString()

@@ -23,7 +23,8 @@ import { MarketIntelligenceModule } from './market-intelligence/market-intellige
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ProductsModule } from './products/products.module';
 import { OrdersModule } from './orders/orders.module';
-import { InventoryModule } from './inventory/inventory.module';
+import { OrderImportModule } from './order-import/order-import.module';
+import { ExpensesModule } from './expenses/expenses.module';
 
 @Module({
   imports: [
@@ -54,7 +55,8 @@ import { InventoryModule } from './inventory/inventory.module';
     DashboardModule,
     ProductsModule,
     OrdersModule,
-    InventoryModule,
+    OrderImportModule,
+    ExpensesModule,
   ],
   providers: [
     {
