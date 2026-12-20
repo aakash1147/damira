@@ -195,7 +195,7 @@ export class ProductFormComponent implements OnInit {
 
   private finishSave(id: string): void {
     this.saving.set(false);
-    this.router.navigate(['/products', id]);
+    this.router.navigate(['/products']);
   }
 
   private showSaveError(error: HttpErrorResponse | null): void {
