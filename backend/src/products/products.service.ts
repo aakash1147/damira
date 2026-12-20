@@ -675,7 +675,7 @@ export class ProductsService {
           data: {
             name: dto.name,
             sku: dto.sku?.trim().toUpperCase(),
-            barcode: dto.barcode,
+            barcode: dto.barcode?.trim() || null,
             weightGrams: dto.weightGrams,
             weightUnit: dto.weightUnit?.trim(),
             taxRate: dto.taxRate,

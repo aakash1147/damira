@@ -175,4 +175,36 @@ describe('ProductsService', () => {
       }),
     );
   });
+
+  it('stores a blank barcode as null when updating a SKU', async () => {
+    prisma.productVariant.findUnique.mockResolvedValue({
+      id: 'variant-1',
+      productId: 'product-1',
+      sku: 'DAM-MANGO-50',
+    });
+    const update = jest.fn().mockResolvedValue({
+      id: 'variant-1',
+      sku: 'DAM-MANGO-50',
+      isActive: true,
+    });
+    prisma.$transaction.mockImplementation((callback: (tx: unknown) => Promise<unknown>) =>
+      callback({ productVariant: { update } }),
+    );
+
+    await service.updateVariant(
+      'variant-1',
+      { sku: 'DAM-MANGO-50', barcode: '' },
+      'user-1',
+    );
+
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'variant-1' },
+        data: expect.objectContaining({
+          sku: 'DAM-MANGO-50',
+          barcode: null,
+        }),
+      }),
+    );
+  });
 });
