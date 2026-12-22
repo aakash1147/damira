@@ -6,17 +6,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { AuthService } from '../../core/services/auth.service';
-
-interface NavItem {
-  label: string;
-  icon: string;
-  route?: string;
-  module?: string;
-  action?: string;
-  anyPermissions?: { module: string; action: string }[];
-  allPermissions?: { module: string; action: string }[];
-  children?: NavItem[];
-}
+import { NavItem } from '../../core/models/navigation.model';
 
 @Component({
   selector: 'app-main-layout',

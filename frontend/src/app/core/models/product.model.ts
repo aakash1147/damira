@@ -110,3 +110,53 @@ export interface ProductQuery {
   sortBy?: 'name' | 'createdAt';
   sortOrder?: 'asc' | 'desc';
 }
+
+export interface ProductVariantForm {
+  id?: string;
+  name: string;
+  sku: string;
+  barcode: string;
+  netQuantity: number | null;
+  quantityUnit: string;
+  mrp: number | null;
+  sellingPrice: number | null;
+  wholesalePrice: number | null;
+  purchaseCost: number | null;
+  manufacturingCost: number | null;
+  packagingCost: number | null;
+  labelCost: number | null;
+  otherCosts: number | null;
+  taxRate: number | null;
+  taxInclusive: boolean;
+  discount: number;
+  isActive: boolean;
+}
+
+export interface ProductFormData {
+  name: string;
+  productCode: string;
+  slug: string;
+  isActive: boolean;
+  categoryId: string;
+  shortDescription: string;
+  description: string;
+  brand: string;
+  productType: string;
+  hsnCode: string;
+  imageUrl: string;
+  ingredients: string;
+  foodType: string;
+  storageInstructions: string;
+  shelfLifeDays: number | null;
+  countryOfOrigin: string;
+  manufacturer: string;
+  fssaiLicenseRef: string;
+  allergenInformation: string;
+  nutritionalInformation: string;
+  dietaryInformation: string;
+  internalNotes: string;
+  packerName: string;
+  packerAddress: string;
+  bestBeforeInformation: string;
+  variants: ProductVariantForm[];
+}
