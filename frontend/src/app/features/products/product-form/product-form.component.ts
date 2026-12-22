@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ProductCategory, ProductRecord } from '../../../core/models/product.model';
 import { ProductsService } from '../../../core/services/products.service';
 
@@ -59,7 +60,7 @@ interface ProductFormData {
 @Component({
   selector: 'app-product-form',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, MatSnackBarModule],
   templateUrl: './product-form.component.html',
   styleUrl: '../product-catalogue/product-catalogue.component.scss',
 })
@@ -67,6 +68,7 @@ export class ProductFormComponent implements OnInit {
   private readonly productsService = inject(ProductsService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly snackBar = inject(MatSnackBar);
 
   mode: 'create' | 'edit' = 'create';
   productId: string | null = null;
@@ -195,6 +197,11 @@ export class ProductFormComponent implements OnInit {
 
   private finishSave(id: string): void {
     this.saving.set(false);
+    this.snackBar.open(
+      this.mode === 'create' ? 'Product created successfully.' : 'Product updated successfully.',
+      'Dismiss',
+      { duration: 3000 },
+    );
     this.router.navigate(['/products']);
   }
 
