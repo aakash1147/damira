@@ -348,6 +348,21 @@ export interface CreateOrderPayload {
   internalNotes?: string;
 }
 
+export interface OrderCatalogVariant {
+  id: string;
+  name: string;
+  sku: string;
+  sellingPrice: number;
+  wholesalePrice: number;
+  taxRate: number;
+  taxInclusive: boolean;
+}
+
+export interface SalesChannelOption {
+  code: string;
+  name: string;
+}
+
 export interface CustomerOrderHistoryResponse {
   customer: {
     id: string;

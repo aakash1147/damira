@@ -25,22 +25,12 @@ import { EmployeeService } from '../../../core/services/employee.service';
 import { EmployeeListItem } from '../../../core/models/employee.model';
 import { MasterDataRecord } from '../../../core/models/system.model';
 import { ProductListItem } from '../../../core/models/product.model';
-import { CreateOrderPayload, OrderStatus } from '../../../core/models/orders.model';
-
-interface OrderCatalogVariant {
-  id: string;
-  name: string;
-  sku: string;
-  sellingPrice: number;
-  wholesalePrice: number;
-  taxRate: number;
-  taxInclusive: boolean;
-}
-
-interface SalesChannelOption {
-  code: string;
-  name: string;
-}
+import {
+  CreateOrderPayload,
+  OrderCatalogVariant,
+  OrderStatus,
+  SalesChannelOption,
+} from '../../../core/models/orders.model';
 
 @Component({
   selector: 'app-order-form',
