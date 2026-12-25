@@ -1,4 +1,14 @@
     <div class="login-container">
+      <button
+        type="button"
+        class="login-theme-toggle"
+        (click)="themeService.toggle()"
+        [attr.aria-label]="themeService.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+        [attr.aria-pressed]="themeService.isDark()"
+        [title]="themeService.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+      >
+        <span class="material-icons-round">{{ themeService.isDark() ? 'light_mode' : 'dark_mode' }}</span>
+      </button>
       <div class="login-card">
         <!-- Brand Header -->
         <div class="brand-section">

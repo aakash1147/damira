@@ -1,10 +1,33 @@
     .login-container {
+      position: relative;
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       background: radial-gradient(circle at top, #faf5ff 0%, #f8fafc 100%);
       padding: 1.5rem;
+    }
+
+    .login-theme-toggle {
+      position: absolute;
+      top: 1.25rem;
+      right: 1.25rem;
+      width: 42px;
+      height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--damira-border);
+      border-radius: 12px;
+      color: var(--damira-text-secondary);
+      background: var(--damira-surface);
+      box-shadow: var(--damira-shadow-sm);
+      cursor: pointer;
+
+      &:hover {
+        color: var(--damira-primary);
+        background: var(--damira-primary-surface);
+      }
     }
 
     .login-card {

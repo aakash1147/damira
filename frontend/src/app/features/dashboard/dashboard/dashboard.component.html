@@ -1,9 +1,9 @@
 <section class="business-dashboard">
   <header class="dashboard-header">
     <div>
-      <p class="eyebrow">{{ startDate | date:'mediumDate' }} – {{ endDate | date:'mediumDate' }}</p>
-      <h1>Business Overview</h1>
-      <p>Welcome back, <strong>{{ currentUser()?.fullName || currentUser()?.username }}</strong></p>
+      <p class="eyebrow"><mat-icon>insights</mat-icon> BUSINESS INTELLIGENCE <span>{{ startDate | date:'mediumDate' }} – {{ endDate | date:'mediumDate' }}</span></p>
+      <h1>Your business at a glance</h1>
+      <p>Welcome back, <strong>{{ currentUser()?.fullName || currentUser()?.username }}</strong>. Here’s how things are going.</p>
     </div>
     <div class="header-controls">
       <select [(ngModel)]="selectedPreset" (ngModelChange)="applyPreset($event)" aria-label="Date range">
@@ -39,12 +39,12 @@
   <div class="loading" *ngIf="executiveLoading()">Loading business KPIs…</div>
   <div class="error" *ngIf="executiveError()">{{ executiveError() }}</div>
   <section class="kpi-grid" *ngIf="executive() as summary">
-    <article class="kpi-card"><span>Revenue</span><strong>{{ rupees(summary.kpis.totalRevenue) }}</strong><small [class]="changeClass(summary.kpis.revenueChange)">{{ change(summary.kpis.revenueChange) }}</small></article>
-    <article class="kpi-card"><span>Total Orders</span><strong>{{ summary.kpis.totalOrders | number }}</strong><small [class]="changeClass(summary.kpis.orderChange)">{{ change(summary.kpis.orderChange) }}</small></article>
-    <article class="kpi-card"><span>Confirmed Expenses</span><strong>{{ rupees(summary.kpis.totalExpenses) }}</strong><small [class]="changeClass(summary.kpis.expenseChange)">{{ change(summary.kpis.expenseChange) }}</small></article>
-    <article class="kpi-card"><span>{{ summary.kpis.profitReliable ? 'Estimated Profit' : 'Partial Estimated Profit' }}</span><strong>{{ rupees(summary.kpis.estimatedProfit) }}</strong><small>{{ summary.kpis.profitExplanation }}</small></article>
-    <article class="kpi-card"><span>Customers</span><strong>{{ summary.kpis.activeCustomers | number }}</strong><small>{{ summary.kpis.newCustomers | number }} new in range</small></article>
-    <article class="kpi-card"><span>Average Order Value</span><strong>{{ rupees(summary.kpis.averageOrderValue) }}</strong><small [class]="changeClass(summary.kpis.averageOrderValueChange)">{{ change(summary.kpis.averageOrderValueChange) }}</small></article>
+    <article class="kpi-card revenue-kpi"><div class="kpi-top"><span>Revenue</span><mat-icon>payments</mat-icon></div><strong>{{ rupees(summary.kpis.totalRevenue) }}</strong><small [class]="changeClass(summary.kpis.revenueChange)"><mat-icon>{{ summary.kpis.revenueChange !== null && summary.kpis.revenueChange >= 0 ? 'trending_up' : 'trending_down' }}</mat-icon>{{ change(summary.kpis.revenueChange) }} vs previous period</small></article>
+    <article class="kpi-card orders-kpi"><div class="kpi-top"><span>Total Orders</span><mat-icon>shopping_bag</mat-icon></div><strong>{{ summary.kpis.totalOrders | number }}</strong><small [class]="changeClass(summary.kpis.orderChange)"><mat-icon>{{ summary.kpis.orderChange !== null && summary.kpis.orderChange >= 0 ? 'trending_up' : 'trending_down' }}</mat-icon>{{ change(summary.kpis.orderChange) }} vs previous period</small></article>
+    <article class="kpi-card expenses-kpi"><div class="kpi-top"><span>Confirmed Expenses</span><mat-icon>account_balance_wallet</mat-icon></div><strong>{{ rupees(summary.kpis.totalExpenses) }}</strong><small [class]="changeClass(summary.kpis.expenseChange)"><mat-icon>{{ summary.kpis.expenseChange !== null && summary.kpis.expenseChange >= 0 ? 'trending_up' : 'trending_down' }}</mat-icon>{{ change(summary.kpis.expenseChange) }} vs previous period</small></article>
+    <article class="kpi-card profit-kpi"><div class="kpi-top"><span>{{ summary.kpis.profitReliable ? 'Estimated Profit' : 'Partial Estimated Profit' }}</span><mat-icon>savings</mat-icon></div><strong>{{ rupees(summary.kpis.estimatedProfit) }}</strong><small>{{ summary.kpis.profitExplanation }}</small></article>
+    <article class="kpi-card customers-kpi"><div class="kpi-top"><span>Active Customers</span><mat-icon>group</mat-icon></div><strong>{{ summary.kpis.activeCustomers | number }}</strong><small>{{ summary.kpis.newCustomers | number }} new in range</small></article>
+    <article class="kpi-card average-kpi"><div class="kpi-top"><span>Average Order Value</span><mat-icon>receipt_long</mat-icon></div><strong>{{ rupees(summary.kpis.averageOrderValue) }}</strong><small [class]="changeClass(summary.kpis.averageOrderValueChange)"><mat-icon>{{ summary.kpis.averageOrderValueChange !== null && summary.kpis.averageOrderValueChange >= 0 ? 'trending_up' : 'trending_down' }}</mat-icon>{{ change(summary.kpis.averageOrderValueChange) }} vs previous period</small></article>
   </section>
 
   <div class="dashboard-grid priority-grid" *ngIf="sectionVisible('alerts') || sectionVisible('payments')">
@@ -73,11 +73,11 @@
   </div>
 
   <section class="panel revenue-panel">
-    <div class="panel-header"><div><h2>Revenue &amp; Expense Overview</h2><p>Monthly totals for the selected period</p></div></div>
+    <div class="panel-header"><div><h2>Revenue &amp; Expense Overview</h2><p>Monthly totals for the selected period</p></div><div class="chart-legend"><span><i class="legend-revenue"></i> Revenue</span><span><i class="legend-expense"></i> Expenses</span></div></div>
     <div class="chart" *ngIf="executive()?.revenueAndExpenses?.length; else noChart">
       <div class="chart-column" *ngFor="let item of executive()?.revenueAndExpenses">
-        <div class="bars"><div class="bar revenue" [style.height.%]="barHeight(item.revenue)" title="Revenue: {{ rupees(item.revenue) }}"></div><div class="bar expense" [style.height.%]="barHeight(item.expenses)" title="Expenses: {{ rupees(item.expenses) }}"></div></div>
-        <span>{{ item.period }}</span>
+        <div class="bars"><div class="bar revenue" [style.height.%]="barHeight(item.revenue)" title="Revenue: {{ rupees(item.revenue) }}" [attr.aria-label]="'Revenue: ' + rupees(item.revenue)"></div><div class="bar expense" [style.height.%]="barHeight(item.expenses)" title="Expenses: {{ rupees(item.expenses) }}" [attr.aria-label]="'Expenses: ' + rupees(item.expenses)"></div></div>
+        <span class="chart-period">{{ item.period }}</span>
       </div>
     </div>
     <ng-template #noChart><div class="empty">No revenue or expense data in this period.</div></ng-template>
@@ -89,7 +89,7 @@
       <div class="loading" *ngIf="growthLoading()">Loading sales growth…</div><div class="error" *ngIf="growthError()">{{ growthError() }}</div>
       <ng-container *ngIf="salesGrowth() as growth">
         <div class="metric-row"><span>Revenue Growth <strong [class]="changeClass(growth.revenueChange)">{{ change(growth.revenueChange) }}</strong></span><span>Order Growth <strong [class]="changeClass(growth.orderChange)">{{ change(growth.orderChange) }}</strong></span><span>AOV Growth <strong [class]="changeClass(growth.averageOrderValueChange)">{{ change(growth.averageOrderValueChange) }}</strong></span></div>
-        <div class="simple-trend" *ngIf="growth.series.length"><div *ngFor="let item of growth.series"><span>{{ item.period }}</span><strong>{{ rupees(item.revenue) }}</strong><small>{{ item.orders }} orders</small></div></div>
+        <div class="growth-chart" *ngIf="growth.series.length"><div class="growth-column" *ngFor="let item of growth.series"><div class="growth-bar-track"><div class="growth-bar" [style.height.%]="growthBarHeight(item.revenue, growth.series)" [title]="item.period + ': ' + rupees(item.revenue)"></div></div><strong>{{ rupees(item.revenue) }}</strong><span>{{ item.period }}</span><small>{{ item.orders }} orders</small></div></div>
         <div class="empty" *ngIf="!growth.series.length">No sales trend data for this period.</div>
         <p *ngIf="growth.bestSalesDay" class="progress-label">Best period: {{ growth.bestSalesDay.period }} at {{ rupees(growth.bestSalesDay.revenue) }}</p>
       </ng-container>
@@ -108,6 +108,23 @@
       <div class="loading" *ngIf="ordersLoading()">Loading orders…</div><div class="error" *ngIf="ordersError()">{{ ordersError() }}</div>
       <ng-container *ngIf="orders() as data">
         <div class="metric-row"><span>Pending <strong>{{ data.pendingOrders }}</strong></span><span>Processing <strong>{{ data.processingOrders }}</strong></span><span>Shipped <strong>{{ data.shippedOrders }}</strong></span><span>Delivered <strong>{{ data.deliveredOrders }}</strong></span><span>Cancelled <strong>{{ data.cancelledOrders }}</strong></span></div>
+        <div class="order-status-analytics" *ngIf="orderStatusTotal(data)">
+          <div class="analytics-title"><strong>Order status mix</strong><span>{{ orderStatusTotal(data) }} categorized orders</span></div>
+          <div class="status-stack" role="img" aria-label="Order distribution by status">
+            <span class="status-pending" *ngIf="data.pendingOrders" [style.width.%]="orderStatusPercent(data.pendingOrders, data)" [title]="'Pending: ' + data.pendingOrders"></span>
+            <span class="status-processing" *ngIf="data.processingOrders" [style.width.%]="orderStatusPercent(data.processingOrders, data)" [title]="'Processing: ' + data.processingOrders"></span>
+            <span class="status-shipped" *ngIf="data.shippedOrders" [style.width.%]="orderStatusPercent(data.shippedOrders, data)" [title]="'Shipped: ' + data.shippedOrders"></span>
+            <span class="status-delivered" *ngIf="data.deliveredOrders" [style.width.%]="orderStatusPercent(data.deliveredOrders, data)" [title]="'Delivered: ' + data.deliveredOrders"></span>
+            <span class="status-cancelled" *ngIf="data.cancelledOrders" [style.width.%]="orderStatusPercent(data.cancelledOrders, data)" [title]="'Cancelled: ' + data.cancelledOrders"></span>
+          </div>
+          <div class="status-legend">
+            <span><i class="status-pending"></i>Pending <b>{{ data.pendingOrders }}</b></span>
+            <span><i class="status-processing"></i>Processing <b>{{ data.processingOrders }}</b></span>
+            <span><i class="status-shipped"></i>Shipped <b>{{ data.shippedOrders }}</b></span>
+            <span><i class="status-delivered"></i>Delivered <b>{{ data.deliveredOrders }}</b></span>
+            <span><i class="status-cancelled"></i>Cancelled <b>{{ data.cancelledOrders }}</b></span>
+          </div>
+        </div>
         <div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Amount</th><th>Payment</th><th>Status</th></tr></thead><tbody><tr *ngFor="let order of data.recentOrders"><td><a [routerLink]="['/orders', order.id]">{{ order.orderNumber }}</a></td><td>{{ order.customerName }}</td><td>{{ order.orderDate | date:'mediumDate' }}</td><td>{{ rupees(order.amount) }}</td><td>{{ order.paymentStatus }}</td><td>{{ order.status }}</td></tr><tr *ngIf="!data.recentOrders.length"><td colspan="6" class="empty">No recent orders.</td></tr></tbody></table></div>
       </ng-container>
     </section>
@@ -166,6 +183,13 @@
       <div class="loading" *ngIf="productsLoading()">Loading products…</div><div class="error" *ngIf="productsError()">{{ productsError() }}</div>
       <ng-container *ngIf="products() as data">
         <div class="expense-totals"><span>Active Products <strong>{{ data.activeProducts }}</strong></span><span>Active SKUs <strong>{{ data.activeVariants }}</strong></span></div>
+        <div class="product-analytics" *ngIf="data.bestSelling.length">
+          <div class="analytics-title"><strong>Top products by units sold</strong><span>Selected date range</span></div>
+          <div class="product-rank" *ngFor="let product of data.bestSelling">
+            <div class="product-rank-heading"><span>{{ product.name }}<small *ngIf="product.variant">{{ product.variant }}</small></span><strong>{{ product.units | number }} units <small>{{ rupees(product.revenue) }}</small></strong></div>
+            <div class="product-rank-track" [attr.aria-label]="product.name + ': ' + product.units + ' units sold'"><span [style.width.%]="productUnitsPercent(product.units, data)"></span></div>
+          </div>
+        </div>
         <div class="table-wrap"><table><thead><tr><th>Product</th><th>Variant / SKU</th><th>Units</th><th>Revenue</th></tr></thead><tbody><tr *ngFor="let product of data.bestSelling"><td>{{ product.name }}</td><td>{{ product.variant || '—' }} · {{ product.sku || '—' }}</td><td>{{ product.units }}</td><td>{{ rupees(product.revenue) }}</td></tr><tr *ngIf="!data.bestSelling.length"><td colspan="4" class="empty">No qualifying product sales.</td></tr></tbody></table></div>
       </ng-container>
     </section>

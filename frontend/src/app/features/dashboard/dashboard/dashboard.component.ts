@@ -371,6 +371,26 @@ export class DashboardComponent implements OnInit {
     return Math.round((value / this.monthlyMax()) * 100);
   }
 
+  growthBarHeight(value: number, series: { revenue: number }[]): number {
+    const max = Math.max(1, ...series.map((item) => item.revenue));
+    return Math.max(value > 0 ? 4 : 0, Math.round((value / max) * 100));
+  }
+
+  orderStatusTotal(summary: DashboardOrderSummary): number {
+    return summary.pendingOrders + summary.processingOrders + summary.shippedOrders
+      + summary.deliveredOrders + summary.cancelledOrders;
+  }
+
+  orderStatusPercent(count: number, summary: DashboardOrderSummary): number {
+    const total = this.orderStatusTotal(summary);
+    return total ? (count / total) * 100 : 0;
+  }
+
+  productUnitsPercent(units: number, summary: DashboardProductSummary): number {
+    const maxUnits = Math.max(0, ...summary.bestSelling.map((product) => product.units));
+    return maxUnits ? (units / maxUnits) * 100 : 0;
+  }
+
   private errorMessage(error: HttpErrorResponse, section: string): string {
     if (error.status === 403) return `Access denied: you cannot view ${section}.`;
     if (error.status === 401) return 'Your session has expired. Sign in again.';

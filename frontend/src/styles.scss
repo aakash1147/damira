@@ -278,3 +278,172 @@ html, body {
     font-weight: 600;
   }
 }
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --damira-primary: #b59aff;
+  --damira-primary-hover: #c4b5fd;
+  --damira-primary-light: #c4b5fd;
+  --damira-primary-surface: #2b2340;
+  --damira-primary-border: #51416f;
+
+  --damira-bg: #11151c;
+  --damira-surface: #1b212b;
+  --damira-text-primary: #edf1f7;
+  --damira-text-secondary: #c3cbd8;
+  --damira-text-muted: #98a4b6;
+  --damira-border: #333c49;
+  --damira-border-light: #29313c;
+
+  --damira-success: #6ee7b7;
+  --damira-success-bg: #15372e;
+  --damira-warning: #fbbf55;
+  --damira-warning-bg: #3a2c17;
+  --damira-danger: #fda4af;
+  --damira-danger-bg: #40232a;
+  --damira-info: #93c5fd;
+  --damira-info-bg: #1d2c43;
+
+  --damira-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, .2);
+  --damira-shadow: 0 1px 3px 0 rgba(0, 0, 0, .25), 0 1px 2px -1px rgba(0, 0, 0, .2);
+  --damira-shadow-md: 0 4px 10px rgba(0, 0, 0, .25);
+  --damira-shadow-lg: 0 12px 28px rgba(0, 0, 0, .3);
+}
+
+html[data-theme='dark'] body {
+  background-color: var(--damira-bg);
+  color: var(--damira-text-primary);
+}
+
+html[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: #4a5565;
+}
+
+html[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+  background: #647186;
+}
+
+html[data-theme='dark'] .login-container {
+  background: radial-gradient(circle at top, #211a30 0%, var(--damira-bg) 70%) !important;
+}
+
+html[data-theme='dark'] :is(
+  .damira-sidebar,
+  .damira-topbar,
+  .damira-card,
+  .damira-header-card,
+  .login-card,
+  .panel,
+  [class*="-card"],
+  [class*="-panel"],
+  [class*="table-wrap"],
+  [class*="table-container"],
+  [class*="modal-content"],
+  [class*="dialog-content"],
+  [class*="filter-panel"],
+  [class*="entry-panel"],
+  [class*="form-section"]
+) {
+  background-color: var(--damira-surface) !important;
+  border-color: var(--damira-border) !important;
+  color: var(--damira-text-primary);
+}
+
+html[data-theme='dark'] :is(.damira-content-area, .damira-main-wrapper) {
+  background-color: var(--damira-bg);
+  color: var(--damira-text-primary);
+}
+
+html[data-theme='dark'] .damira-content-area :is(
+  h1,
+  h2,
+  h3,
+  h4,
+  p,
+  label,
+  th,
+  td,
+  small,
+  li,
+  dt,
+  dd,
+  strong,
+  span
+):not(.status):not(.status-badge):not([class*="status-"]):not([class*="badge"]):not([class*="positive"]):not([class*="negative"]):not(.error):not(.success) {
+  color: var(--damira-text-primary) !important;
+}
+
+html[data-theme='dark'] .damira-content-area :is(
+  .subtitle,
+  .page-sub,
+  .text-muted,
+  .text-secondary,
+  [class*="description"],
+  [class*="muted"]
+) {
+  color: var(--damira-text-muted) !important;
+}
+
+html[data-theme='dark'] .damira-content-area a {
+  color: var(--damira-primary-light);
+}
+
+html[data-theme='dark'] :is(input, select, textarea, [contenteditable="true"]) {
+  border-color: var(--damira-border) !important;
+  color: var(--damira-text-primary) !important;
+  background-color: var(--damira-surface) !important;
+  color-scheme: dark;
+}
+
+html[data-theme='dark'] ::placeholder {
+  color: var(--damira-text-muted) !important;
+  opacity: 1;
+}
+
+html[data-theme='dark'] .damira-content-area table {
+  color: var(--damira-text-primary);
+  background-color: var(--damira-surface);
+}
+
+html[data-theme='dark'] .damira-content-area :is(th, td) {
+  border-color: var(--damira-border-light) !important;
+}
+
+html[data-theme='dark'] .damira-content-area th {
+  background-color: #222a36 !important;
+}
+
+html[data-theme='dark'] .damira-content-area tr:hover td {
+  background-color: #242d3a !important;
+}
+
+html[data-theme='dark'] .damira-content-area button:not(.btn-primary):not(.submit-btn):not([class*="primary"]):not([class*="danger"]) {
+  border-color: var(--damira-border);
+  color: var(--damira-text-secondary);
+  background-color: #242b36;
+}
+
+html[data-theme='dark'] .damira-content-area button:not(.btn-primary):not(.submit-btn):not([class*="primary"]):not([class*="danger"]):hover {
+  background-color: #303a49;
+}
+
+html[data-theme='dark'] :is(.mat-mdc-menu-panel, .mat-mdc-select-panel, .mat-mdc-dialog-container .mdc-dialog__surface) {
+  color: var(--damira-text-primary);
+  background-color: var(--damira-surface) !important;
+}
+
+html[data-theme='dark'] .mat-mdc-menu-item,
+html[data-theme='dark'] .mat-mdc-select-value,
+html[data-theme='dark'] .mat-mdc-option {
+  color: var(--damira-text-primary);
+}
+
+html[data-theme='dark'] .login-card :is(h1, h2, h3, p, label, small, strong, span):not(.brand-title):not(.brand-logo-mark):not(.error-banner):not(.field-error):not(.submit-btn) {
+  color: var(--damira-text-primary);
+}
+
+html[data-theme='dark'] .login-card .brand-sub,
+html[data-theme='dark'] .login-card .security-footer {
+  color: var(--damira-text-muted);
+}
