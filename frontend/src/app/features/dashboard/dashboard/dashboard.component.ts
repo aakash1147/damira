@@ -15,6 +15,7 @@ import {
   DashboardExpenseSummary,
   DashboardOrderSummary,
   DashboardProductSummary,
+  DashboardProductPerformance,
   DashboardRecentActivity,
   DashboardPaymentSummary,
   DashboardBusinessAlert,
@@ -60,6 +61,7 @@ export class DashboardComponent implements OnInit {
   salesGrowth = signal<DashboardSalesGrowth | null>(null);
   businessHealth = signal<DashboardHealthStatus[]>([]);
   growthGranularity = 'MONTHLY';
+  productMetric: 'revenue' | 'units' = 'units';
 
   executiveLoading = signal(false);
   customersLoading = signal(false);
@@ -154,8 +156,6 @@ export class DashboardComponent implements OnInit {
     this.loadPreference();
     this.loadSalesGrowth();
     this.loadBusinessHealth();
-    this.loadSalesGrowth();
-    this.loadBusinessHealth();
   }
 
   private loadExecutive(): void {
@@ -236,9 +236,13 @@ export class DashboardComponent implements OnInit {
 
   private loadAlerts(): void {
     this.alertsLoading.set(true);
+    this.alertsError.set('');
     this.dashboardService.getBusinessAlerts(this.startDate, this.endDate).subscribe({
       next: (alerts) => { this.alerts.set(alerts); this.alertsLoading.set(false); },
-      error: () => this.alertsLoading.set(false),
+      error: (error) => {
+        this.alertsError.set(this.errorMessage(error, 'business alerts'));
+        this.alertsLoading.set(false);
+      },
     });
   }
 
@@ -386,9 +390,15 @@ export class DashboardComponent implements OnInit {
     return total ? (count / total) * 100 : 0;
   }
 
-  productUnitsPercent(units: number, summary: DashboardProductSummary): number {
-    const maxUnits = Math.max(0, ...summary.bestSelling.map((product) => product.units));
-    return maxUnits ? (units / maxUnits) * 100 : 0;
+  productRanking(summary: DashboardProductSummary): DashboardProductPerformance[] {
+    return this.productMetric === 'revenue' ? summary.topByRevenue : summary.topByUnits;
+  }
+
+  productPerformancePercent(product: DashboardProductPerformance, summary: DashboardProductSummary): number {
+    const ranking = this.productRanking(summary);
+    const max = Math.max(0, ...ranking.map((item) => this.productMetric === 'revenue' ? item.revenue : item.units));
+    const value = this.productMetric === 'revenue' ? product.revenue : product.units;
+    return max ? (value / max) * 100 : 0;
   }
 
   private errorMessage(error: HttpErrorResponse, section: string): string {

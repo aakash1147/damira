@@ -51,12 +51,13 @@
     <section class="panel" *ngIf="sectionVisible('alerts')">
       <div class="panel-header"><div><h2>Business Alerts</h2><p>Issues requiring attention</p></div></div>
       <div class="loading" *ngIf="alertsLoading()">Loading alerts…</div>
+      <div class="error" *ngIf="alertsError()">{{ alertsError() }}</div>
       <div class="alert-list" *ngIf="alerts().length">
         <a *ngFor="let alert of alerts().slice(0, 8)" [routerLink]="alert.link" class="alert-item" [class.high]="alert.priority === 'High'" [class.medium]="alert.priority === 'Medium'">
-          <span class="priority">{{ alert.priority }}</span><strong>{{ alert.title }}</strong><span>{{ alert.description }}</span><b>{{ alert.count }} affected</b>
+          <span class="priority">{{ alert.priority }}</span><strong>{{ alert.title }}</strong><span>{{ alert.description }}</span><b>{{ alert.action }} · {{ alert.count }} affected</b>
         </a>
       </div>
-      <div class="empty" *ngIf="!alertsLoading() && !alerts().length">No current business alerts.</div>
+      <div class="empty" *ngIf="!alertsLoading() && !alertsError() && !alerts().length">No current business alerts.</div>
     </section>
 
     <section class="panel" *ngIf="sectionVisible('payments')">
@@ -183,14 +184,15 @@
       <div class="loading" *ngIf="productsLoading()">Loading products…</div><div class="error" *ngIf="productsError()">{{ productsError() }}</div>
       <ng-container *ngIf="products() as data">
         <div class="expense-totals"><span>Active Products <strong>{{ data.activeProducts }}</strong></span><span>Active SKUs <strong>{{ data.activeVariants }}</strong></span></div>
-        <div class="product-analytics" *ngIf="data.bestSelling.length">
-          <div class="analytics-title"><strong>Top products by units sold</strong><span>Selected date range</span></div>
-          <div class="product-rank" *ngFor="let product of data.bestSelling">
+        <div class="product-analytics" *ngIf="productRanking(data).length">
+          <div class="analytics-title"><strong>Top products by {{ productMetric === 'revenue' ? 'revenue' : 'units sold' }}</strong><span>Selected date range</span></div>
+          <div class="segment"><button [class.active]="productMetric === 'units'" (click)="productMetric = 'units'">Units sold</button><button [class.active]="productMetric === 'revenue'" (click)="productMetric = 'revenue'">Revenue</button></div>
+          <div class="product-rank" *ngFor="let product of productRanking(data)">
             <div class="product-rank-heading"><span>{{ product.name }}<small *ngIf="product.variant">{{ product.variant }}</small></span><strong>{{ product.units | number }} units <small>{{ rupees(product.revenue) }}</small></strong></div>
-            <div class="product-rank-track" [attr.aria-label]="product.name + ': ' + product.units + ' units sold'"><span [style.width.%]="productUnitsPercent(product.units, data)"></span></div>
+            <div class="product-rank-track" [attr.aria-label]="product.name + ': ' + (productMetric === 'revenue' ? rupees(product.revenue) : product.units + ' units sold')"><span [style.width.%]="productPerformancePercent(product, data)"></span></div>
           </div>
         </div>
-        <div class="table-wrap"><table><thead><tr><th>Product</th><th>Variant / SKU</th><th>Units</th><th>Revenue</th></tr></thead><tbody><tr *ngFor="let product of data.bestSelling"><td>{{ product.name }}</td><td>{{ product.variant || '—' }} · {{ product.sku || '—' }}</td><td>{{ product.units }}</td><td>{{ rupees(product.revenue) }}</td></tr><tr *ngIf="!data.bestSelling.length"><td colspan="4" class="empty">No qualifying product sales.</td></tr></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Product</th><th>Variant / SKU</th><th>Units</th><th>Revenue</th></tr></thead><tbody><tr *ngFor="let product of productRanking(data)"><td>{{ product.name }}</td><td>{{ product.variant || '—' }} · {{ product.sku || '—' }}</td><td>{{ product.units }}</td><td>{{ rupees(product.revenue) }}</td></tr><tr *ngIf="!productRanking(data).length"><td colspan="4" class="empty">No qualifying product sales.</td></tr></tbody></table></div>
       </ng-container>
     </section>
 

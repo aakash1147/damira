@@ -282,43 +282,45 @@ export class DashboardService {
 
   async getProductSummary(startDate?: string, endDate?: string) {
     const range = this.resolveRange(startDate, endDate);
-    const [totalProducts, activeProducts, activeVariants, items] = await Promise.all([
+    const [totalProducts, activeProducts, activeVariants, itemGroups] = await Promise.all([
       this.prisma.product.count({ where: { isArchived: false } }),
       this.prisma.product.count({ where: { isArchived: false, isActive: true } }),
       this.prisma.productVariant.count({ where: { isActive: true } }),
-      this.prisma.orderItem.findMany({
+      this.prisma.orderItem.groupBy({
+        by: ['variantId', 'productNameSnapshot', 'variantNameSnapshot', 'skuSnapshot'],
         where: {
           order: {
             status: { notIn: [OrderStatus.CANCELLED, OrderStatus.RETURNED] },
             orderDate: { gte: range.start, lte: range.end },
           },
         },
-        select: {
-          quantity: true,
-          netPrice: true,
-          productNameSnapshot: true,
-          skuSnapshot: true,
-          variantNameSnapshot: true,
-          variant: { select: { sku: true, name: true, product: { select: { name: true } } } },
-        },
+        _sum: { quantity: true, netPrice: true },
       }),
     ]);
-    const performance = new Map<string, { name: string; variant: string; sku: string; units: number; revenue: number }>();
-    for (const item of items) {
-      const name = item.productNameSnapshot || item.variant?.product?.name || 'Unknown Product';
-      const variant = item.variantNameSnapshot || item.variant?.name || '';
-      const sku = item.skuSnapshot || item.variant?.sku || '';
-      const key = `${name}::${sku}`;
-      const row = performance.get(key) || { name, variant, sku, units: 0, revenue: 0 };
-      row.units += item.quantity;
-      row.revenue += Number(item.netPrice);
-      performance.set(key, row);
-    }
+    const variants = await this.prisma.productVariant.findMany({
+      where: { id: { in: itemGroups.map((item) => item.variantId) } },
+      select: { id: true, sku: true, name: true, product: { select: { name: true } } },
+    });
+    const variantById = new Map(variants.map((variant) => [variant.id, variant]));
+    const performance = itemGroups.map((item) => {
+      const variant = variantById.get(item.variantId);
+      return {
+        name: item.productNameSnapshot || variant?.product.name || 'Unknown Product',
+        variant: item.variantNameSnapshot || variant?.name || '',
+        sku: item.skuSnapshot || variant?.sku || '',
+        units: Number(item._sum.quantity || 0),
+        revenue: Number(item._sum.netPrice || 0),
+      };
+    });
+    const topByUnits = performance.slice().sort((a, b) => b.units - a.units).slice(0, 5);
+    const topByRevenue = performance.slice().sort((a, b) => b.revenue - a.revenue).slice(0, 5);
     return {
       totalProducts,
       activeProducts,
       activeVariants,
-      bestSelling: Array.from(performance.values()).sort((a, b) => b.units - a.units).slice(0, 5),
+      bestSelling: topByUnits,
+      topByUnits,
+      topByRevenue,
     };
   }
 
@@ -328,62 +330,69 @@ export class DashboardService {
       status: { notIn: [OrderStatus.CANCELLED, OrderStatus.RETURNED] },
       orderDate: { gte: range.start, lte: range.end },
     };
-    const [orders, paymentRows, refunds] = await Promise.all([
-      this.prisma.order.findMany({
-        where: qualifyingWhere,
-        select: {
-          id: true,
-          netAmount: true,
-          amountPaid: true,
-          balanceDue: true,
-          paymentStatus: true,
-          dueDate: true,
-          paymentMethod: true,
-        },
-      }),
-      this.prisma.orderPayment.findMany({
+    const orders = await this.prisma.order.findMany({
+      where: qualifyingWhere,
+      select: { id: true, netAmount: true, dueDate: true },
+    });
+    const orderIds = orders.map((order) => order.id);
+    const [paymentRows, refundRows, codAwaiting] = await Promise.all([
+      this.prisma.orderPayment.groupBy({
+        by: ['orderId', 'paymentMethod'],
         where: {
-          receivedAt: { gte: range.start, lte: range.end },
-          order: qualifyingWhere,
+          orderId: { in: orderIds },
+          OR: [{ isCod: false }, { isRemitted: true }],
         },
-        select: { amount: true, paymentMethod: true, isCod: true, isRemitted: true, receivedAt: true },
+        _sum: { amount: true },
       }),
-      this.prisma.orderRefund.findMany({
-        where: {
-          refundedAt: { gte: range.start, lte: range.end },
-          order: qualifyingWhere,
-        },
-        select: { amount: true },
+      this.prisma.orderRefund.groupBy({
+        by: ['orderId'],
+        where: { orderId: { in: orderIds } },
+        _sum: { amount: true },
+      }),
+      this.prisma.orderPayment.aggregate({
+        where: { orderId: { in: orderIds }, isCod: true, isRemitted: false },
+        _sum: { amount: true },
       }),
     ]);
     const totalOrderAmount = orders.reduce((sum, order) => sum + Number(order.netAmount || 0), 0);
-    const recordedRefunds = refunds.reduce((sum, refund) => sum + Number(refund.amount || 0), 0);
-    const collected = paymentRows.reduce((sum, payment) => {
-      if (payment.isCod && !payment.isRemitted) return sum;
-      return sum + Number(payment.amount || 0);
-    }, 0);
-    const netCollected = Math.max(0, collected - recordedRefunds);
-    const outstanding = Math.max(0, totalOrderAmount - netCollected);
-    const now = new Date();
-    const fullyPaid = orders.filter((order) => order.paymentStatus === 'PAID').length;
-    const partiallyPaid = orders.filter((order) => order.paymentStatus === 'PARTIALLY_PAID').length;
-    const unpaid = orders.filter((order) => order.paymentStatus === 'UNPAID').length;
-    const overdue = orders.filter((order) =>
-      order.dueDate && new Date(order.dueDate) < now &&
-      order.paymentStatus !== 'PAID' && order.paymentStatus !== 'REFUNDED',
-    ).length;
-    const codAwaiting = paymentRows.filter((payment) => payment.isCod && !payment.isRemitted)
-      .reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
-    const methodMap = new Map<string, number>();
-    for (const payment of paymentRows) {
-      if (payment.isCod && !payment.isRemitted) continue;
-      const method = payment.paymentMethod || 'OTHER';
-      methodMap.set(method, (methodMap.get(method) || 0) + Number(payment.amount || 0));
+    const paymentsByOrder = new Map<string, number>();
+    for (const row of paymentRows) {
+      paymentsByOrder.set(
+        row.orderId,
+        (paymentsByOrder.get(row.orderId) || 0) + Number(row._sum.amount || 0),
+      );
     }
-    const progress = totalOrderAmount > 0 ? Math.min(100, Math.round((netCollected / totalOrderAmount) * 1000) / 10) : 0;
+    const refundsByOrder = new Map(refundRows.map((row) => [row.orderId, Number(row._sum.amount || 0)]));
+    const now = new Date();
+    let fullyPaid = 0;
+    let partiallyPaid = 0;
+    let unpaid = 0;
+    let overdue = 0;
+    let outstanding = 0;
+    let collected = 0;
+    const methodMap = new Map<string, number>();
+    for (const row of paymentRows) {
+      methodMap.set(row.paymentMethod, (methodMap.get(row.paymentMethod) || 0) + Number(row._sum.amount || 0));
+    }
+    for (const order of orders) {
+      const orderAmount = Number(order.netAmount || 0);
+      const refundAmount = refundsByOrder.get(order.id) || 0;
+      const adjustedAmount = Math.max(0, orderAmount - refundAmount);
+      const netCollected = Math.max(0, (paymentsByOrder.get(order.id) || 0) - refundAmount);
+      const balance = Math.max(0, adjustedAmount - netCollected);
+      collected += netCollected;
+      outstanding += balance;
+      if (balance === 0) fullyPaid += 1;
+      else if (netCollected > 0) partiallyPaid += 1;
+      else unpaid += 1;
+      if (balance > 0 && order.dueDate && new Date(order.dueDate) < now) overdue += 1;
+    }
+    const recordedRefunds = refundRows.reduce((sum, row) => sum + Number(row._sum.amount || 0), 0);
+    const codAwaitingAmount = Number(codAwaiting._sum.amount || 0);
+    const progress = totalOrderAmount > 0 ? Math.min(100, Math.round((collected / totalOrderAmount) * 1000) / 10) : 0;
     return {
       totalOrderAmount: Math.round(totalOrderAmount),
-      collected: Math.round(netCollected),
+      collected: Math.round(collected),
       outstanding: Math.round(outstanding),
       refunds: Math.round(recordedRefunds),
       collectionProgress: progress,
@@ -391,14 +400,14 @@ export class DashboardService {
       partiallyPaid,
       unpaid,
       overduePayments: overdue,
-      codAwaitingRemittance: Math.round(codAwaiting),
+      codAwaitingRemittance: Math.round(codAwaitingAmount),
       paymentMethodBreakdown: Array.from(methodMap.entries())
         .map(([method, amount]) => ({ method, amount: Math.round(amount) }))
         .sort((a, b) => b.amount - a.amount),
     };
   }
 
-  async getBusinessAlerts(startDate?: string, endDate?: string) {
+  async getBusinessAlerts(startDate?: string, endDate?: string, permissions?: string[]) {
     const range = this.resolveRange(startDate, endDate);
     const now = new Date();
     const soon = new Date(now);
@@ -470,7 +479,17 @@ export class DashboardService {
         if (highCategory) add('high-category-spend', 'Unusually high category spending', 'A category is at least 50% above the previous equivalent period.', 'Medium', 1, 'Review expense report', '/expenses');
       }
     }
-    return alerts.sort((a, b) => {
+    const visibleAlerts = permissions
+      ? alerts.filter((alert) =>
+        alert.id.startsWith('overdue-recurring') ||
+        alert.id.startsWith('due-soon-recurring') ||
+        alert.id.startsWith('pending-recurring') ||
+        alert.id.startsWith('high-category')
+          ? permissions.includes('EXPENSES:VIEW')
+          : permissions.includes('ORDERS:VIEW'),
+      )
+      : alerts;
+    return visibleAlerts.sort((a, b) => {
       const rank = { High: 0, Medium: 1, Low: 2 };
       return rank[a.priority] - rank[b.priority];
     });
@@ -741,17 +760,37 @@ export class DashboardService {
     const targetSheet = workbook.addWorksheet('Targets');
     targetSheet.columns = [{ header: 'Month', key: 'month', width: 12 }, { header: 'Revenue', key: 'revenue', width: 16 }, { header: 'Orders', key: 'orders', width: 12 }, { header: 'New Customers', key: 'customers', width: 16 }];
     targets.targets.forEach((target) => targetSheet.addRow({ month: target.month, revenue: target.revenueTarget, orders: target.ordersTarget, customers: target.newCustomersTarget }));
+    const productSheet = workbook.addWorksheet('Product Performance');
+    productSheet.columns = [
+      { header: 'Ranking', key: 'ranking', width: 16 },
+      { header: 'Product', key: 'product', width: 28 },
+      { header: 'Variant', key: 'variant', width: 22 },
+      { header: 'SKU', key: 'sku', width: 18 },
+      { header: 'Units', key: 'units', width: 12 },
+      { header: 'Revenue', key: 'revenue', width: 16 },
+    ];
+    const addProductRows = (ranking: string, rows: typeof products.topByRevenue) => rows.forEach((product) => productSheet.addRow({
+      ranking,
+      product: product.name,
+      variant: product.variant,
+      sku: product.sku,
+      units: product.units,
+      revenue: product.revenue,
+    }));
+    addProductRows('Top by revenue', products.topByRevenue);
+    addProductRows('Top by units', products.topByUnits);
     return (await workbook.xlsx.writeBuffer()) as unknown as Buffer;
   }
 
   async exportPdf(startDate?: string, endDate?: string) {
     const PDFDocument = require('pdfkit');
-    const [executive, payments, orders, customers, expenses] = await Promise.all([
+    const [executive, payments, orders, customers, expenses, products] = await Promise.all([
       this.getExecutiveSummary(startDate, endDate),
       this.getPaymentSummary(startDate, endDate),
       this.getOrderSummary(startDate, endDate),
       this.getCustomerSummary(startDate, endDate),
       this.getExpenseSummary(startDate, endDate),
+      this.getProductSummary(startDate, endDate),
     ]);
     const chunks: Buffer[] = [];
     const document = new PDFDocument({ margin: 40 });
@@ -776,6 +815,11 @@ export class DashboardService {
     document.text(`New customers: ${customers.newCustomersMonth}`);
     document.text(`Recent orders: ${orders.recentOrders.length}`);
     document.text(`Highest expense category: ${expenses.highestCategory?.name || 'None'}`);
+    document.moveDown();
+    document.fontSize(12).text('Top products by revenue');
+    products.topByRevenue.forEach((product) => {
+      document.fontSize(10).text(`${product.name}${product.variant ? ` (${product.variant})` : ''}: INR ${Math.round(product.revenue)} | ${product.units} units`);
+    });
     document.moveDown();
     document.text(executive.kpis.profitExplanation);
     document.end();

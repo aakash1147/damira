@@ -146,7 +146,17 @@ export interface DashboardProductSummary {
   totalProducts: number;
   activeProducts: number;
   activeVariants: number;
-  bestSelling: { name: string; variant: string; sku: string; units: number; revenue: number }[];
+  bestSelling: DashboardProductPerformance[];
+  topByUnits: DashboardProductPerformance[];
+  topByRevenue: DashboardProductPerformance[];
+}
+
+export interface DashboardProductPerformance {
+  name: string;
+  variant: string;
+  sku: string;
+  units: number;
+  revenue: number;
 }
 
 export interface DashboardRecentActivity {

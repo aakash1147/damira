@@ -1,7 +1,7 @@
 import { Controller, Get, Query, Post, Put, Body, Res } from '@nestjs/common';
 import { Response } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { RequirePermissions } from '../common/decorators/require-permissions.decorator';
+import { RequireAnyPermissions, RequirePermissions } from '../common/decorators/require-permissions.decorator';
 import { DashboardService } from './dashboard.service';
 import { DashboardQueryDto } from './dto/dashboard.dto';
 import { DashboardPreferenceDto, UpsertBusinessTargetDto } from './dto/dashboard.dto';
@@ -76,9 +76,13 @@ export class DashboardController {
   }
 
   @Get('alerts')
-  @RequirePermissions('ORDERS:VIEW')
-  getBusinessAlerts(@Query() query: DashboardQueryDto) {
-    return this.dashboardService.getBusinessAlerts(query.startDate, query.endDate);
+  @RequireAnyPermissions('ORDERS:VIEW', 'EXPENSES:VIEW')
+  getBusinessAlerts(
+    @Query() query: DashboardQueryDto,
+    @CurrentUser() user: { permissions?: string[]; roles?: string[] },
+  ) {
+    const permissions = user.roles?.includes('super-admin') ? undefined : user.permissions || [];
+    return this.dashboardService.getBusinessAlerts(query.startDate, query.endDate, permissions);
   }
 
   @Get('customer-retention')

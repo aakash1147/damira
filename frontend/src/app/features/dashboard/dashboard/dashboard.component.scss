@@ -522,6 +522,7 @@ td a { color: #526daf; font-weight: 700; }
 .target-form input { border: 1px solid #dce2ec; border-radius: 8px; padding: 8px; }
 
 .product-analytics { margin-top: 12px; }
+.product-analytics .segment { width: fit-content; margin-bottom: 12px; }
 .product-rank + .product-rank { margin-top: 10px; }
 .product-rank-heading { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
 .product-rank-heading > span { min-width: 0; overflow: hidden; color: #536078; font-size: .74rem; text-overflow: ellipsis; white-space: nowrap; }

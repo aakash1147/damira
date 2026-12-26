@@ -10,6 +10,12 @@ describe('DashboardService', () => {
     customerType: { findMany: jest.fn() },
     employee: { count: jest.fn() },
     auditLog: { findMany: jest.fn() },
+    order: { findMany: jest.fn() },
+    orderPayment: { groupBy: jest.fn(), aggregate: jest.fn() },
+    orderRefund: { groupBy: jest.fn() },
+    product: { count: jest.fn() },
+    productVariant: { count: jest.fn(), findMany: jest.fn() },
+    orderItem: { groupBy: jest.fn() },
   };
   let service: DashboardService;
 
@@ -116,5 +122,85 @@ describe('DashboardService', () => {
         select: expect.not.objectContaining({ oldValues: true, newValues: true }),
       }),
     );
+  });
+
+  it('calculates collection from remitted payments and refunds for selected non-cancelled orders', async () => {
+    const overdueDate = new Date('2026-10-01T00:00:00.000Z');
+    prisma.order.findMany.mockResolvedValue([
+      { id: 'paid', netAmount: 100, dueDate: overdueDate },
+      { id: 'partial', netAmount: 100, dueDate: overdueDate },
+      { id: 'unpaid', netAmount: 50, dueDate: overdueDate },
+    ]);
+    prisma.orderPayment.groupBy.mockResolvedValue([
+      { orderId: 'paid', paymentMethod: 'CASH', _sum: { amount: 100 } },
+      { orderId: 'partial', paymentMethod: 'BANK_TRANSFER', _sum: { amount: 30 } },
+    ]);
+    prisma.orderRefund.groupBy.mockResolvedValue([
+      { orderId: 'paid', _sum: { amount: 20 } },
+    ]);
+    prisma.orderPayment.aggregate.mockResolvedValue({ _sum: { amount: 40 } });
+
+    const result = await service.getPaymentSummary('2026-11-01', '2026-11-30');
+
+    expect(result).toEqual({
+      totalOrderAmount: 250,
+      collected: 110,
+      outstanding: 120,
+      refunds: 20,
+      collectionProgress: 44,
+      fullyPaid: 1,
+      partiallyPaid: 1,
+      unpaid: 1,
+      overduePayments: 2,
+      codAwaitingRemittance: 40,
+      paymentMethodBreakdown: [
+        { method: 'CASH', amount: 100 },
+        { method: 'BANK_TRANSFER', amount: 30 },
+      ],
+    });
+    expect(prisma.order.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        status: { notIn: ['CANCELLED', 'RETURNED'] },
+      }),
+    }));
+    expect(prisma.orderPayment.groupBy).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        OR: [{ isCod: false }, { isRemitted: true }],
+      }),
+    }));
+  });
+
+  it('returns separately ranked product revenue and unit leaders from aggregated order-item snapshots', async () => {
+    prisma.product.count.mockResolvedValueOnce(12).mockResolvedValueOnce(9);
+    prisma.productVariant.count.mockResolvedValue(18);
+    prisma.orderItem.groupBy.mockResolvedValue([
+      {
+        variantId: 'variant-a',
+        productNameSnapshot: 'Product A',
+        variantNameSnapshot: 'Large',
+        skuSnapshot: 'A-L',
+        _sum: { quantity: 4, netPrice: 200 },
+      },
+      {
+        variantId: 'variant-b',
+        productNameSnapshot: 'Product B',
+        variantNameSnapshot: 'Small',
+        skuSnapshot: 'B-S',
+        _sum: { quantity: 10, netPrice: 100 },
+      },
+    ]);
+    prisma.productVariant.findMany.mockResolvedValue([]);
+
+    const result = await service.getProductSummary('2026-11-01', '2026-11-30');
+
+    expect(result.bestSelling.map((product) => product.name)).toEqual(['Product B', 'Product A']);
+    expect(result.topByUnits).toEqual(result.bestSelling);
+    expect(result.topByRevenue.map((product) => product.name)).toEqual(['Product A', 'Product B']);
+    expect(prisma.orderItem.groupBy).toHaveBeenCalledWith(expect.objectContaining({
+      by: ['variantId', 'productNameSnapshot', 'variantNameSnapshot', 'skuSnapshot'],
+      where: expect.objectContaining({
+        order: expect.objectContaining({ status: { notIn: ['CANCELLED', 'RETURNED'] } }),
+      }),
+    }));
   });
 });
