@@ -31,6 +31,92 @@ export const routes: Routes = [
           import('./features/dashboard/dashboard/dashboard.component').then((m) => m.DashboardComponent),
       },
       {
+        path: 'influencers',
+        canActivate: [permissionGuard],
+        data: { module: 'INFLUENCERS', action: 'VIEW_REPORTS' },
+        loadComponent: () =>
+          import('./features/influencers/influencer-overview/influencer-overview.component').then(
+            (m) => m.InfluencerOverviewComponent,
+          ),
+      },
+      {
+        path: 'influencers/list',
+        canActivate: [permissionGuard],
+        data: { module: 'INFLUENCERS', action: 'VIEW' },
+        loadComponent: () =>
+          import('./features/influencers/influencer-list/influencer-list.component').then(
+            (m) => m.InfluencerListComponent,
+          ),
+      },
+      {
+        path: 'influencers/new',
+        canActivate: [permissionGuard],
+        data: { module: 'INFLUENCERS', action: 'CREATE' },
+        loadComponent: () =>
+          import('./features/influencers/influencer-form/influencer-form.component').then(
+            (m) => m.InfluencerFormComponent,
+          ),
+      },
+      {
+        path: 'influencers/payments',
+        canActivate: [permissionGuard],
+        data: { module: 'INFLUENCERS', action: 'MANAGE_PAYMENTS' },
+        loadComponent: () =>
+          import('./features/influencers/influencer-payments/influencer-payments.component').then(
+            (m) => m.InfluencerPaymentsComponent,
+          ),
+      },
+      {
+        path: 'influencers/payments/new',
+        canActivate: [permissionGuard],
+        data: { module: 'INFLUENCERS', action: 'MANAGE_PAYMENTS' },
+        loadComponent: () =>
+          import('./features/influencers/influencer-payment-form/influencer-payment-form.component').then(
+            (m) => m.InfluencerPaymentFormComponent,
+          ),
+      },
+      {
+        path: 'influencers/payments/:paymentId/edit',
+        canActivate: [permissionGuard],
+        data: { module: 'INFLUENCERS', action: 'MANAGE_PAYMENTS' },
+        loadComponent: () =>
+          import('./features/influencers/influencer-payment-form/influencer-payment-form.component').then(
+            (m) => m.InfluencerPaymentFormComponent,
+          ),
+      },
+      {
+        path: 'influencers/payments/:paymentId',
+        canActivate: [permissionGuard],
+        data: {
+          anyPermissions: [
+            { module: 'INFLUENCERS', action: 'VIEW' },
+            { module: 'INFLUENCERS', action: 'MANAGE_PAYMENTS' },
+          ],
+        },
+        loadComponent: () =>
+          import('./features/influencers/influencer-payment-detail/influencer-payment-detail.component').then(
+            (m) => m.InfluencerPaymentDetailComponent,
+          ),
+      },
+      {
+        path: 'influencers/:id/edit',
+        canActivate: [permissionGuard],
+        data: { module: 'INFLUENCERS', action: 'EDIT' },
+        loadComponent: () =>
+          import('./features/influencers/influencer-form/influencer-form.component').then(
+            (m) => m.InfluencerFormComponent,
+          ),
+      },
+      {
+        path: 'influencers/:id',
+        canActivate: [permissionGuard],
+        data: { module: 'INFLUENCERS', action: 'VIEW' },
+        loadComponent: () =>
+          import('./features/influencers/influencer-detail/influencer-detail.component').then(
+            (m) => m.InfluencerDetailComponent,
+          ),
+      },
+      {
         path: 'expenses',
         canActivate: [permissionGuard],
         data: { module: 'EXPENSES', action: 'VIEW' },

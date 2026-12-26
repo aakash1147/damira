@@ -77,6 +77,13 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
     { module: 'EXPENSES', action: 'MANAGE_RECURRING', slug: 'EXPENSES:MANAGE_RECURRING', description: 'Create and manage recurring expense templates' },
     { module: 'EXPENSES', action: 'EXPORT', slug: 'EXPENSES:EXPORT', description: 'Export expense data and reports' },
 
+    // Influencer Management
+    { module: 'INFLUENCERS', action: 'VIEW', slug: 'INFLUENCERS:VIEW', description: 'View influencer records and payment history' },
+    { module: 'INFLUENCERS', action: 'CREATE', slug: 'INFLUENCERS:CREATE', description: 'Create influencer records' },
+    { module: 'INFLUENCERS', action: 'EDIT', slug: 'INFLUENCERS:EDIT', description: 'Edit influencer records and status' },
+    { module: 'INFLUENCERS', action: 'MANAGE_PAYMENTS', slug: 'INFLUENCERS:MANAGE_PAYMENTS', description: 'Record and edit influencer payments' },
+    { module: 'INFLUENCERS', action: 'VIEW_REPORTS', slug: 'INFLUENCERS:VIEW_REPORTS', description: 'View influencer payment and overview reports' },
+
     // Reports & Settings
     { module: 'REPORTS', action: 'VIEW', slug: 'REPORTS:VIEW', description: 'View business analytics and dashboard summaries' },
     { module: 'REPORTS', action: 'MANAGE_TARGETS', slug: 'REPORTS:MANAGE_TARGETS', description: 'Set and edit monthly business targets' },
@@ -251,6 +258,7 @@ export async function seedMasterFixtures(dbLabel = 'ACTIVE') {
     { name: 'Office Expenses', code: 'OFFICE_EXPENSES', description: 'Stationery, printing and office supplies' },
     { name: 'Professional Services', code: 'PROFESSIONAL_SERVICES', description: 'CA, legal and consultancy' },
     { name: 'Maintenance & Repairs', code: 'MAINTENANCE_REPAIRS', description: 'Equipment and office maintenance' },
+    { name: 'Influencer Expense', code: 'INFLUENCER_EXPENSE', description: 'Payments made to influencers and creators' },
     { name: 'Miscellaneous', code: 'MISCELLANEOUS', description: 'Other business expenses' },
   ];
   for (const category of expenseCategoriesData) {

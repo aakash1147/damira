@@ -1,0 +1,47 @@
+<section class="influencer-page">
+  <header class="page-heading">
+    <div><p class="eyebrow">Creator relationships</p><h1>{{ influencerId ? 'Edit Influencer' : 'Add Influencer' }}</h1><p>Save the contact details used to manage this partnership.</p></div>
+  </header>
+  <div class="notice error" *ngIf="error()">{{ error() }}</div>
+  <div class="panel state" *ngIf="loading()">Loading influencer details…</div>
+
+  <form class="panel influencer-form" [formGroup]="form" (ngSubmit)="save()" *ngIf="!loading()">
+    <div class="form-section">
+      <h2>Profile</h2>
+      <div class="form-grid">
+        <label>Influencer name *<input formControlName="name" maxlength="150" autocomplete="name"><small class="field-error" *ngIf="form.controls.name.touched && form.controls.name.invalid">Enter a name (up to 150 characters).</small></label>
+        <label>Influencer ID<input [value]="displayInfluencerId() || (influencerId ? 'Loading ID…' : 'Generated when saved')" disabled></label>
+        <label>Instagram username<input formControlName="instagramUsername" maxlength="100" placeholder="@username"></label>
+        <label>Category *<select formControlName="category"><option value="">Choose a category</option><option *ngFor="let item of categories" [value]="item.value">{{ item.label }}</option></select></label>
+        <label>Instagram profile URL<input type="url" formControlName="instagramProfileUrl" placeholder="https://instagram.com/username"></label>
+        <label>Other social profile URL<input type="url" formControlName="otherSocialProfileUrl" placeholder="https://"></label>
+        <label>Follower count<input type="number" min="0" step="1" formControlName="followerCount"></label>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Contact information</h2>
+      <div class="form-grid">
+        <label>Contact person<input formControlName="contactPerson" maxlength="150"></label>
+        <label>Mobile number<input type="tel" formControlName="mobileNumber" maxlength="30" autocomplete="tel"></label>
+        <label>Email address<input type="email" formControlName="email" maxlength="191" autocomplete="email"></label>
+        <label>Preferred contact method<select formControlName="preferredContactMethod"><option value="">Not specified</option><option *ngFor="let item of contactMethods" [value]="item.value">{{ item.label }}</option></select></label>
+        <label>City<input formControlName="city" maxlength="100"></label>
+        <label>State<input formControlName="state" maxlength="100"></label>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Notes</h2>
+      <label class="full-width">Internal notes<textarea rows="4" formControlName="notes" maxlength="10000" placeholder="Add useful context for the team"></textarea></label>
+    </div>
+
+    <div class="form-actions">
+      <a mat-button routerLink="/influencers/list">Cancel</a>
+      <button mat-flat-button color="primary" type="submit" [disabled]="saving() || form.invalid">
+        <mat-icon>{{ influencerId ? 'save' : 'person_add' }}</mat-icon>
+        {{ saving() ? 'Saving…' : (influencerId ? 'Save changes' : 'Create influencer') }}
+      </button>
+    </div>
+  </form>
+</section>

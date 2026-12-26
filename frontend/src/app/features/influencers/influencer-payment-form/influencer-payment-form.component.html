@@ -1,0 +1,36 @@
+<section class="payment-page">
+  <header class="page-heading">
+    <div><p class="eyebrow">Influencer Management</p><h1>{{ isEdit ? 'Edit payment' : 'Record payment' }}</h1><p>The payment and confirmed expense are saved together.</p></div>
+  </header>
+  <div class="notice error" *ngIf="error()">{{ error() }}</div>
+  <div class="panel state" *ngIf="loading()">Loading payment form…</div>
+
+  <form class="panel payment-form" [formGroup]="form" (ngSubmit)="save()" *ngIf="!loading()">
+    <div class="influencer-search">
+      <label>Find an influencer<input [(ngModel)]="influencerSearch" [ngModelOptions]="{standalone: true}" (keyup.enter)="searchInfluencers()" placeholder="Search active influencers by name or Instagram"></label>
+      <button mat-stroked-button type="button" (click)="searchInfluencers()"><mat-icon>search</mat-icon> Find</button>
+    </div>
+    <div class="form-grid">
+      <label>Influencer *<select formControlName="influencerId"><option value="">Choose an influencer</option><option *ngFor="let influencer of influencers()" [value]="influencer.id">{{ influencer.name }}{{ influencer.instagramUsername ? ' (@' + influencer.instagramUsername + ')' : '' }}</option></select><small class="field-error" *ngIf="form.controls.influencerId.touched && form.controls.influencerId.invalid">Choose an influencer.</small></label>
+      <label>Payment date *<input type="date" formControlName="paymentDate"><small class="field-error" *ngIf="form.controls.paymentDate.touched && form.controls.paymentDate.invalid">Choose a payment date.</small></label>
+      <label>Amount (INR) *<input type="number" min="0.01" max="1000000000000" step="0.01" formControlName="amount"><small class="field-error" *ngIf="form.controls.amount.touched && form.controls.amount.invalid">Enter an amount greater than zero.</small></label>
+      <label>Payment method *<select formControlName="paymentMethod"><option *ngFor="let item of methods" [value]="item.value">{{ item.label }}</option></select></label>
+      <label>Transaction ID / reference<input formControlName="referenceNumber" maxlength="191" placeholder="Optional"></label>
+      <label>Purpose *<select formControlName="purpose"><option value="">Choose a purpose</option><option *ngFor="let item of purposes" [value]="item.value">{{ item.label }}</option></select><small class="field-error" *ngIf="form.controls.purpose.touched && form.controls.purpose.invalid">Choose a payment purpose.</small></label>
+      <label>Campaign name<input formControlName="campaignName" maxlength="191" placeholder="Optional"></label>
+      <label class="file-field">Payment receipt / screenshot
+        <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" (change)="onReceiptChange($event)">
+        <small>JPG, PNG, WebP, or PDF · max 10 MB</small>
+        <small *ngIf="receipt()">{{ receipt()?.name }}</small>
+        <small *ngIf="isEdit && currentPayment()?.expense?.attachmentName && !receipt()">Current receipt: {{ currentPayment()?.expense?.attachmentName }}</small>
+        <small class="field-error" *ngIf="fileError()">{{ fileError() }}</small>
+      </label>
+    </div>
+    <label class="notes">Notes<textarea formControlName="notes" rows="4" maxlength="10000" placeholder="Optional payment notes"></textarea></label>
+    <p class="hint"><mat-icon>info</mat-icon> A confirmed “Influencer Expense” is generated automatically. Do not enter it again in Expense Manager.</p>
+    <div class="form-actions">
+      <a mat-button [routerLink]="isEdit && currentPayment() ? ['/influencers/payments', currentPayment()?.id] : ['/influencers/payments']">Cancel</a>
+      <button mat-flat-button color="primary" type="submit" [disabled]="saving() || form.invalid || !!fileError()"><mat-icon>{{ isEdit ? 'save' : 'payments' }}</mat-icon>{{ saving() ? 'Saving…' : (isEdit ? 'Save payment changes' : 'Record payment & expense') }}</button>
+    </div>
+  </form>
+</section>

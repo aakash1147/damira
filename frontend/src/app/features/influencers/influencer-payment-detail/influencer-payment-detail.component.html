@@ -1,0 +1,37 @@
+<section class="payment-page">
+  <div class="notice success" *ngIf="success()">{{ success() }}</div>
+  <div class="notice error" *ngIf="error()">{{ error() }}</div>
+  <div class="panel state" *ngIf="loading()">Loading payment details…</div>
+  <ng-container *ngIf="payment() as item">
+    <header class="page-heading">
+      <div><p class="eyebrow">Influencer payment · {{ item.expense.expenseNumber }}</p><h1>{{ rupees(item.amount) }}</h1><p>Recorded {{ item.paymentDate | date:'longDate' }}</p></div>
+      <div class="actions"><a mat-stroked-button routerLink="/influencers/payments" *hasPermission="['INFLUENCERS','MANAGE_PAYMENTS']">All payments</a><a mat-stroked-button [routerLink]="['/influencers/payments', item.id, 'edit']" *hasPermission="['INFLUENCERS','MANAGE_PAYMENTS']"><mat-icon>edit</mat-icon> Edit payment</a></div>
+    </header>
+
+    <div class="payment-grid">
+      <section class="panel">
+        <h2>Payment details</h2>
+        <dl>
+          <div><dt>Influencer</dt><dd><a [routerLink]="['/influencers', item.influencer.id]">{{ item.influencer.name }}</a><small>{{ item.influencer.instagramUsername ? '@' + item.influencer.instagramUsername : item.influencer.influencerId }}</small></dd></div>
+          <div><dt>Payment date</dt><dd>{{ item.paymentDate | date:'mediumDate' }}</dd></div>
+          <div><dt>Amount</dt><dd>{{ rupees(item.amount) }}</dd></div>
+          <div><dt>Payment method</dt><dd>{{ methodLabel(item.paymentMethod) }}</dd></div>
+          <div><dt>Transaction / reference</dt><dd>{{ item.referenceNumber || '—' }}</dd></div>
+          <div><dt>Purpose</dt><dd>{{ purposeLabel(item.purpose) }}</dd></div>
+          <div><dt>Campaign</dt><dd>{{ item.campaignName || '—' }}</dd></div>
+          <div><dt>Notes</dt><dd>{{ item.notes || '—' }}</dd></div>
+          <div><dt>Receipt</dt><dd><span *ngIf="!item.expense.attachmentPath">Not attached</span><ng-container *ngIf="item.expense.attachmentPath"><button mat-button type="button" (click)="viewReceipt(item)" *hasPermission="['EXPENSES','VIEW']">Open receipt</button></ng-container></dd></div>
+        </dl>
+      </section>
+
+      <section class="panel expense-card">
+        <h2>Linked expense</h2>
+        <p class="expense-number">{{ item.expense.expenseNumber }}</p>
+        <span class="confirmed">{{ item.expense.isConfirmed ? 'Confirmed expense' : 'Pending expense' }}</span>
+        <p>{{ item.expense.title }}</p>
+        <p class="muted">Category: {{ item.expense.category.name }}</p>
+        <a mat-flat-button color="primary" routerLink="/expenses" [queryParams]="{search: item.expense.expenseNumber}" *hasPermission="['EXPENSES','VIEW']">Open in Expense Manager <mat-icon>open_in_new</mat-icon></a>
+      </section>
+    </div>
+  </ng-container>
+</section>

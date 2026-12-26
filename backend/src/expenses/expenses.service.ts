@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -17,6 +18,19 @@ import {
   UpdateExpenseDto,
   UpdateRecurringExpenseDto,
 } from './dto/expense.dto';
+
+export interface InfluencerExpenseInput {
+  influencerName: string;
+  amount: number;
+  paymentDate: Date;
+  paymentMethod: PaymentMethod;
+  purpose: string;
+  campaignName?: string | null;
+  referenceNumber?: string | null;
+  notes?: string | null;
+  userId: string;
+  file?: Express.Multer.File;
+}
 
 @Injectable()
 export class ExpensesService {
@@ -116,7 +130,12 @@ export class ExpensesService {
 
   private buildWhere(query: ExpenseQueryDto) {
     const where: any = { deletedAt: null };
-    if (query.search) where.title = { contains: query.search };
+    if (query.search) {
+      where.OR = [
+        { title: { contains: query.search } },
+        { expenseNumber: { contains: query.search } },
+      ];
+    }
     if (query.categoryId) where.categoryId = query.categoryId;
     if (query.paymentMethod) where.paymentMethod = query.paymentMethod;
     if (query.year) {
@@ -149,6 +168,7 @@ export class ExpensesService {
           category: true,
           createdBy: { select: { id: true, username: true, employee: { select: { firstName: true, lastName: true } } } },
           recurringExpense: { select: { id: true, title: true } },
+          influencerPayment: { select: { id: true, influencer: { select: { id: true, name: true } } } },
         },
       }),
       this.prisma.expense.count({ where }),
@@ -164,6 +184,7 @@ export class ExpensesService {
         createdBy: { select: { id: true, username: true, employee: { select: { firstName: true, lastName: true } } } },
         confirmedBy: { select: { id: true, username: true } },
         recurringExpense: true,
+        influencerPayment: { select: { id: true, influencer: { select: { id: true, name: true } } } },
       },
     });
     if (!expense) throw new NotFoundException('Expense not found.');
@@ -198,6 +219,7 @@ export class ExpensesService {
 
   async update(id: string, dto: UpdateExpenseDto, userId: string, file?: Express.Multer.File) {
     const oldExpense = await this.findById(id);
+    await this.assertNotInfluencerPayment(id);
     const category = await this.prisma.expenseCategory.findFirst({ where: { id: dto.categoryId, isActive: true } });
     if (!category) throw new BadRequestException('The selected expense category is inactive or does not exist.');
     const expense = await this.prisma.expense.update({
@@ -223,6 +245,7 @@ export class ExpensesService {
 
   async confirm(id: string, dto: ConfirmExpenseDto, userId: string) {
     const oldExpense = await this.findById(id);
+    await this.assertNotInfluencerPayment(id);
     const expense = await this.prisma.expense.update({
       where: { id },
       data: {
@@ -239,9 +262,104 @@ export class ExpensesService {
 
   async remove(id: string, userId: string) {
     const oldExpense = await this.findById(id);
+    await this.assertNotInfluencerPayment(id);
     const expense = await this.prisma.expense.update({ where: { id }, data: { deletedAt: new Date() } });
     await this.audit.log({ userId, action: 'DELETE', module: 'EXPENSES', recordId: id, oldValues: oldExpense, newValues: expense });
     return { success: true, id };
+  }
+
+  async createInfluencerExpense(tx: Prisma.TransactionClient, input: InfluencerExpenseInput) {
+    const category = await this.getInfluencerExpenseCategory(tx);
+    return tx.expense.create({
+      data: {
+        expenseNumber: this.expenseNumber(),
+        title: this.influencerExpenseTitle(input),
+        categoryId: category.id,
+        amount: input.amount,
+        expenseDate: input.paymentDate,
+        paymentMethod: input.paymentMethod,
+        notes: this.influencerExpenseNotes(input),
+        isConfirmed: true,
+        confirmedAt: new Date(),
+        confirmedById: input.userId,
+        createdById: input.userId,
+        attachmentPath: input.file ? `uploads/expenses/${input.file.filename}` : null,
+        attachmentName: input.file?.originalname || null,
+        attachmentMimeType: input.file?.mimetype || null,
+        attachmentSize: input.file?.size || null,
+      },
+    });
+  }
+
+  async updateInfluencerExpense(
+    tx: Prisma.TransactionClient,
+    expenseId: string,
+    input: InfluencerExpenseInput,
+  ) {
+    const category = await this.getInfluencerExpenseCategory(tx);
+    return tx.expense.update({
+      where: { id: expenseId },
+      data: {
+        title: this.influencerExpenseTitle(input),
+        categoryId: category.id,
+        amount: input.amount,
+        expenseDate: input.paymentDate,
+        paymentMethod: input.paymentMethod,
+        notes: this.influencerExpenseNotes(input),
+        ...(input.file ? {
+          attachmentPath: `uploads/expenses/${input.file.filename}`,
+          attachmentName: input.file.originalname,
+          attachmentMimeType: input.file.mimetype,
+          attachmentSize: input.file.size,
+        } : {}),
+      },
+    });
+  }
+
+  private async getInfluencerExpenseCategory(tx: Prisma.TransactionClient) {
+    const category = await tx.expenseCategory.findFirst({
+      where: { OR: [{ code: 'INFLUENCER_EXPENSE' }, { name: 'Influencer Expense' }] },
+    });
+    if (category) {
+      if (category.name !== 'Influencer Expense' || category.code !== 'INFLUENCER_EXPENSE') {
+        throw new ConflictException('The Influencer Expense category conflicts with an existing expense category.');
+      }
+      if (!category.isActive) {
+        return tx.expenseCategory.update({ where: { id: category.id }, data: { isActive: true } });
+      }
+      return category;
+    }
+    return tx.expenseCategory.create({
+      data: {
+        name: 'Influencer Expense',
+        code: 'INFLUENCER_EXPENSE',
+        description: 'Payments made to influencers and creators',
+      },
+    });
+  }
+
+  private influencerExpenseTitle(input: InfluencerExpenseInput): string {
+    return `Influencer payment - ${input.influencerName} (${input.purpose.replace(/_/g, ' ').toLowerCase()})`.slice(0, 200);
+  }
+
+  private influencerExpenseNotes(input: InfluencerExpenseInput): string {
+    return [
+      `Influencer: ${input.influencerName}`,
+      `Purpose: ${input.purpose.replace(/_/g, ' ')}`,
+      input.campaignName ? `Campaign: ${input.campaignName}` : null,
+      input.referenceNumber ? `Payment reference: ${input.referenceNumber}` : null,
+      input.notes || null,
+    ].filter((line): line is string => Boolean(line)).join('\n');
+  }
+
+  private async assertNotInfluencerPayment(expenseId: string): Promise<void> {
+    const payment = await this.prisma.influencerPayment.findUnique({
+      where: { expenseId },
+      select: { id: true },
+    });
+    if (payment) {
+      throw new BadRequestException('This expense is linked to an influencer payment. Update it from Influencer Management to keep both records consistent.');
+    }
   }
 
   async createRecurring(dto: CreateRecurringExpenseDto, userId: string) {

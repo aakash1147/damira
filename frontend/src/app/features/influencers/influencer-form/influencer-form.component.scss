@@ -1,0 +1,15 @@
+.influencer-page { display: flex; flex-direction: column; gap: 16px; }
+.page-heading h1 { margin: 2px 0 5px; color: #17233b; font-size: 1.7rem; }
+.page-heading p { margin: 0; color: #748096; }
+.page-heading .eyebrow { margin-bottom: 6px; color: #5b21b6; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .09em; }
+.panel { border: 1px solid #e5e9f1; border-radius: 13px; padding: 20px; background: white; box-shadow: 0 3px 10px rgba(24, 39, 78, .04); }
+.form-section + .form-section { margin-top: 22px; padding-top: 18px; border-top: 1px solid #edf0f5; }
+.form-section h2 { margin: 0 0 14px; color: #293650; font-size: 1rem; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.form-grid label,.full-width { display: flex; flex-direction: column; gap: 6px; color: #59667d; font-size: .78rem; font-weight: 700; }
+.form-grid input,.form-grid select,.full-width textarea { width: 100%; min-height: 42px; border: 1px solid #dce2ec; border-radius: 8px; padding: 9px 10px; color: #26334d; background: white; font: inherit; font-weight: 400; }
+.full-width textarea { resize: vertical; }
+.field-error,.notice.error { color: #b91c1c; font-size: .75rem; }
+.form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.state { color: #778297; }
+@media (max-width: 650px) { .form-grid { grid-template-columns: 1fr; } .panel { padding: 15px; } }

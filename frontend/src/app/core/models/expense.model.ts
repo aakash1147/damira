@@ -23,6 +23,10 @@ export interface Expense {
   category?: ExpenseCategory;
   createdBy?: { username: string; employee?: { firstName: string; lastName: string } };
   recurringExpense?: { id: string; title: string };
+  influencerPayment?: {
+    id: string;
+    influencer: { id: string; name: string };
+  };
 }
 
 export interface RecurringExpense {

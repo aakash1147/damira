@@ -2,21 +2,23 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { HasPermissionDirective } from '../../../core/directives/has-permission.directive';
 import { ExpensesService } from '../../../core/services/expenses.service';
 import { Expense, ExpenseCategory, ExpenseSummary, RecurringExpense } from '../../../core/models/expense.model';
 
 @Component({
   selector: 'app-expenses-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatButtonModule, MatIconModule],
+  imports: [CommonModule, FormsModule, RouterModule, MatButtonModule, MatIconModule, HasPermissionDirective],
   templateUrl: './expenses-page.component.html',
   styleUrl: './expenses-page.component.scss',
 })
 export class ExpensesPageComponent implements OnInit {
   private readonly service = inject(ExpensesService);
+  private readonly route = inject(ActivatedRoute);
 
   tab = signal('overview');
   loading = signal(false);
@@ -51,8 +53,15 @@ export class ExpensesPageComponent implements OnInit {
   frequencies = ['DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY'];
 
   ngOnInit(): void {
-    this.loadOverview();
     this.loadCategories();
+    const linkedExpense = this.route.snapshot.queryParamMap.get('search');
+    if (linkedExpense) {
+      this.search = linkedExpense;
+      this.tab.set('expenses');
+      this.loadExpenses();
+    } else {
+      this.loadOverview();
+    }
   }
 
   setTab(tab: string): void {

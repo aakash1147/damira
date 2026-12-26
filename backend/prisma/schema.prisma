@@ -1043,6 +1043,38 @@ enum RecurringExpenseFrequency {
   YEARLY
 }
 
+enum InfluencerCategory {
+  FOOD_BLOGGER
+  FOOD_INFLUENCER
+  LIFESTYLE_INFLUENCER
+  RECIPE_CREATOR
+  MICRO_INFLUENCER
+  OTHER
+}
+
+enum InfluencerStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum InfluencerContactMethod {
+  PHONE
+  EMAIL
+  INSTAGRAM
+  WHATSAPP
+  OTHER
+}
+
+enum InfluencerPaymentPurpose {
+  PAID_PROMOTION
+  INSTAGRAM_REEL
+  INSTAGRAM_STORY
+  PRODUCT_REVIEW
+  CONTENT_CREATION
+  COLLABORATION
+  OTHER
+}
+
 model ExpenseCategory {
   id          String   @id @default(uuid())
   name        String   @unique
@@ -1085,6 +1117,7 @@ model Expense {
   recurringExpense RecurringExpense? @relation(fields: [recurringExpenseId], references: [id], onDelete: SetNull)
   createdBy        User              @relation("ExpenseCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   confirmedBy      User?             @relation("ExpenseConfirmedBy", fields: [confirmedById], references: [id], onDelete: SetNull)
+  influencerPayment InfluencerPayment?
 
   @@index([categoryId])
   @@index([expenseDate])
@@ -1093,6 +1126,60 @@ model Expense {
   @@index([createdById])
   @@index([deletedAt])
   @@map("expenses")
+}
+
+model Influencer {
+  id                       String                   @id @default(uuid())
+  influencerId             String                   @unique @map("influencer_id")
+  name                     String
+  instagramUsername        String?                  @unique @map("instagram_username")
+  instagramProfileUrl      String?                  @map("instagram_profile_url") @db.VarChar(500)
+  otherSocialProfileUrl    String?                  @map("other_social_profile_url") @db.VarChar(500)
+  contactPerson            String?                  @map("contact_person")
+  mobileNumber             String?                  @map("mobile_number")
+  email                    String?
+  city                     String?
+  state                    String?
+  category                 InfluencerCategory
+  followerCount            Int                      @default(0) @map("follower_count")
+  preferredContactMethod   InfluencerContactMethod? @map("preferred_contact_method")
+  notes                    String?                  @db.Text
+  status                   InfluencerStatus         @default(ACTIVE)
+  deletedAt                DateTime?                @map("deleted_at")
+  createdAt                DateTime                 @default(now()) @map("created_at")
+  updatedAt                DateTime                 @updatedAt @map("updated_at")
+
+  payments InfluencerPayment[]
+
+  @@index([category])
+  @@index([status])
+  @@index([city])
+  @@index([state])
+  @@index([deletedAt])
+  @@map("influencers")
+}
+
+model InfluencerPayment {
+  id               String                    @id @default(uuid())
+  influencerId     String                    @map("influencer_id")
+  expenseId        String                    @unique @map("expense_id")
+  idempotencyKey   String                    @unique @map("idempotency_key")
+  paymentDate      DateTime                  @map("payment_date")
+  amount           Decimal                   @db.Decimal(18, 2)
+  paymentMethod    PaymentMethod             @map("payment_method")
+  referenceNumber  String?                   @map("reference_number")
+  purpose          InfluencerPaymentPurpose
+  campaignName     String?                   @map("campaign_name")
+  notes            String?                   @db.Text
+  createdAt        DateTime                  @default(now()) @map("created_at")
+  updatedAt        DateTime                  @updatedAt @map("updated_at")
+
+  influencer Influencer @relation(fields: [influencerId], references: [id], onDelete: Restrict)
+  expense    Expense    @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+
+  @@index([influencerId, paymentDate])
+  @@index([paymentDate])
+  @@map("influencer_payments")
 }
 
 model RecurringExpense {

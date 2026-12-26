@@ -377,7 +377,6 @@ CREATE TABLE `products` (
     `category_id` VARCHAR(191) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
     `sku` VARCHAR(191) NOT NULL,
-    `slug` VARCHAR(191) NULL,
     `product_code` VARCHAR(191) NULL,
     `short_description` VARCHAR(191) NULL,
     `brand` VARCHAR(191) NULL,
@@ -392,9 +391,6 @@ CREATE TABLE `products` (
     `country_of_origin` VARCHAR(191) NULL,
     `manufacturer` VARCHAR(191) NULL,
     `fssai_license_ref` VARCHAR(191) NULL,
-    `packer_name` VARCHAR(191) NULL,
-    `packer_address` VARCHAR(191) NULL,
-    `best_before_information` VARCHAR(191) NULL,
     `allergen_information` VARCHAR(191) NULL,
     `nutritional_information` VARCHAR(191) NULL,
     `dietary_information` VARCHAR(191) NULL,
@@ -402,17 +398,14 @@ CREATE TABLE `products` (
     `base_price` DOUBLE NOT NULL DEFAULT 0,
     `cost_price` DOUBLE NOT NULL DEFAULT 0,
     `is_active` BOOLEAN NOT NULL DEFAULT true,
-    `is_archived` BOOLEAN NOT NULL DEFAULT false,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updated_at` DATETIME(3) NOT NULL,
 
     UNIQUE INDEX `products_sku_key`(`sku`),
-    UNIQUE INDEX `products_slug_key`(`slug`),
     UNIQUE INDEX `products_product_code_key`(`product_code`),
     INDEX `products_category_id_idx`(`category_id`),
     INDEX `products_brand_idx`(`brand`),
     INDEX `products_is_active_idx`(`is_active`),
-    INDEX `products_is_archived_idx`(`is_archived`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -423,22 +416,13 @@ CREATE TABLE `product_variants` (
     `name` VARCHAR(191) NOT NULL,
     `sku` VARCHAR(191) NOT NULL,
     `barcode` VARCHAR(191) NULL,
-    `net_quantity` DOUBLE NULL,
-    `quantity_unit` VARCHAR(191) NOT NULL DEFAULT 'g',
     `weight_grams` INTEGER NULL,
     `weight_unit` VARCHAR(191) NOT NULL DEFAULT 'g',
     `tax_rate` DOUBLE NULL,
-    `tax_inclusive` BOOLEAN NOT NULL DEFAULT false,
     `mrp` DOUBLE NOT NULL DEFAULT 0,
     `selling_price` DOUBLE NOT NULL DEFAULT 0,
-    `wholesale_price` DOUBLE NOT NULL DEFAULT 0,
-    `minimum_bulk_quantity` INTEGER NOT NULL DEFAULT 1,
     `cost_price` DOUBLE NOT NULL DEFAULT 0,
-    `manufacturing_cost` DOUBLE NOT NULL DEFAULT 0,
     `packaging_cost` DOUBLE NOT NULL DEFAULT 0,
-    `label_cost` DOUBLE NOT NULL DEFAULT 0,
-    `other_costs` DOUBLE NOT NULL DEFAULT 0,
-    `discount` DOUBLE NOT NULL DEFAULT 0,
     `is_active` BOOLEAN NOT NULL DEFAULT true,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updated_at` DATETIME(3) NOT NULL,
@@ -475,27 +459,6 @@ CREATE TABLE `product_variant_attribute_values` (
 
     INDEX `product_variant_attribute_values_attribute_id_idx`(`attribute_id`),
     UNIQUE INDEX `product_variant_attribute_values_variant_id_attribute_id_key`(`variant_id`, `attribute_id`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `product_channel_listings` (
-    `id` VARCHAR(191) NOT NULL,
-    `product_id` VARCHAR(191) NOT NULL,
-    `variant_id` VARCHAR(191) NOT NULL,
-    `channel` VARCHAR(191) NOT NULL,
-    `external_product_id` VARCHAR(191) NULL,
-    `external_sku` VARCHAR(191) NULL,
-    `selling_price` DOUBLE NULL,
-    `listing_status` VARCHAR(191) NOT NULL DEFAULT 'MANUAL',
-    `channel_title` VARCHAR(191) NULL,
-    `channel_description` VARCHAR(191) NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-
-    INDEX `product_channel_listings_product_id_idx`(`product_id`),
-    INDEX `product_channel_listings_channel_idx`(`channel`),
-    UNIQUE INDEX `product_channel_listings_variant_id_channel_key`(`variant_id`, `channel`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -565,20 +528,12 @@ CREATE TABLE `orders` (
     `delivery_address_id` VARCHAR(191) NULL,
     `billing_address_id` VARCHAR(191) NULL,
     `channel_id` VARCHAR(191) NOT NULL,
-    `sales_employee_id` VARCHAR(191) NULL,
-    `order_type` ENUM('RETAIL', 'WHOLESALE', 'WHOLESALE_BULK', 'BULK', 'CORPORATE', 'SAMPLE', 'REPLACEMENT', 'MARKETPLACE', 'WEBSITE', 'MANUAL') NOT NULL DEFAULT 'RETAIL',
-    `status` ENUM('DRAFT', 'NEW', 'PENDING_CONFIRMATION', 'CONFIRMED', 'PROCESSING', 'PACKED', 'DISPATCHED', 'SHIPPED', 'PARTIALLY_DELIVERED', 'DELIVERED', 'CANCELLED', 'RETURN_REQUESTED', 'PARTIALLY_RETURNED', 'RETURNED', 'PARTIALLY_REFUNDED', 'REFUNDED') NOT NULL DEFAULT 'CONFIRMED',
+    `order_type` ENUM('RETAIL', 'WHOLESALE_BULK', 'MARKETPLACE', 'WEBSITE', 'MANUAL') NOT NULL DEFAULT 'RETAIL',
+    `status` ENUM('DRAFT', 'NEW', 'CONFIRMED', 'PROCESSING', 'PACKED', 'SHIPPED', 'PARTIALLY_DELIVERED', 'DELIVERED', 'CANCELLED', 'RETURN_REQUESTED', 'RETURNED', 'PARTIALLY_REFUNDED', 'REFUNDED') NOT NULL DEFAULT 'CONFIRMED',
     `payment_status` ENUM('UNPAID', 'PARTIALLY_PAID', 'PAID', 'PARTIALLY_REFUNDED', 'REFUNDED') NOT NULL DEFAULT 'UNPAID',
     `payment_method` ENUM('CASH', 'UPI', 'BANK_TRANSFER', 'CARD', 'COD', 'PAYMENT_GATEWAY', 'CREDIT', 'OTHER') NOT NULL DEFAULT 'COD',
     `order_date` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `due_date` DATETIME(3) NULL,
-    `billing_address_snapshot` JSON NULL,
-    `shipping_address_snapshot` JSON NULL,
-    `shipping_country_id` VARCHAR(191) NULL,
-    `shipping_state_id` VARCHAR(191) NULL,
-    `shipping_city_id` VARCHAR(191) NULL,
-    `shipping_postal_code` VARCHAR(191) NULL,
-    `import_batch_id` VARCHAR(191) NULL,
     `gross_amount` DOUBLE NOT NULL DEFAULT 0,
     `discount_amount` DOUBLE NOT NULL DEFAULT 0,
     `tax_amount` DOUBLE NOT NULL DEFAULT 0,
@@ -586,7 +541,6 @@ CREATE TABLE `orders` (
     `packaging_cost` DOUBLE NOT NULL DEFAULT 0,
     `allocated_cost` DOUBLE NOT NULL DEFAULT 0,
     `product_cost` DOUBLE NOT NULL DEFAULT 0,
-    `has_reliable_cost` BOOLEAN NOT NULL DEFAULT false,
     `marketplace_fee` DOUBLE NOT NULL DEFAULT 0,
     `gateway_fee` DOUBLE NOT NULL DEFAULT 0,
     `refund_amount` DOUBLE NOT NULL DEFAULT 0,
@@ -613,16 +567,11 @@ CREATE TABLE `orders` (
     INDEX `orders_customer_id_idx`(`customer_id`),
     INDEX `orders_delivery_address_id_idx`(`delivery_address_id`),
     INDEX `orders_channel_id_idx`(`channel_id`),
-    INDEX `orders_sales_employee_id_idx`(`sales_employee_id`),
-    INDEX `orders_shipping_state_id_idx`(`shipping_state_id`),
-    INDEX `orders_shipping_city_id_idx`(`shipping_city_id`),
-    INDEX `orders_shipping_postal_code_idx`(`shipping_postal_code`),
     INDEX `orders_status_idx`(`status`),
     INDEX `orders_payment_status_idx`(`payment_status`),
     INDEX `orders_order_type_idx`(`order_type`),
     INDEX `orders_order_date_idx`(`order_date`),
     INDEX `orders_external_order_id_idx`(`external_order_id`),
-    INDEX `orders_channel_id_external_order_id_idx`(`channel_id`, `external_order_id`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -630,11 +579,7 @@ CREATE TABLE `orders` (
 CREATE TABLE `order_items` (
     `id` VARCHAR(191) NOT NULL,
     `order_id` VARCHAR(191) NOT NULL,
-    `product_id` VARCHAR(191) NULL,
     `variant_id` VARCHAR(191) NOT NULL,
-    `product_name_snapshot` VARCHAR(191) NULL,
-    `sku_snapshot` VARCHAR(191) NULL,
-    `variant_name_snapshot` VARCHAR(191) NULL,
     `quantity` INTEGER NOT NULL DEFAULT 1,
     `unit_price` DOUBLE NOT NULL DEFAULT 0,
     `unit_cost` DOUBLE NOT NULL DEFAULT 0,
@@ -648,7 +593,6 @@ CREATE TABLE `order_items` (
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
 
     INDEX `order_items_order_id_idx`(`order_id`),
-    INDEX `order_items_product_id_idx`(`product_id`),
     INDEX `order_items_variant_id_idx`(`variant_id`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -678,8 +622,8 @@ CREATE TABLE `order_payments` (
 CREATE TABLE `order_status_history` (
     `id` VARCHAR(191) NOT NULL,
     `order_id` VARCHAR(191) NOT NULL,
-    `from_status` ENUM('DRAFT', 'NEW', 'PENDING_CONFIRMATION', 'CONFIRMED', 'PROCESSING', 'PACKED', 'DISPATCHED', 'SHIPPED', 'PARTIALLY_DELIVERED', 'DELIVERED', 'CANCELLED', 'RETURN_REQUESTED', 'PARTIALLY_RETURNED', 'RETURNED', 'PARTIALLY_REFUNDED', 'REFUNDED') NULL,
-    `to_status` ENUM('DRAFT', 'NEW', 'PENDING_CONFIRMATION', 'CONFIRMED', 'PROCESSING', 'PACKED', 'DISPATCHED', 'SHIPPED', 'PARTIALLY_DELIVERED', 'DELIVERED', 'CANCELLED', 'RETURN_REQUESTED', 'PARTIALLY_RETURNED', 'RETURNED', 'PARTIALLY_REFUNDED', 'REFUNDED') NOT NULL,
+    `from_status` ENUM('DRAFT', 'NEW', 'CONFIRMED', 'PROCESSING', 'PACKED', 'SHIPPED', 'PARTIALLY_DELIVERED', 'DELIVERED', 'CANCELLED', 'RETURN_REQUESTED', 'RETURNED', 'PARTIALLY_REFUNDED', 'REFUNDED') NULL,
+    `to_status` ENUM('DRAFT', 'NEW', 'CONFIRMED', 'PROCESSING', 'PACKED', 'SHIPPED', 'PARTIALLY_DELIVERED', 'DELIVERED', 'CANCELLED', 'RETURN_REQUESTED', 'RETURNED', 'PARTIALLY_REFUNDED', 'REFUNDED') NOT NULL,
     `reason` VARCHAR(191) NULL,
     `notes` VARCHAR(191) NULL,
     `changed_by_id` VARCHAR(191) NULL,
@@ -690,13 +634,32 @@ CREATE TABLE `order_status_history` (
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- CreateTable
+CREATE TABLE `inventory_reservations` (
+    `id` VARCHAR(191) NOT NULL,
+    `order_id` VARCHAR(191) NOT NULL,
+    `variant_id` VARCHAR(191) NOT NULL,
+    `quantity` INTEGER NOT NULL,
+    `status` ENUM('RESERVED', 'FULFILLED', 'RELEASED', 'CANCELLED') NOT NULL DEFAULT 'RESERVED',
+    `reserved_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    `fulfilled_at` DATETIME(3) NULL,
+    `released_at` DATETIME(3) NULL,
+    `notes` VARCHAR(191) NULL,
+
+    INDEX `inventory_reservations_order_id_idx`(`order_id`),
+    INDEX `inventory_reservations_variant_id_idx`(`variant_id`),
+    INDEX `inventory_reservations_status_idx`(`status`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+-- CreateTable
 CREATE TABLE `order_returns` (
     `id` VARCHAR(191) NOT NULL,
     `order_id` VARCHAR(191) NOT NULL,
     `return_number` VARCHAR(191) NOT NULL,
     `reason` VARCHAR(191) NOT NULL,
-    `status` VARCHAR(191) NOT NULL DEFAULT 'RECORDED',
+    `status` VARCHAR(191) NOT NULL DEFAULT 'PENDING',
     `refund_amount` DOUBLE NOT NULL DEFAULT 0,
+    `restock_approved` BOOLEAN NOT NULL DEFAULT false,
     `notes` VARCHAR(191) NULL,
     `processed_by_id` VARCHAR(191) NULL,
     `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -704,191 +667,6 @@ CREATE TABLE `order_returns` (
 
     UNIQUE INDEX `order_returns_return_number_key`(`return_number`),
     INDEX `order_returns_order_id_idx`(`order_id`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `order_refunds` (
-    `id` VARCHAR(191) NOT NULL,
-    `refund_number` VARCHAR(191) NOT NULL,
-    `order_id` VARCHAR(191) NOT NULL,
-    `amount` DOUBLE NOT NULL,
-    `refund_method` ENUM('CASH', 'UPI', 'BANK_TRANSFER', 'CARD', 'COD', 'PAYMENT_GATEWAY', 'CREDIT', 'OTHER') NOT NULL DEFAULT 'BANK_TRANSFER',
-    `refund_ref` VARCHAR(191) NULL,
-    `reason` VARCHAR(191) NOT NULL,
-    `notes` VARCHAR(191) NULL,
-    `refunded_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `recorded_by_id` VARCHAR(191) NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-
-    UNIQUE INDEX `order_refunds_refund_number_key`(`refund_number`),
-    INDEX `order_refunds_order_id_idx`(`order_id`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `order_invoices` (
-    `id` VARCHAR(191) NOT NULL,
-    `invoice_number` VARCHAR(191) NOT NULL,
-    `order_id` VARCHAR(191) NOT NULL,
-    `invoice_date` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `customer_name_snapshot` VARCHAR(191) NOT NULL,
-    `customer_email_snapshot` VARCHAR(191) NULL,
-    `customer_mobile_snapshot` VARCHAR(191) NULL,
-    `billing_address_snapshot` JSON NULL,
-    `shipping_address_snapshot` JSON NULL,
-    `items_snapshot` JSON NOT NULL,
-    `subtotal` DOUBLE NOT NULL DEFAULT 0,
-    `discount_amount` DOUBLE NOT NULL DEFAULT 0,
-    `tax_amount` DOUBLE NOT NULL DEFAULT 0,
-    `shipping_cost` DOUBLE NOT NULL DEFAULT 0,
-    `grand_total` DOUBLE NOT NULL DEFAULT 0,
-    `notes` VARCHAR(191) NULL,
-    `generated_by_id` VARCHAR(191) NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-
-    UNIQUE INDEX `order_invoices_invoice_number_key`(`invoice_number`),
-    UNIQUE INDEX `order_invoices_order_id_key`(`order_id`),
-    INDEX `order_invoices_invoice_date_idx`(`invoice_date`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `order_imports` (
-    `id` VARCHAR(191) NOT NULL,
-    `file_name` VARCHAR(191) NOT NULL,
-    `file_size` INTEGER NOT NULL,
-    `file_format` VARCHAR(191) NOT NULL,
-    `status` ENUM('PENDING', 'PROCESSING', 'COMPLETED', 'PARTIALLY_FAILED', 'FAILED') NOT NULL DEFAULT 'PENDING',
-    `total_records` INTEGER NOT NULL DEFAULT 0,
-    `success_records` INTEGER NOT NULL DEFAULT 0,
-    `failed_records` INTEGER NOT NULL DEFAULT 0,
-    `error_report_url` VARCHAR(191) NULL,
-    `uploaded_by_id` VARCHAR(191) NOT NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `completed_at` DATETIME(3) NULL,
-
-    INDEX `order_imports_uploaded_by_id_idx`(`uploaded_by_id`),
-    INDEX `order_imports_status_idx`(`status`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `order_import_errors` (
-    `id` VARCHAR(191) NOT NULL,
-    `import_id` VARCHAR(191) NOT NULL,
-    `row_number` INTEGER NOT NULL,
-    `raw_row_data` JSON NOT NULL,
-    `error_code` VARCHAR(191) NOT NULL,
-    `error_reason` VARCHAR(191) NOT NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-
-    INDEX `order_import_errors_import_id_idx`(`import_id`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `expense_categories` (
-    `id` VARCHAR(191) NOT NULL,
-    `name` VARCHAR(191) NOT NULL,
-    `code` VARCHAR(191) NOT NULL,
-    `description` VARCHAR(191) NULL,
-    `is_active` BOOLEAN NOT NULL DEFAULT true,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-
-    UNIQUE INDEX `expense_categories_name_key`(`name`),
-    UNIQUE INDEX `expense_categories_code_key`(`code`),
-    INDEX `expense_categories_is_active_idx`(`is_active`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `expenses` (
-    `id` VARCHAR(191) NOT NULL,
-    `expense_number` VARCHAR(191) NOT NULL,
-    `title` VARCHAR(191) NOT NULL,
-    `category_id` VARCHAR(191) NOT NULL,
-    `amount` DECIMAL(18, 2) NOT NULL,
-    `expense_date` DATETIME(3) NOT NULL,
-    `payment_method` ENUM('CASH', 'UPI', 'BANK_TRANSFER', 'CARD', 'COD', 'PAYMENT_GATEWAY', 'CREDIT', 'OTHER') NOT NULL,
-    `notes` VARCHAR(191) NULL,
-    `attachment_path` VARCHAR(191) NULL,
-    `attachment_name` VARCHAR(191) NULL,
-    `attachment_mime_type` VARCHAR(191) NULL,
-    `attachment_size` INTEGER NULL,
-    `recurring_expense_id` VARCHAR(191) NULL,
-    `is_confirmed` BOOLEAN NOT NULL DEFAULT true,
-    `confirmed_at` DATETIME(3) NULL,
-    `confirmed_by_id` VARCHAR(191) NULL,
-    `created_by_id` VARCHAR(191) NOT NULL,
-    `deleted_at` DATETIME(3) NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-
-    UNIQUE INDEX `expenses_expense_number_key`(`expense_number`),
-    INDEX `expenses_category_id_idx`(`category_id`),
-    INDEX `expenses_expense_date_idx`(`expense_date`),
-    INDEX `expenses_payment_method_idx`(`payment_method`),
-    INDEX `expenses_recurring_expense_id_idx`(`recurring_expense_id`),
-    INDEX `expenses_created_by_id_idx`(`created_by_id`),
-    INDEX `expenses_deleted_at_idx`(`deleted_at`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `recurring_expenses` (
-    `id` VARCHAR(191) NOT NULL,
-    `title` VARCHAR(191) NOT NULL,
-    `category_id` VARCHAR(191) NOT NULL,
-    `amount` DECIMAL(18, 2) NOT NULL,
-    `payment_method` ENUM('CASH', 'UPI', 'BANK_TRANSFER', 'CARD', 'COD', 'PAYMENT_GATEWAY', 'CREDIT', 'OTHER') NOT NULL,
-    `frequency` ENUM('DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'YEARLY') NOT NULL,
-    `start_date` DATETIME(3) NOT NULL,
-    `next_due_date` DATETIME(3) NOT NULL,
-    `end_date` DATETIME(3) NULL,
-    `notes` VARCHAR(191) NULL,
-    `is_active` BOOLEAN NOT NULL DEFAULT true,
-    `created_by_id` VARCHAR(191) NOT NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-
-    INDEX `recurring_expenses_category_id_idx`(`category_id`),
-    INDEX `recurring_expenses_next_due_date_idx`(`next_due_date`),
-    INDEX `recurring_expenses_is_active_idx`(`is_active`),
-    INDEX `recurring_expenses_created_by_id_idx`(`created_by_id`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `business_targets` (
-    `id` VARCHAR(191) NOT NULL,
-    `year` INTEGER NOT NULL,
-    `month` INTEGER NOT NULL,
-    `revenue_target` DECIMAL(18, 2) NOT NULL DEFAULT 0,
-    `orders_target` INTEGER NOT NULL DEFAULT 0,
-    `new_customers_target` INTEGER NOT NULL DEFAULT 0,
-    `created_by_id` VARCHAR(191) NOT NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-
-    INDEX `business_targets_created_by_id_idx`(`created_by_id`),
-    UNIQUE INDEX `business_targets_year_month_key`(`year`, `month`),
-    PRIMARY KEY (`id`)
-) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- CreateTable
-CREATE TABLE `dashboard_preferences` (
-    `id` VARCHAR(191) NOT NULL,
-    `user_id` VARCHAR(191) NOT NULL,
-    `date_preset` VARCHAR(191) NOT NULL DEFAULT 'THIS_MONTH',
-    `hidden_sections` JSON NULL,
-    `section_order` JSON NULL,
-    `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    `updated_at` DATETIME(3) NOT NULL,
-
-    UNIQUE INDEX `dashboard_preferences_user_id_key`(`user_id`),
     PRIMARY KEY (`id`)
 ) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
@@ -977,12 +755,6 @@ ALTER TABLE `product_variant_attribute_values` ADD CONSTRAINT `product_variant_a
 ALTER TABLE `product_variant_attribute_values` ADD CONSTRAINT `product_variant_attribute_values_attribute_id_fkey` FOREIGN KEY (`attribute_id`) REFERENCES `product_attributes`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `product_channel_listings` ADD CONSTRAINT `product_channel_listings_product_id_fkey` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `product_channel_listings` ADD CONSTRAINT `product_channel_listings_variant_id_fkey` FOREIGN KEY (`variant_id`) REFERENCES `product_variants`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE `product_variant_prices` ADD CONSTRAINT `product_variant_prices_variant_id_fkey` FOREIGN KEY (`variant_id`) REFERENCES `product_variants`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -1016,25 +788,10 @@ ALTER TABLE `orders` ADD CONSTRAINT `orders_billing_address_id_fkey` FOREIGN KEY
 ALTER TABLE `orders` ADD CONSTRAINT `orders_channel_id_fkey` FOREIGN KEY (`channel_id`) REFERENCES `sales_channels`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE `orders` ADD CONSTRAINT `orders_sales_employee_id_fkey` FOREIGN KEY (`sales_employee_id`) REFERENCES `employees`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `orders` ADD CONSTRAINT `orders_shipping_country_id_fkey` FOREIGN KEY (`shipping_country_id`) REFERENCES `countries`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `orders` ADD CONSTRAINT `orders_shipping_state_id_fkey` FOREIGN KEY (`shipping_state_id`) REFERENCES `states`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `orders` ADD CONSTRAINT `orders_shipping_city_id_fkey` FOREIGN KEY (`shipping_city_id`) REFERENCES `cities`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE `orders` ADD CONSTRAINT `orders_created_by_id_fkey` FOREIGN KEY (`created_by_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE `order_items` ADD CONSTRAINT `order_items_order_id_fkey` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `order_items` ADD CONSTRAINT `order_items_product_id_fkey` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE `order_items` ADD CONSTRAINT `order_items_variant_id_fkey` FOREIGN KEY (`variant_id`) REFERENCES `product_variants`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -1052,49 +809,13 @@ ALTER TABLE `order_status_history` ADD CONSTRAINT `order_status_history_order_id
 ALTER TABLE `order_status_history` ADD CONSTRAINT `order_status_history_changed_by_id_fkey` FOREIGN KEY (`changed_by_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE `inventory_reservations` ADD CONSTRAINT `inventory_reservations_order_id_fkey` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE `inventory_reservations` ADD CONSTRAINT `inventory_reservations_variant_id_fkey` FOREIGN KEY (`variant_id`) REFERENCES `product_variants`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE `order_returns` ADD CONSTRAINT `order_returns_order_id_fkey` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE `order_returns` ADD CONSTRAINT `order_returns_processed_by_id_fkey` FOREIGN KEY (`processed_by_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `order_refunds` ADD CONSTRAINT `order_refunds_order_id_fkey` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `order_refunds` ADD CONSTRAINT `order_refunds_recorded_by_id_fkey` FOREIGN KEY (`recorded_by_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `order_invoices` ADD CONSTRAINT `order_invoices_order_id_fkey` FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `order_invoices` ADD CONSTRAINT `order_invoices_generated_by_id_fkey` FOREIGN KEY (`generated_by_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `order_imports` ADD CONSTRAINT `order_imports_uploaded_by_id_fkey` FOREIGN KEY (`uploaded_by_id`) REFERENCES `users`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `order_import_errors` ADD CONSTRAINT `order_import_errors_import_id_fkey` FOREIGN KEY (`import_id`) REFERENCES `order_imports`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `expenses` ADD CONSTRAINT `expenses_category_id_fkey` FOREIGN KEY (`category_id`) REFERENCES `expense_categories`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `expenses` ADD CONSTRAINT `expenses_recurring_expense_id_fkey` FOREIGN KEY (`recurring_expense_id`) REFERENCES `recurring_expenses`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `expenses` ADD CONSTRAINT `expenses_created_by_id_fkey` FOREIGN KEY (`created_by_id`) REFERENCES `users`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `expenses` ADD CONSTRAINT `expenses_confirmed_by_id_fkey` FOREIGN KEY (`confirmed_by_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `recurring_expenses` ADD CONSTRAINT `recurring_expenses_category_id_fkey` FOREIGN KEY (`category_id`) REFERENCES `expense_categories`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `recurring_expenses` ADD CONSTRAINT `recurring_expenses_created_by_id_fkey` FOREIGN KEY (`created_by_id`) REFERENCES `users`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `business_targets` ADD CONSTRAINT `business_targets_created_by_id_fkey` FOREIGN KEY (`created_by_id`) REFERENCES `users`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE `dashboard_preferences` ADD CONSTRAINT `dashboard_preferences_user_id_fkey` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;

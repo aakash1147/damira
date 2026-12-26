@@ -78,6 +78,30 @@ export class MainLayoutComponent {
       ],
     },
     {
+      label: 'Influencer Management',
+      icon: 'campaign',
+      children: [
+        {
+          label: 'Overview',
+          icon: 'space_dashboard',
+          route: '/influencers',
+          anyPermissions: [{ module: 'INFLUENCERS', action: 'VIEW_REPORTS' }],
+        },
+        {
+          label: 'Influencers',
+          icon: 'people_alt',
+          route: '/influencers/list',
+          anyPermissions: [{ module: 'INFLUENCERS', action: 'VIEW' }],
+        },
+        {
+          label: 'Payments',
+          icon: 'payments',
+          route: '/influencers/payments',
+          anyPermissions: [{ module: 'INFLUENCERS', action: 'MANAGE_PAYMENTS' }],
+        },
+      ],
+    },
+    {
       label: 'CRM',
       icon: 'contacts',
       children: [

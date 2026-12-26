@@ -1,0 +1,41 @@
+<section class="influencer-page">
+  <header class="page-heading">
+    <div><p class="eyebrow">Creator relationships</p><h1>Influencer Payments</h1><p>Review influencer payments and their linked expenses.</p></div>
+    <a mat-flat-button color="primary" routerLink="/influencers/payments/new" *hasPermission="['INFLUENCERS','MANAGE_PAYMENTS']"><mat-icon>add</mat-icon> Record payment</a>
+  </header>
+
+  <div class="notice error" *ngIf="error()">{{ error() }}</div>
+  <section class="filters panel">
+    <label class="search">Search<input [(ngModel)]="search" (keyup.enter)="applyFilters()" placeholder="Influencer, campaign or reference"></label>
+    <label>Purpose<select [(ngModel)]="purpose" (ngModelChange)="applyFilters()"><option value="">All purposes</option><option *ngFor="let item of purposes" [value]="item.value">{{ item.label }}</option></select></label>
+    <label>From<input type="date" [(ngModel)]="from" (ngModelChange)="applyFilters()"></label>
+    <label>To<input type="date" [(ngModel)]="to" (ngModelChange)="applyFilters()"></label>
+    <button mat-stroked-button type="button" (click)="clearFilters()">Clear</button>
+  </section>
+
+  <section class="panel table-panel">
+    <div class="list-summary"><span>{{ pageData()?.total || 0 | number }} payment{{ pageData()?.total === 1 ? '' : 's' }}</span><span *ngIf="loading()">Loading…</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Payment Date</th><th>Influencer</th><th>Amount</th><th>Method</th><th>Purpose</th><th>Reference</th><th>Expense</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let payment of payments()">
+            <td>{{ payment.paymentDate | date:'mediumDate' }}</td>
+            <td><a class="name-link" [routerLink]="['/influencers', payment.influencer.id]">{{ payment.influencer.name }}</a><small>{{ payment.influencer.instagramUsername ? '@' + payment.influencer.instagramUsername : payment.influencer.influencerId }}</small></td>
+            <td><strong>{{ rupees(payment.amount) }}</strong></td>
+            <td>{{ methodLabel(payment.paymentMethod) }}</td>
+            <td>{{ purposeLabel(payment.purpose) }}<small *ngIf="payment.campaignName">{{ payment.campaignName }}</small></td>
+            <td>{{ payment.referenceNumber || '—' }}</td>
+            <td><span class="expense-status" [class.confirmed]="payment.expense.isConfirmed">{{ payment.expense.isConfirmed ? 'Confirmed' : 'Pending' }}</span></td>
+            <td class="actions"><a mat-button [routerLink]="['/influencers/payments', payment.id]">View</a><a mat-button [routerLink]="['/influencers/payments', payment.id, 'edit']">Edit</a></td>
+          </tr>
+          <tr *ngIf="!loading() && !payments().length"><td colspan="8" class="empty">No payments match these filters.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <footer class="pagination" *ngIf="pageData() as meta">
+      <span>Page {{ meta.page }} of {{ meta.totalPages }}</span>
+      <div><button mat-stroked-button [disabled]="!meta.hasPreviousPage || loading()" (click)="page = page - 1; load()">Previous</button><button mat-stroked-button [disabled]="!meta.hasNextPage || loading()" (click)="page = page + 1; load()">Next</button></div>
+    </footer>
+  </section>
+</section>

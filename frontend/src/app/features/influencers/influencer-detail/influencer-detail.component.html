@@ -1,0 +1,78 @@
+<section class="influencer-page">
+  <div class="notice error" *ngIf="error()">{{ error() }}</div>
+  <div class="panel state" *ngIf="loading()">Loading influencer profile…</div>
+
+  <ng-container *ngIf="influencer() as person">
+    <header class="profile-header panel">
+      <div class="profile-avatar"><mat-icon>person</mat-icon></div>
+      <div class="profile-title">
+        <p class="eyebrow">{{ categoryLabel(person.category) }} · {{ person.influencerId }}</p>
+        <h1>{{ person.name }}</h1>
+        <p>{{ person.instagramUsername ? '@' + person.instagramUsername : 'Instagram username not added' }}</p>
+      </div>
+      <span class="status" [class.active]="person.status === 'ACTIVE'" [class.inactive]="person.status === 'INACTIVE'">{{ person.status }}</span>
+      <div class="profile-actions">
+        <a mat-stroked-button routerLink="/influencers/list">Back to list</a>
+        <a mat-stroked-button [routerLink]="['/influencers', person.id, 'edit']" *hasPermission="['INFLUENCERS','EDIT']"><mat-icon>edit</mat-icon> Edit</a>
+        <button mat-stroked-button type="button" (click)="toggleStatus()" [disabled]="working()" *hasPermission="['INFLUENCERS','EDIT']">{{ person.status === 'ACTIVE' ? 'Deactivate' : 'Activate' }}</button>
+        <ng-container *ngIf="person.status === 'ACTIVE'"><a mat-flat-button color="primary" [routerLink]="['/influencers/payments/new']" [queryParams]="{ influencerId: person.id }" *hasPermission="['INFLUENCERS','MANAGE_PAYMENTS']"><mat-icon>add</mat-icon> Record payment</a></ng-container>
+      </div>
+    </header>
+
+    <div class="summary-grid">
+      <article><span>Total amount paid</span><strong>{{ rupees(person.paymentSummary.totalAmountPaid) }}</strong><mat-icon>payments</mat-icon></article>
+      <article><span>Total payments</span><strong>{{ person.paymentSummary.totalPayments | number }}</strong><mat-icon>receipt_long</mat-icon></article>
+      <article><span>Last payment</span><strong>{{ person.paymentSummary.lastPaymentDate ? (person.paymentSummary.lastPaymentDate | date:'mediumDate') : '—' }}</strong><mat-icon>event</mat-icon></article>
+      <article><span>Average payment</span><strong>{{ rupees(person.paymentSummary.averagePaymentAmount) }}</strong><mat-icon>calculate</mat-icon></article>
+    </div>
+
+    <section class="panel">
+      <div class="panel-heading"><div><h2>Influencer information</h2><p>Contact and profile details</p></div></div>
+      <dl class="profile-details">
+        <div><dt>Influencer ID</dt><dd>{{ person.influencerId }}</dd></div>
+        <div><dt>Instagram username</dt><dd>{{ person.instagramUsername ? '@' + person.instagramUsername : '—' }}</dd></div>
+        <div><dt>Instagram profile</dt><dd><a *ngIf="person.instagramProfileUrl" [href]="person.instagramProfileUrl" target="_blank" rel="noopener noreferrer">Open Instagram <mat-icon>open_in_new</mat-icon></a><span *ngIf="!person.instagramProfileUrl">—</span></dd></div>
+        <div><dt>Other social profile</dt><dd><a *ngIf="person.otherSocialProfileUrl" [href]="person.otherSocialProfileUrl" target="_blank" rel="noopener noreferrer">Open profile <mat-icon>open_in_new</mat-icon></a><span *ngIf="!person.otherSocialProfileUrl">—</span></dd></div>
+        <div><dt>Contact person</dt><dd>{{ person.contactPerson || '—' }}</dd></div>
+        <div><dt>Mobile number</dt><dd>{{ person.mobileNumber || '—' }}</dd></div>
+        <div><dt>Email address</dt><dd>{{ person.email || '—' }}</dd></div>
+        <div><dt>Location</dt><dd>{{ person.city || '—' }}{{ person.state ? ', ' + person.state : '' }}</dd></div>
+        <div><dt>Category</dt><dd>{{ categoryLabel(person.category) }}</dd></div>
+        <div><dt>Followers</dt><dd>{{ person.followerCount | number }}</dd></div>
+        <div><dt>Preferred contact</dt><dd>{{ person.preferredContactMethod || '—' }}</dd></div>
+        <div><dt>Created</dt><dd>{{ person.createdAt | date:'mediumDate' }}</dd></div>
+        <div class="notes"><dt>Notes</dt><dd>{{ person.notes || 'No notes added.' }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><div><h2>Payment history</h2><p>Payments with matching confirmed expense records</p></div></div>
+      <div class="state" *ngIf="paymentsLoading()">Loading payment history…</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Payment Date</th><th>Amount</th><th>Payment Method</th><th>Purpose</th><th>Reference</th><th>Expense Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let payment of payments()">
+              <td>{{ payment.paymentDate | date:'mediumDate' }}</td>
+              <td>{{ rupees(payment.amount) }}</td>
+              <td>{{ methodLabel(payment.paymentMethod) }}</td>
+              <td>{{ purposeLabel(payment.purpose) }}<small *ngIf="payment.campaignName">{{ payment.campaignName }}</small></td>
+              <td>{{ payment.referenceNumber || '—' }}</td>
+              <td><span class="expense-status" [class.confirmed]="payment.expense.isConfirmed">{{ payment.expense.isConfirmed ? 'Confirmed' : 'Pending' }}</span></td>
+              <td class="actions">
+                <a mat-button [routerLink]="['/influencers/payments', payment.id]">Payment</a>
+                <a mat-button [routerLink]="['/expenses']" [queryParams]="{search: payment.expense.expenseNumber}" *hasPermission="['EXPENSES','VIEW']">Expense</a>
+                <ng-container *ngIf="payment.expense.attachmentPath"><button mat-button type="button" (click)="viewReceipt(payment)" *hasPermission="['EXPENSES','VIEW']">Receipt</button></ng-container>
+              </td>
+            </tr>
+            <tr *ngIf="!paymentsLoading() && !payments().length"><td colspan="7" class="empty">No payments recorded for this influencer.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <footer class="pagination" *ngIf="pageData() as meta">
+        <span>Page {{ meta.page }} of {{ meta.totalPages }}</span>
+        <div><button mat-stroked-button [disabled]="!meta.hasPreviousPage || paymentsLoading()" (click)="page = page - 1; loadPayments()">Previous</button><button mat-stroked-button [disabled]="!meta.hasNextPage || paymentsLoading()" (click)="page = page + 1; loadPayments()">Next</button></div>
+      </footer>
+    </section>
+  </ng-container>
+</section>

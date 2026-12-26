@@ -25,6 +25,7 @@ import { ProductsModule } from './products/products.module';
 import { OrdersModule } from './orders/orders.module';
 import { OrderImportModule } from './order-import/order-import.module';
 import { ExpensesModule } from './expenses/expenses.module';
+import { InfluencersModule } from './influencers/influencers.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { ExpensesModule } from './expenses/expenses.module';
     OrdersModule,
     OrderImportModule,
     ExpensesModule,
+    InfluencersModule,
   ],
   providers: [
     {

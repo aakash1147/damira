@@ -1,0 +1,57 @@
+<section class="influencer-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Creator relationships</p>
+      <h1>Influencer Overview</h1>
+      <p>Keep track of your partners and influencer payments.</p>
+    </div>
+    <div class="heading-actions">
+      <a mat-stroked-button routerLink="/influencers/list"><mat-icon>people_alt</mat-icon> View influencers</a>
+      <a mat-flat-button color="primary" routerLink="/influencers/payments/new" *hasPermission="['INFLUENCERS','MANAGE_PAYMENTS']"><mat-icon>add</mat-icon> Record payment</a>
+    </div>
+  </header>
+
+  <div class="state loading" *ngIf="loading()">Loading influencer overview…</div>
+  <div class="state error" *ngIf="error()">{{ error() }}</div>
+
+  <ng-container *ngIf="overview() as data">
+    <div class="summary-grid">
+      <article class="summary-card"><span>Total Influencers</span><strong>{{ data.totalInfluencers | number }}</strong><mat-icon>groups</mat-icon></article>
+      <article class="summary-card"><span>Active Influencers</span><strong>{{ data.activeInfluencers | number }}</strong><mat-icon>verified_user</mat-icon></article>
+      <article class="summary-card"><span>Total Amount Paid</span><strong>{{ rupees(data.totalAmountPaid) }}</strong><mat-icon>payments</mat-icon></article>
+      <article class="summary-card"><span>Total Payments</span><strong>{{ data.totalPayments | number }}</strong><mat-icon>receipt_long</mat-icon></article>
+      <article class="summary-card"><span>Payments This Month</span><strong>{{ data.paymentsThisMonth.count | number }}</strong><small>{{ rupees(data.paymentsThisMonth.amount) }} paid</small><mat-icon>calendar_month</mat-icon></article>
+    </div>
+
+    <section class="panel">
+      <div class="panel-heading"><div><h2>Monthly Influencer Expenses</h2><p>{{ now | date:'yyyy' }} confirmed payments</p></div></div>
+      <div class="monthly-chart" *ngIf="data.monthly.length; else emptyChart">
+        <div class="month-column" *ngFor="let item of data.monthly">
+          <strong *ngIf="item.total">{{ rupees(item.total) }}</strong>
+          <div class="bar-track"><div class="month-bar" [style.height.%]="barHeight(item.total, data.monthly)" [title]="monthLabel(item.month) + ': ' + rupees(item.total)"></div></div>
+          <span>{{ monthLabel(item.month) }}</span>
+        </div>
+      </div>
+      <ng-template #emptyChart><div class="empty">No monthly payment data yet.</div></ng-template>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><div><h2>Recent Payments</h2><p>Most recently recorded influencer payments</p></div><a routerLink="/influencers/payments">View all payments</a></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Influencer</th><th>Payment Date</th><th>Amount</th><th>Purpose</th><th>Payment Method</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let payment of data.recentPayments">
+              <td><a [routerLink]="['/influencers', payment.influencer.id]">{{ payment.influencer.name }}</a></td>
+              <td>{{ payment.paymentDate | date:'mediumDate' }}</td>
+              <td>{{ rupees(payment.amount) }}</td>
+              <td>{{ purposeLabel(payment.purpose) }}</td>
+              <td>{{ methodLabel(payment.paymentMethod) }}</td>
+            </tr>
+            <tr *ngIf="!data.recentPayments.length"><td colspan="5" class="empty">No influencer payments recorded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+</section>

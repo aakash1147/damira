@@ -1,6 +1,10 @@
 import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { PERMISSIONS_KEY, RequiredPermission } from '../decorators/require-permissions.decorator';
+import {
+  ANY_PERMISSIONS_KEY,
+  PERMISSIONS_KEY,
+  RequiredPermission,
+} from '../decorators/require-permissions.decorator';
 
 @Injectable()
 export class PermissionsGuard implements CanActivate {
@@ -11,8 +15,12 @@ export class PermissionsGuard implements CanActivate {
       PERMISSIONS_KEY,
       [context.getHandler(), context.getClass()],
     );
+    const anyPermissions = this.reflector.getAllAndOverride<RequiredPermission[]>(
+      ANY_PERMISSIONS_KEY,
+      [context.getHandler(), context.getClass()],
+    );
 
-    if (!requiredPermissions || requiredPermissions.length === 0) {
+    if ((!requiredPermissions || requiredPermissions.length === 0) && (!anyPermissions || anyPermissions.length === 0)) {
       return true;
     }
 
@@ -29,14 +37,20 @@ export class PermissionsGuard implements CanActivate {
 
     const userPermissions: string[] = user.permissions || [];
 
-    const hasAllRequired = requiredPermissions.every((req) => {
+    const userHasPermission = (req: RequiredPermission) => {
       const slug = `${req.module}:${req.action}`;
       return userPermissions.includes(slug);
-    });
+    };
+    const hasAllRequired = requiredPermissions?.every(userHasPermission) ?? true;
+    const hasAnyRequired = !anyPermissions?.length || anyPermissions.some(userHasPermission);
 
-    if (!hasAllRequired) {
+    if (!hasAllRequired || !hasAnyRequired) {
+      const missing = [
+        ...(requiredPermissions || []),
+        ...(hasAnyRequired ? [] : anyPermissions || []),
+      ];
       throw new ForbiddenException(
-        `Insufficient permissions. Required: ${requiredPermissions
+        `Insufficient permissions. Required: ${missing
           .map((p) => `${p.module}:${p.action}`)
           .join(', ')}`,
       );

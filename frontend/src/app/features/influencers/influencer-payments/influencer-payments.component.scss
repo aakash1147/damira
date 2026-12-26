@@ -1,0 +1,25 @@
+.influencer-page { display: flex; flex-direction: column; gap: 16px; }
+.page-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.page-heading h1 { margin: 2px 0 5px; color: #17233b; font-size: 1.7rem; }
+.page-heading p { margin: 0; color: #748096; }
+.page-heading .eyebrow { margin-bottom: 6px; color: #5b21b6; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .09em; }
+.panel { border: 1px solid #e5e9f1; border-radius: 13px; padding: 17px; background: white; box-shadow: 0 3px 10px rgba(24, 39, 78, .04); }
+.filters { display: grid; grid-template-columns: minmax(220px,2fr) repeat(3,minmax(140px,1fr)) auto; align-items: end; gap: 10px; }
+.filters label { display: flex; flex-direction: column; gap: 5px; color: #657188; font-size: .72rem; font-weight: 700; }
+.filters input,.filters select { min-height: 39px; border: 1px solid #dce2ec; border-radius: 8px; padding: 8px; color: #34415a; background: white; font: inherit; font-weight: 400; }
+.list-summary { display: flex; justify-content: space-between; margin-bottom: 10px; color: #7a8599; font-size: .78rem; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th,td { padding: 10px 8px; border-bottom: 1px solid #edf0f5; text-align: left; white-space: nowrap; color: #4c5870; font-size: .78rem; }
+th { color: #8993a5; background: #fafbfc; font-size: .67rem; text-transform: uppercase; }
+td small { display: block; margin-top: 3px; color: #929bad; font-size: .68rem; }
+.name-link { color: #513c99; font-weight: 700; text-decoration: none; }
+.expense-status { display: inline-flex; border-radius: 999px; padding: 5px 9px; color: #7d5c16; background: #fff5d9; font-size: .68rem; font-weight: 700; }
+.expense-status.confirmed { color: #137653; background: #e8f7ef; }
+.actions { display: flex; }
+.empty { padding: 18px; text-align: center; color: #778297; }
+.notice.error { padding: 12px; color: #b91c1c; border-radius: 9px; background: #fff1f2; }
+.pagination { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 13px; color: #778297; font-size: .78rem; }
+.pagination div { display: flex; gap: 8px; }
+@media (max-width: 900px) { .filters { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 600px) { .filters { grid-template-columns: 1fr; } .page-heading { align-items: flex-start; flex-direction: column; } .pagination { align-items: flex-start; flex-direction: column; } }
